@@ -1128,3 +1128,5 @@ Misma lógica para contenido original y Remix. Columnas: Título · Remix o orig
 - 29/11: "Orgánico o pauta" y "Orden" pasaron DENTRO del panel Filtros (ya no hay selector Orgánico ni Orden sueltos). La barra del banco queda: Buscar · Filtros. "Limpiar filtros" vuelve Orgánico/Pauta a Orgánico y no toca el Orden.
 
 - 29/11: El botón Excel de Contenidos va al lado del desplegable "Banco de contenidos" (`window.__contExcelBtn`, se inserta en `#cont-selectores`), ya no está en la barra de arriba.
+
+- 29/11: Filtros: nuevo "Asignado a" (Todos / Sin asignar / cada persona con contenidos asignados); botón Filtros solo con ícono (embudo) del alto del buscador y con contador; desplegables de sección y del formulario de Nuevo contenido menos altos (34 px escritorio / 38 px celular).

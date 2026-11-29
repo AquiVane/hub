@@ -2115,6 +2115,7 @@ let _bancoFiltroPlataforma = 'todas';
 let _bancoOrden = (() => { try { return localStorage.getItem('hub_banco_orden') === 'desc' ? 'desc' : 'asc'; } catch (e) { return 'asc'; } })();
 let _bancoFiltroFechaDesde = '';
 let _bancoFiltroFechaHasta = '';
+let _filtroAsignado = 'todos'; // 'todos' | 'sin' | email de la persona asignada
 const BANCO_PLATAFORMAS = ['Instagram', 'Facebook', 'LinkedIn', 'Twitter / X', 'TikTok', 'YouTube', 'Sitio Web', 'Blog'];
 
 // ── Barra de Contenidos (18/10, pedido de Vaneh) ─────────────────────
@@ -2154,12 +2155,19 @@ function matchFiltrosCont(c) {
   if (_filtroEstado !== 'todos' && c.estado !== _filtroEstado) return false;
   if (_filtroUbicacion !== 'todas' && !_ubicDe(c).some(u => u.toLowerCase() === _filtroUbicacion.toLowerCase())) return false;
   if (_filtroClase === 'sin' ? !!c.clase : (_filtroClase !== 'todas' && c.clase !== _filtroClase)) return false;
+  if (_filtroAsignado !== 'todos') { const em = String(c.asignado?.email || '').toLowerCase(); if (_filtroAsignado === 'sin' ? !!em : em !== _filtroAsignado) return false; }
   if (_bancoFiltroFechaDesde && !(c.fechaPub && c.fechaPub >= _bancoFiltroFechaDesde)) return false;
   if (_bancoFiltroFechaHasta && !(c.fechaPub && c.fechaPub <= _bancoFiltroFechaHasta)) return false;
   return true;
 }
+// Personas con contenidos asignados (para el filtro "Asignado a")
+function asignadosDisponibles() {
+  const m = new Map();
+  STATE.contenidos.forEach(c => { const e = String(c.asignado?.email || '').toLowerCase(); if (e && !m.has(e)) m.set(e, c.asignado.nombre || e); });
+  return [...m].sort((a, b) => a[1].localeCompare(b[1]));
+}
 function contFiltrosActivos() {
-  return [_bancoFiltroPlataforma !== 'todas', _filtroEstado !== 'todos', _filtroUbicacion !== 'todas', _filtroClase !== 'todas', !!_bancoFiltroFechaDesde, !!_bancoFiltroFechaHasta].filter(Boolean).length;
+  return [_filtroAsignado !== 'todos', _bancoFiltroPlataforma !== 'todas', _filtroEstado !== 'todos', _filtroUbicacion !== 'todas', _filtroClase !== 'todas', !!_bancoFiltroFechaDesde, !!_bancoFiltroFechaHasta].filter(Boolean).length;
 }
 function contResultados() {
   return STATE.contenidos.filter(c => !c.archivado).filter(matchPautaFilter).filter(matchFiltrosCont).length;
@@ -2190,7 +2198,7 @@ function renderContenidos(container) {
       </div>
       <div class="cont-bar-acciones">
         <input type="search" id="cont-buscar" class="form-control cont-buscar" placeholder="🔎 Buscar contenido..." aria-label="Buscar contenido" autocomplete="off" value="${_contBusqueda.replace(/"/g, '&quot;')}">
-        <button type="button" class="btn btn-secondary cont-filtros-btn${nFil ? ' con-filtros' : ''}" id="cont-filtros-btn">Filtros${nFil ? ` (${nFil})` : ''}</button>
+        <button type="button" class="btn btn-secondary cont-filtros-btn${nFil ? ' con-filtros' : ''}" id="cont-filtros-btn" aria-label="Filtros" title="Filtros"><i data-lucide="filter" style="width:17px;height:17px;"></i><span class="cont-filtros-n">${nFil || ''}</span></button>
       </div>
     </div>
     <div id="cont-tab-body"></div>
@@ -2217,7 +2225,7 @@ function actualizarBotonFiltrosCont() {
   const btn = document.getElementById('cont-filtros-btn');
   if (!btn) return;
   const n = contFiltrosActivos();
-  btn.textContent = 'Filtros' + (n ? ` (${n})` : '');
+  const nEl = btn.querySelector('.cont-filtros-n'); if (nEl) nEl.textContent = n || '';
   btn.classList.toggle('con-filtros', !!n);
 }
 
@@ -2242,6 +2250,8 @@ function abrirFiltrosCont() {
       <div class="filtros-body">
         ${activeContTab === 'banco' ? `<div class="filtros-campo"><label for="f-orden">Orden</label>
           <select id="f-orden" class="form-control">${opt('desc', 'Nuevos primero', _bancoOrden === 'desc')}${opt('asc', 'Antiguos primero', _bancoOrden === 'asc')}</select></div>` : ''}
+        <div class="filtros-campo"><label for="f-asig">Asignado a</label>
+          <select id="f-asig" class="form-control">${opt('todos', 'Todos', _filtroAsignado === 'todos')}${opt('sin', 'Sin asignar', _filtroAsignado === 'sin')}${asignadosDisponibles().map(([e, n]) => opt(e, n, _filtroAsignado === e)).join('')}</select></div>
         <div class="filtros-campo"><label for="f-pauta">Orgánico o pauta</label>
           <select id="f-pauta" class="form-control">${opt('organico', 'Orgánico', pautaFiltroSel === 'organico')}${opt('pauta', 'Pauta', pautaFiltroSel === 'pauta')}</select></div>
         <div class="filtros-campo"><label for="f-plat">Plataforma</label>
@@ -2272,6 +2282,7 @@ function abrirFiltrosCont() {
   document.getElementById('f-cerrar').onclick = cerrarFiltrosCont;
   document.getElementById('f-ver').onclick = cerrarFiltrosCont;
   const fOrden = document.getElementById('f-orden'); if (fOrden) fOrden.onchange = e => { cambiarBancoOrden(e.target.value); document.getElementById('f-ver').textContent = `Ver resultados (${contResultados()})`; };
+  document.getElementById('f-asig').onchange = e => { _filtroAsignado = e.target.value; refrescar(); };
   document.getElementById('f-pauta').onchange = e => { pautaFiltroSel = e.target.value; refrescar(); };
   document.getElementById('f-plat').onchange = e => { _bancoFiltroPlataforma = e.target.value; refrescar(); };
   document.getElementById('f-estado').onchange = e => { _filtroEstado = e.target.value; refrescar(); };
@@ -2280,8 +2291,8 @@ function abrirFiltrosCont() {
   document.getElementById('f-desde').onchange = e => { _bancoFiltroFechaDesde = e.target.value; refrescar(); };
   document.getElementById('f-hasta').onchange = e => { _bancoFiltroFechaHasta = e.target.value; refrescar(); };
   document.getElementById('f-limpiar').onclick = () => {
-    _bancoFiltroPlataforma = 'todas'; _filtroEstado = 'todos'; _filtroUbicacion = 'todas'; _filtroClase = 'todas'; _bancoFiltroFechaDesde = ''; _bancoFiltroFechaHasta = ''; pautaFiltroSel = 'organico';
-    document.getElementById('f-pauta').value = 'organico'; document.getElementById('f-clase').value = 'todas'; document.getElementById('f-plat').value = 'todas'; document.getElementById('f-estado').value = 'todos'; document.getElementById('f-ubic').value = 'todas';
+    _bancoFiltroPlataforma = 'todas'; _filtroEstado = 'todos'; _filtroUbicacion = 'todas'; _filtroClase = 'todas'; _bancoFiltroFechaDesde = ''; _bancoFiltroFechaHasta = ''; pautaFiltroSel = 'organico'; _filtroAsignado = 'todos';
+    document.getElementById('f-asig').value = 'todos'; document.getElementById('f-pauta').value = 'organico'; document.getElementById('f-clase').value = 'todas'; document.getElementById('f-plat').value = 'todas'; document.getElementById('f-estado').value = 'todos'; document.getElementById('f-ubic').value = 'todas';
     document.getElementById('f-desde').value = ''; document.getElementById('f-hasta').value = '';
     refrescar();
   };
@@ -2524,7 +2535,7 @@ window.cambiarBancoFiltroFecha = function(cual, val) {
 };
 
 window.limpiarBancoFiltros = function() {
-  _filtroEstado = 'todos'; _filtroUbicacion = 'todas'; _filtroClase = 'todas';
+  _filtroEstado = 'todos'; _filtroUbicacion = 'todas'; _filtroClase = 'todas'; _filtroAsignado = 'todos';
   _bancoFiltroPlataforma = 'todas';
   _bancoFiltroFechaDesde = '';
   _bancoFiltroFechaHasta = '';
