@@ -2194,12 +2194,11 @@ function renderContenidos(container) {
       </div>
       <div class="cont-bar-acciones">
         <input type="search" id="cont-buscar" class="form-control cont-buscar" placeholder="🔎 Buscar contenido..." aria-label="Buscar contenido" autocomplete="off" value="${_contBusqueda.replace(/"/g, '&quot;')}">
-        <label class="cont-vistas"><span>Vistas:</span>
-          <select id="cont-vistas-sel" class="form-control${enKanban ? ' activa' : ''}">
-            ${CONT_VISTAS.map(([k, l]) => `<option value="${k}" ${(enKanban ? 'estados' : 'lista') === k ? 'selected' : ''}>${l}</option>`).join('')}
-          </select>
-        </label>
         <button type="button" class="btn btn-secondary cont-filtros-btn${nFil ? ' con-filtros' : ''}" id="cont-filtros-btn">Filtros${nFil ? ` (${nFil})` : ''}</button>
+        ${activeContTab === 'banco' ? `<select class="form-control cont-orden" aria-label="Orden" onchange="cambiarBancoOrden(this.value)">
+          <option value="asc" ${_bancoOrden === 'asc' ? 'selected' : ''}>Antiguos primero</option>
+          <option value="desc" ${_bancoOrden === 'desc' ? 'selected' : ''}>Nuevos primero</option>
+        </select>` : ''}
       </div>
     </div>
     <div id="cont-tab-body"></div>
@@ -2207,18 +2206,9 @@ function renderContenidos(container) {
 
   document.getElementById('cont-bloque-sel').addEventListener('change', e => {
     activeContTab = e.target.value;
-    const sel = document.getElementById('cont-vistas-sel');
-    if (sel) { sel.value = 'lista'; sel.classList.remove('activa'); }
     renderContTab(activeContTab);
   });
 
-  document.getElementById('cont-vistas-sel').addEventListener('change', e => {
-    const kanban = e.target.value === 'estados';
-    activeContTab = kanban ? 'estados' : 'banco';
-    e.target.classList.toggle('activa', kanban);
-    syncBloqueSel();
-    renderContTab(activeContTab);
-  });
 
   document.getElementById('cont-pauta-sel').addEventListener('change', e => {
     pautaFiltroSel = e.target.value;
@@ -2496,12 +2486,6 @@ function renderBancoContenidos(container) {
   const filtrosHtml = `
     <div class="banco-resumen">
       <span>${all.length} contenido${all.length !== 1 ? 's' : ''}</span>
-      <label style="display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--text-muted);">Orden
-        <select class="form-control" style="width:auto;padding:4px 8px;font-size:12px;" onchange="cambiarBancoOrden(this.value)">
-          <option value="asc" ${_bancoOrden === 'asc' ? 'selected' : ''}>Más antiguos primero</option>
-          <option value="desc" ${_bancoOrden === 'desc' ? 'selected' : ''}>Más nuevos primero</option>
-        </select>
-      </label>
       ${hayFiltroActivo ? `<button type="button" class="btn btn-secondary btn-sm" onclick="limpiarBancoFiltros()">✕ Limpiar filtros</button>` : ''}
     </div>`;
 

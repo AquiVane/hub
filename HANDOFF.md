@@ -1123,6 +1123,8 @@ Misma lógica para contenido original y Remix. Columnas: Título · Remix o orig
 
 - 29/11: "Duplicados" pasó adentro del menú Excel de Contenidos ("🧹 Buscar duplicados"); ya no es un botón suelto en la barra (Hub; Calendario tiene otra barra y no se tocó).
 
+- 29/11: Contenidos (banco): se sacó el selector "Vistas" (siempre lista) y la barra queda en UNA línea: Buscar · Filtros · Orden (Orden solo en el banco; antes estaba bajo el contador). Kanban sigue en el código pero sin acceso desde la barra. Calendario no se tocó (barra distinta).
+
 
 ## 27/11 — Modo emprendedor: menú propio (pedido de Vaneh) — adaptado al menú por grupos del 28/11
 - **Solo `agenciaPerfil === 'emprendedor'`** (agencias y COSMART no cambian). Se aplica sobre `GRUPOS` en `admin/index.html` (bloque `if (esPerfilEmp)` justo después de `grupoDe`).

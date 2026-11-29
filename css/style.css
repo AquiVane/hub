@@ -1745,3 +1745,9 @@ body.embed #embed-tabs .tab-btn { flex: 1 1 0; min-width: 0; text-align: center;
 /* Celular: el panel de opciones se despliega en línea (empuja el contenido), así no queda tapado ni cortado */
 @media (max-width:640px) { .cm-multi-panel { position:static !important; margin-top:6px; box-shadow:none !important; max-height:none; } .cm-det > summary, .cm-multi > summary { min-height:44px; display:flex; align-items:center; -webkit-tap-highlight-color:transparent; } }
 
+/* Contenidos: buscador + Filtros + Orden en UNA línea (también en celular) */
+.cont-bar-acciones { display:flex !important; flex-wrap:nowrap !important; align-items:center; gap:8px; width:100%; }
+.cont-bar-acciones .cont-buscar { order:0 !important; flex:1 1 0 !important; min-width:0; width:auto !important; }
+.cont-bar-acciones .cont-filtros-btn { flex:0 0 auto; }
+.cont-orden { flex:0 0 auto; width:auto !important; min-width:0; max-width:128px; height:32px; padding:0 6px; font-size:12.5px; }
+@media (max-width:768px) { .cont-bar-acciones .cont-buscar { height:36px; font-size:16px; } .cont-bar-acciones .cont-filtros-btn { height:36px; padding:0 10px; } .cont-orden { height:36px; max-width:116px; font-size:12px; } }
