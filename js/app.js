@@ -1,5 +1,6 @@
 import { requireAuth, logoutUser, changePassword } from './auth.js';
 import { montarConectorClaude } from './claude-conector.js?v=1';
+import { montarEstadisticas } from './estadisticas.js?v=1';
 import { acomodarUbicFormato, ESTADOS_CONT, ESTADOS_EN_CURSO, tipoPieza, tipoDe, estadosPara, normEstado, normContenidos, convertirEstado, estadoClase, estadoColor, opcionesEstado, aplicarEstadosSelect } from './estados.js?v=1';
 import './kanban-movil.js?v=1'; // Kanban en celular: barra de estados, botones y arrastre con el dedo
 import { montarPlay, montarPlayBoton, detenerPlay, armarNarracionReporte, armarNarracionDashboard } from './play.js?v=2';
@@ -19,7 +20,7 @@ import {
   getAlmacenamientoCliente, pagarEspacioMP, planPaypalEspacio, confirmarPaypalEspacio, cancelarEspacioCliente,
   getNotificaciones, actualizarNotificacion, transcribirReel, getPlanLink, crearPlanLink, quitarPlanLink,
   optimizarCargaCliente
-} from './data.js?v=39';
+} from './data.js?v=40';
 
 // HOSTED: este mismo módulo corre DENTRO de admin/index.html (sección "Contenidos propios"), en la
 // misma página -- sin iframe (Vaneh, 22/10: "tiene que estar ahí como todo lo demás"). En ese modo
@@ -308,6 +309,7 @@ async function init() {
         document.querySelector(`.nav-item[data-section="${sec}"]`)?.classList.add('hidden');
       });
     }
+    if (esPropioAgencia || embedMode) document.querySelector('.nav-item[data-section="estadisticas"]')?.classList.add('hidden');   // las estadísticas son del Instagram propio de cada cliente
     if (!esPropioAgencia && !embedMode) {
       if (user.role !== 'client') setupClientSwitcher();
       else document.getElementById('sb-client-switcher-trigger').style.cursor = 'default';
@@ -319,7 +321,9 @@ async function init() {
     iniciarCrmNuevo();
     const openTipo = params.get('open');
     const openId = params.get('id');
-    if (openTipo === 'contenido' && openId && STATE.contenidos.some(c => c.id === openId)) {
+    if (params.get('ig') && NAV_SCOPE.querySelector('.nav-item[data-section="estadisticas"]:not(.hidden)')) {
+      renderSection('estadisticas');   // vuelta del login de Instagram
+    } else if (openTipo === 'contenido' && openId && STATE.contenidos.some(c => c.id === openId)) {
       renderSection('contenidos');
       openContenidoModalById(openId);
     } else if (openTipo === 'tarea' && openId && STATE.tareas.some(t => t.id === openId)) {
@@ -988,9 +992,10 @@ function renderSection(sec) {
   // Sincronizar bottom nav y FAB en mobile
   if (typeof updateBottomNav === 'function') updateBottomNav(sec);
   if (typeof updateFab === 'function') updateFab(sec);
-  const titles = { home: 'Inicio', dashboard: 'Dashboard Editorial', contenidos: 'Contenidos', guiones: 'Guiones', tareas: 'Tareas', pauta: 'Pauta Digital', links: HOSTED ? 'Links' : 'Links y Archivos', archivos: 'Archivos', web: 'Sitio Web', plan: 'Plan de ejecución', reportes: 'Reportes', instrucciones: 'Instrucciones', crm: 'CRM' };
+  const titles = { home: 'Inicio', dashboard: 'Dashboard Editorial', contenidos: 'Contenidos', guiones: 'Guiones', tareas: 'Tareas', pauta: 'Pauta Digital', links: HOSTED ? 'Links' : 'Links y Archivos', archivos: 'Archivos', web: 'Sitio Web', plan: 'Plan de ejecución', reportes: 'Reportes', instrucciones: 'Instrucciones', crm: 'CRM', estadisticas: 'Estadísticas' };
   const subs = { home: 'Resumen y prioridades del mes', dashboard: 'Calendario editorial y métricas de contenido', contenidos: 'Gestión de contenidos para redes sociales', guiones: 'Repositorio de guiones para grabar, vinculados o no a un contenido', tareas: 'Tareas internas del equipo', pauta: 'Campañas y métricas de pauta digital', links: 'Atajos rápidos y documentos clave del cliente', web: 'Gestión del sitio web: contenidos, arreglos y métricas', plan: 'Plan estratégico del cliente', reportes: 'Reportes mensuales de resultados', instrucciones: 'Guía de uso del Marketing Hub' };
   subs.crm = 'Contactos interesados en tu negocio, por etapa';
+  subs.estadisticas = 'Cómo le va a tu Instagram: visualizaciones, seguidores y contenido';
   subs.archivos = 'Archivos subidos'; if (subs.links == null) subs.links = 'Atajos a tus recursos';
   document.getElementById('topbar-title').textContent = titles[sec];
   document.getElementById('topbar-sub').textContent = subs[sec];
@@ -1049,6 +1054,10 @@ function renderSection(sec) {
     else if (_tareasView === 'lista') renderTareasLista(content);
     else renderTareas(content);
     setTimeout(refreshIcons, 50);
+  }
+  else if (sec === 'estadisticas') {
+    content.innerHTML = '<div id="estRootCli"></div>';
+    montarEstadisticas(document.getElementById('estRootCli'), { modo: 'cliente', clientId });
   }
   else if (sec === 'crm') {
     marcarCrmVisto();
@@ -2115,6 +2124,7 @@ let _bancoFiltroPlataforma = 'todas';
 let _bancoOrden = (() => { try { return localStorage.getItem('hub_banco_orden') === 'desc' ? 'desc' : 'asc'; } catch (e) { return 'asc'; } })();
 let _bancoFiltroFechaDesde = '';
 let _bancoFiltroFechaHasta = '';
+let _filtroAsignado = 'todos'; // 'todos' | 'sin' | email de la persona asignada
 const BANCO_PLATAFORMAS = ['Instagram', 'Facebook', 'LinkedIn', 'Twitter / X', 'TikTok', 'YouTube', 'Sitio Web', 'Blog'];
 
 // ── Barra de Contenidos (18/10, pedido de Vaneh) ─────────────────────
@@ -2154,12 +2164,19 @@ function matchFiltrosCont(c) {
   if (_filtroEstado !== 'todos' && c.estado !== _filtroEstado) return false;
   if (_filtroUbicacion !== 'todas' && !_ubicDe(c).some(u => u.toLowerCase() === _filtroUbicacion.toLowerCase())) return false;
   if (_filtroClase === 'sin' ? !!c.clase : (_filtroClase !== 'todas' && c.clase !== _filtroClase)) return false;
+  if (_filtroAsignado !== 'todos') { const em = String(c.asignado?.email || '').toLowerCase(); if (_filtroAsignado === 'sin' ? !!em : em !== _filtroAsignado) return false; }
   if (_bancoFiltroFechaDesde && !(c.fechaPub && c.fechaPub >= _bancoFiltroFechaDesde)) return false;
   if (_bancoFiltroFechaHasta && !(c.fechaPub && c.fechaPub <= _bancoFiltroFechaHasta)) return false;
   return true;
 }
+// Personas con contenidos asignados (para el filtro "Asignado a")
+function asignadosDisponibles() {
+  const m = new Map();
+  STATE.contenidos.forEach(c => { const e = String(c.asignado?.email || '').toLowerCase(); if (e && !m.has(e)) m.set(e, c.asignado.nombre || e); });
+  return [...m].sort((a, b) => a[1].localeCompare(b[1]));
+}
 function contFiltrosActivos() {
-  return [_bancoFiltroPlataforma !== 'todas', _filtroEstado !== 'todos', _filtroUbicacion !== 'todas', _filtroClase !== 'todas', !!_bancoFiltroFechaDesde, !!_bancoFiltroFechaHasta].filter(Boolean).length;
+  return [_filtroAsignado !== 'todos', _bancoFiltroPlataforma !== 'todas', _filtroEstado !== 'todos', _filtroUbicacion !== 'todas', _filtroClase !== 'todas', !!_bancoFiltroFechaDesde, !!_bancoFiltroFechaHasta].filter(Boolean).length;
 }
 function contResultados() {
   return STATE.contenidos.filter(c => !c.archivado).filter(matchPautaFilter).filter(matchFiltrosCont).length;
@@ -2187,43 +2204,21 @@ function renderContenidos(container) {
         <select id="cont-bloque-sel" class="cont-sel-grande" aria-label="Sección de contenidos">
           ${CONT_BLOQUES.map(([k, l]) => `<option value="${k}" ${(CONT_BLOQUES.some(x => x[0] === activeContTab) ? activeContTab : 'banco') === k ? 'selected' : ''}>${l}</option>`).join('')}
         </select>
-        <select id="cont-pauta-sel" class="cont-sel-grande" aria-label="Orgánico o pauta">
-          <option value="organico" ${pautaFiltroSel === 'organico' ? 'selected' : ''}>Orgánico</option>
-          <option value="pauta" ${pautaFiltroSel === 'pauta' ? 'selected' : ''}>Pauta</option>
-        </select>
       </div>
       <div class="cont-bar-acciones">
         <input type="search" id="cont-buscar" class="form-control cont-buscar" placeholder="🔎 Buscar contenido..." aria-label="Buscar contenido" autocomplete="off" value="${_contBusqueda.replace(/"/g, '&quot;')}">
-        <label class="cont-vistas"><span>Vistas:</span>
-          <select id="cont-vistas-sel" class="form-control${enKanban ? ' activa' : ''}">
-            ${CONT_VISTAS.map(([k, l]) => `<option value="${k}" ${(enKanban ? 'estados' : 'lista') === k ? 'selected' : ''}>${l}</option>`).join('')}
-          </select>
-        </label>
-        <button type="button" class="btn btn-secondary cont-filtros-btn${nFil ? ' con-filtros' : ''}" id="cont-filtros-btn">Filtros${nFil ? ` (${nFil})` : ''}</button>
+        <button type="button" class="btn btn-secondary cont-filtros-btn${nFil ? ' con-filtros' : ''}" id="cont-filtros-btn" aria-label="Filtros" title="Filtros"><i data-lucide="filter" style="width:17px;height:17px;"></i><span class="cont-filtros-n">${nFil || ''}</span></button>
       </div>
     </div>
     <div id="cont-tab-body"></div>
   `;
+  { const _sel = document.getElementById('cont-selectores'); if (_sel && window.__contExcelBtn) _sel.appendChild(window.__contExcelBtn); }
 
   document.getElementById('cont-bloque-sel').addEventListener('change', e => {
     activeContTab = e.target.value;
-    const sel = document.getElementById('cont-vistas-sel');
-    if (sel) { sel.value = 'lista'; sel.classList.remove('activa'); }
     renderContTab(activeContTab);
   });
 
-  document.getElementById('cont-vistas-sel').addEventListener('change', e => {
-    const kanban = e.target.value === 'estados';
-    activeContTab = kanban ? 'estados' : 'banco';
-    e.target.classList.toggle('activa', kanban);
-    syncBloqueSel();
-    renderContTab(activeContTab);
-  });
-
-  document.getElementById('cont-pauta-sel').addEventListener('change', e => {
-    pautaFiltroSel = e.target.value;
-    renderContTab(activeContTab);
-  });
 
   document.getElementById('cont-filtros-btn').addEventListener('click', abrirFiltrosCont);
 
@@ -2239,7 +2234,7 @@ function actualizarBotonFiltrosCont() {
   const btn = document.getElementById('cont-filtros-btn');
   if (!btn) return;
   const n = contFiltrosActivos();
-  btn.textContent = 'Filtros' + (n ? ` (${n})` : '');
+  const nEl = btn.querySelector('.cont-filtros-n'); if (nEl) nEl.textContent = n || '';
   btn.classList.toggle('con-filtros', !!n);
 }
 
@@ -2262,6 +2257,12 @@ function abrirFiltrosCont() {
     <aside class="filtros-drawer" role="dialog" aria-label="Filtros">
       <div class="filtros-head"><strong>Filtros</strong><button type="button" class="filtros-x" id="f-cerrar" aria-label="Cerrar">×</button></div>
       <div class="filtros-body">
+        ${activeContTab === 'banco' ? `<div class="filtros-campo"><label for="f-orden">Orden</label>
+          <select id="f-orden" class="form-control">${opt('desc', 'Nuevos primero', _bancoOrden === 'desc')}${opt('asc', 'Antiguos primero', _bancoOrden === 'asc')}</select></div>` : ''}
+        <div class="filtros-campo"><label for="f-asig">Asignado a</label>
+          <select id="f-asig" class="form-control">${opt('todos', 'Todos', _filtroAsignado === 'todos')}${opt('sin', 'Sin asignar', _filtroAsignado === 'sin')}${asignadosDisponibles().map(([e, n]) => opt(e, n, _filtroAsignado === e)).join('')}</select></div>
+        <div class="filtros-campo"><label for="f-pauta">Orgánico o pauta</label>
+          <select id="f-pauta" class="form-control">${opt('organico', 'Orgánico', pautaFiltroSel === 'organico')}${opt('pauta', 'Pauta', pautaFiltroSel === 'pauta')}</select></div>
         <div class="filtros-campo"><label for="f-plat">Plataforma</label>
           <select id="f-plat" class="form-control">${opt('todas', 'Todas las plataformas', _bancoFiltroPlataforma === 'todas')}${BANCO_PLATAFORMAS.map(p => opt(p, p, _bancoFiltroPlataforma === p)).join('')}</select></div>
         <div class="filtros-campo"><label for="f-estado">Estado</label>
@@ -2289,6 +2290,9 @@ function abrirFiltrosCont() {
   o.addEventListener('click', e => { if (e.target === o) cerrarFiltrosCont(); });
   document.getElementById('f-cerrar').onclick = cerrarFiltrosCont;
   document.getElementById('f-ver').onclick = cerrarFiltrosCont;
+  const fOrden = document.getElementById('f-orden'); if (fOrden) fOrden.onchange = e => { cambiarBancoOrden(e.target.value); document.getElementById('f-ver').textContent = `Ver resultados (${contResultados()})`; };
+  document.getElementById('f-asig').onchange = e => { _filtroAsignado = e.target.value; refrescar(); };
+  document.getElementById('f-pauta').onchange = e => { pautaFiltroSel = e.target.value; refrescar(); };
   document.getElementById('f-plat').onchange = e => { _bancoFiltroPlataforma = e.target.value; refrescar(); };
   document.getElementById('f-estado').onchange = e => { _filtroEstado = e.target.value; refrescar(); };
   document.getElementById('f-ubic').onchange = e => { _filtroUbicacion = e.target.value; refrescar(); };
@@ -2296,8 +2300,8 @@ function abrirFiltrosCont() {
   document.getElementById('f-desde').onchange = e => { _bancoFiltroFechaDesde = e.target.value; refrescar(); };
   document.getElementById('f-hasta').onchange = e => { _bancoFiltroFechaHasta = e.target.value; refrescar(); };
   document.getElementById('f-limpiar').onclick = () => {
-    _bancoFiltroPlataforma = 'todas'; _filtroEstado = 'todos'; _filtroUbicacion = 'todas'; _filtroClase = 'todas'; _bancoFiltroFechaDesde = ''; _bancoFiltroFechaHasta = '';
-    document.getElementById('f-clase').value = 'todas'; document.getElementById('f-plat').value = 'todas'; document.getElementById('f-estado').value = 'todos'; document.getElementById('f-ubic').value = 'todas';
+    _bancoFiltroPlataforma = 'todas'; _filtroEstado = 'todos'; _filtroUbicacion = 'todas'; _filtroClase = 'todas'; _bancoFiltroFechaDesde = ''; _bancoFiltroFechaHasta = ''; pautaFiltroSel = 'organico'; _filtroAsignado = 'todos';
+    document.getElementById('f-asig').value = 'todos'; document.getElementById('f-pauta').value = 'organico'; document.getElementById('f-clase').value = 'todas'; document.getElementById('f-plat').value = 'todas'; document.getElementById('f-estado').value = 'todos'; document.getElementById('f-ubic').value = 'todas';
     document.getElementById('f-desde').value = ''; document.getElementById('f-hasta').value = '';
     refrescar();
   };
@@ -2403,9 +2407,28 @@ function bancoRowHtml(c) {
   `;
 }
 
+// Meses/años del banco: se recuerda cuáles abrió o cerró la persona (también al volver a entrar) y la posición de la pantalla,
+// para que al cambiar un estado/fecha NO se mueva a otro mes (28/11, pedido de Vaneh: "tiene que quedarse donde estoy").
+let _bkMap = (() => { try { return JSON.parse(localStorage.getItem('mh_banco_ab_' + clientId) || '{}'); } catch (e) { return {}; } })();
+const _bkAbierto = (k, porDefecto) => (k in _bkMap) ? !!_bkMap[k] : porDefecto;
+document.addEventListener('toggle', e => {
+  const d = e.target;
+  if (d && d.dataset && d.dataset.bk) { _bkMap[d.dataset.bk] = d.open; try { localStorage.setItem('mh_banco_ab_' + clientId, JSON.stringify(_bkMap)); } catch (err) {} }
+}, true);
+function _scrollGuardar() {
+  const out = [{ el: window, y: window.scrollY }];
+  let n = document.getElementById('cont-tab-body');
+  while (n && n !== document.body) { if (n.scrollHeight > n.clientHeight) out.push({ el: n, y: n.scrollTop }); n = n.parentElement; }
+  return out;
+}
+function _scrollRestaurar(pos) {
+  const ir = () => pos.forEach(p => { if (p.el === window) window.scrollTo(0, p.y); else p.el.scrollTop = p.y; });
+  ir(); requestAnimationFrame(ir); setTimeout(ir, 80);
+}
+
 function bancoMesGroupHtml(label, items, abierto) {
   return `
-    <details class="banco-mes-group" ${abierto ? 'open' : ''}>
+    <details class="banco-mes-group" data-bk="m:${String(label).replace(/"/g, '')}" ${_bkAbierto('m:' + String(label).replace(/"/g, ''), abierto) ? 'open' : ''}>
       <summary class="banco-mes-header">${label} <span class="banco-mes-count">${items.length}</span></summary>
       <div class="banco-cards-mobile">${items.map(bancoCardHtml).join('')}</div>
       <div class="banco-table-desktop">
@@ -2463,7 +2486,7 @@ function renderBancoContenidos(container) {
     const totalAnio = clavesDelAnio.reduce((n, c) => n + grupos.get(c).length, 0);
     const abiertoAnio = anio === anioActual;
     return `
-      <details class="banco-anio-group" ${abiertoAnio ? 'open' : ''}>
+      <details class="banco-anio-group" data-bk="a:${anio}" ${_bkAbierto('a:' + anio, abiertoAnio) ? 'open' : ''}>
         <summary class="banco-anio-header">${anio} <span class="banco-mes-count">${totalAnio}</span></summary>
         <div class="banco-anio-body">
           ${clavesDelAnio.map(clave => bancoMesGroupHtml(mesAnioLabel(clave), grupos.get(clave), clave === claveActual)).join('')}
@@ -2477,12 +2500,6 @@ function renderBancoContenidos(container) {
   const filtrosHtml = `
     <div class="banco-resumen">
       <span>${all.length} contenido${all.length !== 1 ? 's' : ''}</span>
-      <label style="display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--text-muted);">Orden
-        <select class="form-control" style="width:auto;padding:4px 8px;font-size:12px;" onchange="cambiarBancoOrden(this.value)">
-          <option value="asc" ${_bancoOrden === 'asc' ? 'selected' : ''}>Más antiguos primero</option>
-          <option value="desc" ${_bancoOrden === 'desc' ? 'selected' : ''}>Más nuevos primero</option>
-        </select>
-      </label>
       ${hayFiltroActivo ? `<button type="button" class="btn btn-secondary btn-sm" onclick="limpiarBancoFiltros()">✕ Limpiar filtros</button>` : ''}
     </div>`;
 
@@ -2527,7 +2544,7 @@ window.cambiarBancoFiltroFecha = function(cual, val) {
 };
 
 window.limpiarBancoFiltros = function() {
-  _filtroEstado = 'todos'; _filtroUbicacion = 'todas'; _filtroClase = 'todas';
+  _filtroEstado = 'todos'; _filtroUbicacion = 'todas'; _filtroClase = 'todas'; _filtroAsignado = 'todos';
   _bancoFiltroPlataforma = 'todas';
   _bancoFiltroFechaDesde = '';
   _bancoFiltroFechaHasta = '';
@@ -2560,7 +2577,9 @@ window.bancoUpdateEstado = async function(id, estado) {
   const i = STATE.contenidos.findIndex(x => x.id === id);
   STATE.contenidos[i] = saved;
   await estadoContenidoAGuion(saved);
+  const _pos = _scrollGuardar();
   renderContTab(activeContTab);
+  _scrollRestaurar(_pos);
   if (currentSection === 'home') renderSection('home');
 };
 
@@ -3755,7 +3774,18 @@ function actualizarDimResumen() {
   });
 }
 document.addEventListener('change', e => { if (e.target.matches?.('.dim-check, .plat-check, .ubic-check, .fmt-check')) actualizarDimResumen(); });
-document.addEventListener('click', e => document.querySelectorAll('.cm-multi[open]').forEach(d => { if (!d.contains(e.target)) d.open = false; }));
+// Los desplegables del formulario (<details>/<summary>) se abren y cierran por JS: en iPhone/Safari tocar el <summary> a veces no hace nada.
+document.addEventListener('click', e => {
+  const sm = e.target.closest && e.target.closest('#contenidoModal summary');
+  const d = sm && sm.parentElement;
+  if (d && d.tagName === 'DETAILS') {
+    e.preventDefault();
+    if (d.classList.contains('cm-multi') && !d.open) document.querySelectorAll('.cm-multi[open]').forEach(o => { if (o !== d) o.open = false; });
+    d.open = !d.open;
+    return;
+  }
+  document.querySelectorAll('.cm-multi[open]').forEach(o => { if (!o.contains(e.target)) o.open = false; });
+});
 function marcarCamposLargos() {
   document.querySelectorAll('#contenidoModal .cm-det').forEach(d => {
     const ta = d.querySelector('textarea'), dot = d.querySelector('.cm-dot');
@@ -9228,18 +9258,11 @@ function montarAccionesContenidos(actions) {
     panel.append(plantilla,
       item('📥 Importar desde Excel', () => openImportModal()),
       item('📤 Exportar a Excel', () => exportarContenidosExcel(), 'Bajar el calendario de contenidos cargado, con las mismas columnas que la plantilla'));
+    if (user.role !== 'client') panel.append(item('🧹 Buscar duplicados', () => abrirDuplicadosContenidoModal(), 'Buscar contenidos cargados dos veces con el mismo título'));
     if (user.role !== 'client') panel.append(item('⚡ Actualizar estado/notas', () => openQuickUpdateModal(), 'Subí un Excel simple (Título + Estado/Notas/Comentario) para actualizar contenidos ya cargados sin tocar el resto de los campos'));
     abrirPopAcciones(excelBtn, panel);
   };
-  actions.appendChild(excelBtn);
-  if (user.role !== 'client') {
-    const dupBtn = document.createElement('button');
-    dupBtn.className = 'btn btn-secondary';
-    dupBtn.textContent = '🧹 Duplicados';
-    dupBtn.title = 'Buscar contenidos cargados dos veces con el mismo título';
-    dupBtn.onclick = () => abrirDuplicadosContenidoModal();
-    actions.appendChild(dupBtn);
-  }
+  window.__contExcelBtn = excelBtn; // el botón Excel va al lado del desplegable "Banco de contenidos" (ver renderContenidos)
   const btn = document.createElement('button');
   btn.className = 'btn btn-primary btn-rojo';
   btn.textContent = '+ Nuevo contenido';

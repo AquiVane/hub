@@ -27,7 +27,7 @@
   <script>if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('/sw.js'));}</script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="../css/style.css?v=57">
+  <link rel="stylesheet" href="../css/style.css?v=61">
   <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
 <style>
   .cp-skeleton { display:flex; flex-direction:column; gap:12px; padding:4px 0; pointer-events:none; }
@@ -69,6 +69,9 @@
       </button>
       <button class="nav-item" data-grupo="instagram" onclick="irGrupo('instagram')">
         <i data-lucide="message-circle" class="nav-icon"></i><span>Automatizaciones</span>
+      </button>
+      <button class="nav-item" data-grupo="estadisticas" onclick="irGrupo('estadisticas')">
+        <i data-lucide="line-chart" class="nav-icon"></i><span>Estadísticas</span>
       </button>
       <button class="nav-item" data-grupo="inventario" id="navInventarioBtn" onclick="irGrupo('inventario')">
         <i data-lucide="package-search" class="nav-icon"></i><span>Inventario</span>
@@ -517,6 +520,7 @@
       </div>
 
       <!-- Respuestas automáticas de Instagram -->
+      <div id="sec-estadisticas" class="hidden"><div id="estRootAdmin"></div></div>
       <div id="sec-instagram" class="hidden">
         <style>
           #sec-instagram .ig-card{background:#0D2B6B;border:1px solid #1A4DAA;border-radius:12px;padding:14px;margin-bottom:10px;color:#fff;}
@@ -685,6 +689,7 @@
           <div class="ig-kpis" id="igKpis"></div>
           <div class="ig-box"><h3 style="font-size:15px;font-weight:700;margin:0 0 8px;">Encuesta</h3><div id="igEncuesta"></div></div>
           <div class="ig-box"><h3 style="font-size:15px;font-weight:700;margin:0 0 10px;">Comentarios atendidos por día (últimos 14 días)</h3><div class="ig-bars" id="igBars"></div><div class="ig-bar-lbl" id="igBarLbl"></div></div>
+          <div class="ig-box"><div class="ig-row" style="justify-content:space-between;"><h3 style="font-size:15px;font-weight:700;margin:0 0 8px;">Por canal: Instagram y Facebook (totales)</h3><button class="btn btn-sm btn-secondary" onclick="igCopiarCanales()">Copiar resumen</button></div><div class="ig-scroll" id="igPorCanal"></div><p class="ig-sub">Son totales desde que se activó cada regla (no por fechas). Mide lo que registra la automatización: comentarios, mensajes, botones y encuesta; no ve las conversaciones que sigan a mano ni las ventas.</p></div>
           <div class="ig-box"><h3 style="font-size:15px;font-weight:700;margin:0 0 8px;">Por regla (totales)</h3><div class="ig-scroll" id="igPorRegla"></div></div>
         </div>
 
@@ -2696,7 +2701,7 @@
 <script type="module">
   import { requireAuth, logoutUser, getSessionToken, changePassword } from '../js/auth.js';
   import { montarConectorClaude } from '../js/claude-conector.js?v=1';
-  import { getAllClients, transcribirReel, traducirTexto, reorderClients, createClient, createColaborador, getClientData, saveClientData, getTareas, saveTarea, saveTareasList, deleteTarea, getContenidos, saveContenido, deleteContenido, getCampanas, getColaboradores, getEquipo, updateColaborador, deleteColaborador, getInformes, aprobarInforme, desaprobarInforme, eliminarInforme, generarInformesManual, enviarResumenEquipoManual, previewResumenEquipo, getEmailStats, getProcesos, saveProcesos, getAgencias, updateAgencia, getPrecioMP, setPrecioMP, getIdeas, saveIdea, deleteIdea, migrarIdeasContenidoPropias, getClaudeConfig, setClaudeApiKey, preguntarClaude, getIntegracionesChatGPT, crearIntegracionChatGPT, revocarIntegracionChatGPT, getCuentasPubAgencia, setCuentasPubAgencia, getWebhookConfig, setWebhookConfig, getLeads, saveLead, deleteLead, getRecursos, saveRecursos, getVerticalesAgencia, setVerticalesAgencia, getNotificaciones, actualizarNotificacion, marcarTodasNotifsLeidasApi, suscribirPush, desuscribirPush, probarPush, getChatMensajes, enviarMensajeChat, getChatNoLeidos, getEmkConfig, setEmkConfig, getAgenteEstado, agenteClaude, getVentasPanel, getNewsletterMetricas, getVentasPanelMeses, getVentasPanelConfig, setVentasPanelConfig, getAdsConexiones, conectarMetaAds, quitarConexionAds, getVisitas, getListaTipo, saveListaTipo } from '../js/data.js?v=39';
+  import { getAllClients, transcribirReel, traducirTexto, reorderClients, createClient, createColaborador, getClientData, saveClientData, getTareas, saveTarea, saveTareasList, deleteTarea, getContenidos, saveContenido, deleteContenido, getCampanas, getColaboradores, getEquipo, updateColaborador, deleteColaborador, getInformes, aprobarInforme, desaprobarInforme, eliminarInforme, generarInformesManual, enviarResumenEquipoManual, previewResumenEquipo, getEmailStats, getProcesos, saveProcesos, getAgencias, updateAgencia, getPrecioMP, setPrecioMP, getIdeas, saveIdea, deleteIdea, migrarIdeasContenidoPropias, getClaudeConfig, setClaudeApiKey, preguntarClaude, getIntegracionesChatGPT, crearIntegracionChatGPT, revocarIntegracionChatGPT, getCuentasPubAgencia, setCuentasPubAgencia, getWebhookConfig, setWebhookConfig, getLeads, saveLead, deleteLead, getRecursos, saveRecursos, getVerticalesAgencia, setVerticalesAgencia, getNotificaciones, actualizarNotificacion, marcarTodasNotifsLeidasApi, suscribirPush, desuscribirPush, probarPush, getChatMensajes, enviarMensajeChat, getChatNoLeidos, getEmkConfig, setEmkConfig, getAgenteEstado, agenteClaude, getVentasPanel, getNewsletterMetricas, getVentasPanelMeses, getVentasPanelConfig, setVentasPanelConfig, getAdsConexiones, conectarMetaAds, quitarConexionAds, getVisitas, getListaTipo, saveListaTipo } from '../js/data.js?v=40';
   import { DEMO_MODE, WORKER_URL } from '../js/firebase.js';
   import { ESTADOS_CONT, ESTADOS_EN_CURSO, tipoDe, estadosPara, normEstado, opcionesEstado, estadoColor } from '../js/estados.js?v=1';
 
@@ -2950,7 +2955,7 @@
     if (_cpPromise) return _cpPromise;
     _cpPromise = (async () => {
       const host = document.getElementById('cp-app');
-      const res = await fetch('../app/index.html?hv=71');
+      const res = await fetch('../app/index.html?hv=79');
       if (!res.ok) throw new Error('No se pudo cargar el panel (' + res.status + ')');
       const doc = new DOMParser().parseFromString(await res.text(), 'text/html');
       host.innerHTML = '<div class="cp-head"><div class="cp-head-txt"><div class="cp-title" id="topbar-title"></div><div class="cp-sub" id="topbar-sub"></div></div><div class="topbar-right cp-actions" id="topbar-actions"></div></div><div id="main-content"></div>';
@@ -2966,7 +2971,7 @@
       });
       window.__HUB_HOSTED__ = true;
       const listo = new Promise(r => { window.addEventListener('hub-cp-ready', r, { once: true }); setTimeout(r, 10000); });
-      await import('../js/app.js?v=115');
+      await import('../js/app.js?v=123');
       await listo;
       mostrarContenidosPropiosListo();
     })().catch(err => {
@@ -3068,7 +3073,7 @@
 
   window.showSection = function(sec) {
     try { localStorage.setItem('mh_admin_sec', sec); } catch (e) {}
-    ['clientes','mistareas','colaboradores','internas','procesos','informes','email-stats','actividad','config','agencias','recursos','instrucciones','ideas','proyectos','crm','contenidospropios','ventas-panel','visitas','transcribir','newsletter','mapa','inventario','productos','proveedores','administracion','instagram'].forEach(s => {
+    ['clientes','mistareas','colaboradores','internas','procesos','informes','email-stats','actividad','config','agencias','recursos','instrucciones','ideas','proyectos','crm','contenidospropios','ventas-panel','visitas','transcribir','newsletter','mapa','inventario','productos','proveedores','administracion','instagram','estadisticas'].forEach(s => {
       document.getElementById(`sec-${s}`)?.classList.toggle('hidden', s !== sec);
     });
     if (sec === 'productos') window.cargarProductos?.();
@@ -3087,6 +3092,7 @@
     if (sec === 'proyectos') loadProyectos();
     if (sec === 'crm') loadLeadsAdmin();
     if (sec === 'instagram') window.cargarInstagram?.();
+    if (sec === 'estadisticas') window.cargarEstadisticas?.();
     if (sec === 'ventas-panel') loadVentasPanel();
     if (sec === 'visitas') cargarVisitas();
     if (sec === 'newsletter') cargarNewsletter();
@@ -3321,6 +3327,7 @@
       { id: 'transcribir', label: 'Transcriptor', sec: 'transcribir', si: esCosmart && esAdminRol } ] },
     { id: 'pauta', tabs: [ { id: 'pauta', label: 'Pauta publicitaria', sec: 'contenidospropios', embed: 'pauta' } ] },
     { id: 'instagram', tabs: [ { id: 'instagram', label: 'Automatizaciones', sec: 'instagram' } ] },
+    { id: 'estadisticas', tabs: [ { id: 'estadisticas', label: 'Estadísticas', sec: 'estadisticas', si: esAdminRol } ] },
     { id: 'inventario', tabs: [
       { id: 'productos', label: 'Inventario', sec: 'productos' },
       { id: 'inventario', label: 'Inventario COSMART', sec: 'inventario', si: esCosmart },
@@ -10240,6 +10247,7 @@
 <script type="module" src="../js/kanban-movil.js?v=1"></script>
 <script src="../js/heal.js?v=1"></script>
 <script src="../js/refresh.js?v=1"></script>
-<script type="module" src="../js/instagram.js?v=34"></script>
+<script type="module" src="../js/instagram.js?v=36"></script>
+<script type="module" src="../js/estadisticas.js?v=1"></script>
 </body>
 </html>

@@ -1,5 +1,5 @@
 // Sección "Instagram" del admin: automatizaciones, panel de control, actividad y configuración.
-import { getInstagram, setInstagramConfig, desconectarInstagram, getInstagramPosts, saveInstagramRegla, deleteInstagramRegla, repararSuscripcionInstagram, recuperarInstagram, getContactosInstagram, descargarContactosInstagram, conectarFacebook, desconectarFacebook, getFacebookPosts, getFacebookOAuth } from './data.js?v=39';
+import { getInstagram, setInstagramConfig, desconectarInstagram, getInstagramPosts, saveInstagramRegla, deleteInstagramRegla, repararSuscripcionInstagram, recuperarInstagram, getContactosInstagram, descargarContactosInstagram, conectarFacebook, desconectarFacebook, getFacebookPosts, getFacebookOAuth } from './data.js?v=40';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -304,6 +304,15 @@ function pintarPanel() {
   $('igBars').innerHTML = dias.map(d => `<div class="${d === hoyAR() ? 'hoy' : ''}" style="height:${Math.max(2, Math.round((st.dias[d]?.comentarios || 0) * 100 / max))}%" title="${d}: ${st.dias[d]?.comentarios || 0}"></div>`).join('');
   $('igBarLbl').innerHTML = dias.map(d => `<span>${d.slice(8)}</span>`).join('');
   const rs = estado.reglas || [];
+  // Totales por canal (Instagram / Facebook / ambos), sumando las reglas.
+  const canales = [['instagram', '📸 Instagram'], ['facebook', '📘 Facebook'], ['ambos', '📸📘 Instagram + Facebook']];
+  const filasCanal = canales.map(([c, nom]) => { const l = rs.filter(r => (['facebook', 'ambos'].includes(r.canal) ? r.canal : 'instagram') === c); const sm = f => l.reduce((n, r) => n + (f(r) || 0), 0);
+    return { nom, n: l.length, coinc: sm(r => r.stats?.coincidencias), dms: sm(r => r.stats?.dms), ent: sm(r => r.stats?.confirmaciones), fal: sm(r => r.stats?.fallos), enc: sm(r => (r.encuesta?.p1?.si || 0) + (r.encuesta?.p1?.no || 0)), reg: l.map(r => r.nombre + ' (' + (r.activa ? 'activa' : 'pausada') + ')').join(', ') }; }).filter(f => f.n);
+  $('igPorCanal').innerHTML = filasCanal.length ? `<table class="ig-tbl"><thead><tr><th>Canal</th><th>Reglas</th><th>Comentarios con la palabra</th><th>Mensajes privados enviados</th><th>Recursos entregados</th><th>Respondieron la encuesta</th><th>Fallos</th></tr></thead><tbody>` + filasCanal.map(f => `<tr><td>${f.nom}</td><td>${f.n}</td><td>${f.coinc}</td><td>${f.dms}</td><td>${f.ent}</td><td>${f.enc}</td><td>${f.fal}</td></tr>`).join('') + '</tbody></table>' : '<p class="ig-sub">Sin reglas todavía.</p>';
+  window.igCopiarCanales = async function () {
+    const txt = 'Datos de automatizaciones de comentarios (totales desde que se activó cada regla, por canal):\n' + filasCanal.map(f => `- ${f.nom}: ${f.n} regla(s) [${f.reg}]. Comentarios con la palabra clave: ${f.coinc}. Mensajes privados enviados: ${f.dms}. Recursos entregados (tocaron el botón y lo recibieron): ${f.ent}. Respondieron la encuesta: ${f.enc}. Fallos: ${f.fal}.`).join('\n');
+    try { await navigator.clipboard.writeText(txt); alert('Resumen copiado. Pegalo donde lo necesites.'); } catch { prompt('Copiá este resumen:', txt); }
+  };
   $('igPorRegla').innerHTML = rs.length ? `<table class="ig-tbl"><thead><tr><th>Regla</th><th>Coinc.</th><th>Mensajes</th><th>Entregas</th><th>Fallos</th><th>P1 Sí/No</th><th>P2 Sí/No</th></tr></thead><tbody>` + rs.map(r => `<tr><td>${esc(r.nombre)}${r.activa ? '' : ' <span class="ig-tag">pausada</span>'}</td><td>${r.stats?.coincidencias || 0}</td><td>${r.stats?.dms || 0}</td><td>${r.stats?.confirmaciones || 0}</td><td>${r.stats?.fallos || 0}</td><td>${r.encuesta?.p1?.si || 0}/${r.encuesta?.p1?.no || 0}</td><td>${r.encuesta?.p2?.si || 0}/${r.encuesta?.p2?.no || 0}</td></tr>`).join('') + '</tbody></table>' : '<p class="ig-sub">Sin reglas todavía.</p>';
 }
 

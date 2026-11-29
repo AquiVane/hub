@@ -1741,3 +1741,28 @@ body.embed #embed-tabs .tab-btn { flex: 1 1 0; min-width: 0; text-align: center;
 /* Remix en celular: "+ Agregar remix" arriba de la lista */
 @media (max-width:640px) { #remix-section { display:flex; flex-direction:column; } #remix-section > label { order:-3; } #remix-section > button { order:-2; margin:0 0 8px !important; } #remix-section > #remix-list { order:-1; } #remix-section > span { order:0; } }
 
+
+/* Celular: el panel de opciones se despliega en línea (empuja el contenido), así no queda tapado ni cortado */
+@media (max-width:640px) { .cm-multi-panel { position:static !important; margin-top:6px; box-shadow:none !important; max-height:none; } .cm-det > summary, .cm-multi > summary { min-height:44px; display:flex; align-items:center; -webkit-tap-highlight-color:transparent; } }
+
+/* Contenidos: buscador + Filtros + Orden en UNA línea (también en celular) */
+.cont-bar-acciones { display:flex !important; flex-wrap:nowrap !important; align-items:center; gap:8px; width:100%; }
+.cont-bar-acciones .cont-buscar { order:0 !important; flex:1 1 0 !important; min-width:0; width:auto !important; }
+.cont-bar-acciones .cont-filtros-btn { flex:0 0 auto; }
+.cont-orden { flex:0 0 auto; width:auto !important; min-width:0; max-width:128px; height:32px; padding:0 6px; font-size:12.5px; }
+@media (max-width:768px) { .cont-bar-acciones .cont-buscar { height:36px; font-size:16px; } .cont-bar-acciones .cont-filtros-btn { height:36px; padding:0 10px; } .cont-orden { height:36px; max-width:116px; font-size:12px; } }
+/* Contenidos: desplegable "Banco de contenidos" + botón Excel en la misma fila */
+.cont-selectores { display:flex !important; gap:8px; align-items:stretch; }
+.cont-selectores .cont-sel-grande { flex:1 1 0; min-width:0; }
+.cont-selectores > .btn { flex:0 0 auto; white-space:nowrap; }
+
+/* Filtros: botón solo con el ícono (del alto del buscador) + contador de filtros activos */
+.cont-filtros-btn { position:relative; display:inline-flex; align-items:center; justify-content:center; width:32px; height:32px; padding:0 !important; flex:0 0 auto; }
+.cont-filtros-n { position:absolute; top:-6px; right:-6px; min-width:16px; height:16px; padding:0 4px; border-radius:8px; background:var(--primary); color:#fff; font-size:10px; font-weight:700; display:flex; align-items:center; justify-content:center; box-sizing:border-box; }
+.cont-filtros-n:empty { display:none; }
+@media (max-width:768px) { .cont-bar-acciones .cont-filtros-btn { width:36px; height:36px; padding:0 !important; } }
+/* Desplegables menos altos: selector de sección de Contenidos y formulario de Nuevo contenido */
+.cont-sel-grande { min-height:34px !important; padding-top:5px !important; padding-bottom:5px !important; }
+#contenidoModal select.form-control, #contenidoModal input.form-control:not([type="checkbox"]):not([type="radio"]) { height:34px; padding-top:0; padding-bottom:0; }
+#contenidoModal summary.form-control { min-height:34px; height:34px; padding-top:0; padding-bottom:0; display:flex; align-items:center; }
+@media (max-width:768px) { #contenidoModal select.form-control, #contenidoModal input.form-control:not([type="checkbox"]):not([type="radio"]), #contenidoModal summary.form-control { height:38px; min-height:38px; } .cm-multi > summary { min-height:38px !important; } }
