@@ -1119,3 +1119,4 @@ Misma lógica para contenido original y Remix. Columnas: Título · Remix o orig
 - 28/11: Banco de contenidos: al cambiar un estado NO se mueve a otro mes. Se recuerda qué meses/años están abiertos (localStorage `mh_banco_ab_<clientId>`, también al reentrar) y se conserva la posición de scroll. También en Calendario.
 
 - 29/11: iPhone/Safari: los desplegables del formulario de contenido (Plataformas/Ubicación/Formato/Dimensión y Copy/Texto/Guion/Prompt/Sugerencia) ya no dependen del toggle nativo de <details>: un handler JS abre/cierra al tocar el <summary>; en celular el panel de opciones se despliega EN LÍNEA (position:static). No se pudo probar en WebKit real (solo Chromium con perfil iPhone).
+- 29/11: Panel de control de Automatizaciones: bloque "Por canal" (Instagram / Facebook / ambos) con totales sumando las reglas y botón "Copiar resumen" (texto para pegar en ChatGPT). Son totales históricos por regla, no por fecha. `instagram.js?v=35`.
