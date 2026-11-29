@@ -1751,3 +1751,7 @@ body.embed #embed-tabs .tab-btn { flex: 1 1 0; min-width: 0; text-align: center;
 .cont-bar-acciones .cont-filtros-btn { flex:0 0 auto; }
 .cont-orden { flex:0 0 auto; width:auto !important; min-width:0; max-width:128px; height:32px; padding:0 6px; font-size:12.5px; }
 @media (max-width:768px) { .cont-bar-acciones .cont-buscar { height:36px; font-size:16px; } .cont-bar-acciones .cont-filtros-btn { height:36px; padding:0 10px; } .cont-orden { height:36px; max-width:116px; font-size:12px; } }
+/* Contenidos: desplegable "Banco de contenidos" + botón Excel en la misma fila */
+.cont-selectores { display:flex !important; gap:8px; align-items:stretch; }
+.cont-selectores .cont-sel-grande { flex:1 1 0; min-width:0; }
+.cont-selectores > .btn { flex:0 0 auto; white-space:nowrap; }

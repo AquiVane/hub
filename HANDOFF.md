@@ -1126,3 +1126,5 @@ Misma lógica para contenido original y Remix. Columnas: Título · Remix o orig
 - 29/11: Contenidos (banco): se sacó el selector "Vistas" (siempre lista) y la barra queda en UNA línea: Buscar · Filtros · Orden (Orden solo en el banco; antes estaba bajo el contador). Kanban sigue en el código pero sin acceso desde la barra. Calendario no se tocó (barra distinta).
 
 - 29/11: "Orgánico o pauta" y "Orden" pasaron DENTRO del panel Filtros (ya no hay selector Orgánico ni Orden sueltos). La barra del banco queda: Buscar · Filtros. "Limpiar filtros" vuelve Orgánico/Pauta a Orgánico y no toca el Orden.
+
+- 29/11: El botón Excel de Contenidos va al lado del desplegable "Banco de contenidos" (`window.__contExcelBtn`, se inserta en `#cont-selectores`), ya no está en la barra de arriba.
