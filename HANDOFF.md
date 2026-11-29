@@ -1122,3 +1122,5 @@ Misma lógica para contenido original y Remix. Columnas: Título · Remix o orig
 - 29/11: Panel de control de Automatizaciones: bloque "Por canal" (Instagram / Facebook / ambos) con totales sumando las reglas y botón "Copiar resumen" (texto para pegar en ChatGPT). Son totales históricos por regla, no por fecha. `instagram.js?v=35`.
 
 - 29/11: "Duplicados" pasó adentro del menú Excel de Contenidos ("🧹 Buscar duplicados"); ya no es un botón suelto en la barra (Hub; Calendario tiene otra barra y no se tocó).
+
+- 29/11: Contenidos (banco): se sacó el selector "Vistas" (siempre lista) y la barra queda en UNA línea: Buscar · Filtros · Orden (Orden solo en el banco; antes estaba bajo el contador). Kanban sigue en el código pero sin acceso desde la barra. Calendario no se tocó (barra distinta).
