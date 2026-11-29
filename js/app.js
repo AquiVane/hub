@@ -2187,18 +2187,10 @@ function renderContenidos(container) {
         <select id="cont-bloque-sel" class="cont-sel-grande" aria-label="Sección de contenidos">
           ${CONT_BLOQUES.map(([k, l]) => `<option value="${k}" ${(CONT_BLOQUES.some(x => x[0] === activeContTab) ? activeContTab : 'banco') === k ? 'selected' : ''}>${l}</option>`).join('')}
         </select>
-        <select id="cont-pauta-sel" class="cont-sel-grande" aria-label="Orgánico o pauta">
-          <option value="organico" ${pautaFiltroSel === 'organico' ? 'selected' : ''}>Orgánico</option>
-          <option value="pauta" ${pautaFiltroSel === 'pauta' ? 'selected' : ''}>Pauta</option>
-        </select>
       </div>
       <div class="cont-bar-acciones">
         <input type="search" id="cont-buscar" class="form-control cont-buscar" placeholder="🔎 Buscar contenido..." aria-label="Buscar contenido" autocomplete="off" value="${_contBusqueda.replace(/"/g, '&quot;')}">
         <button type="button" class="btn btn-secondary cont-filtros-btn${nFil ? ' con-filtros' : ''}" id="cont-filtros-btn">Filtros${nFil ? ` (${nFil})` : ''}</button>
-        ${activeContTab === 'banco' ? `<select class="form-control cont-orden" aria-label="Orden" onchange="cambiarBancoOrden(this.value)">
-          <option value="asc" ${_bancoOrden === 'asc' ? 'selected' : ''}>Antiguos primero</option>
-          <option value="desc" ${_bancoOrden === 'desc' ? 'selected' : ''}>Nuevos primero</option>
-        </select>` : ''}
       </div>
     </div>
     <div id="cont-tab-body"></div>
@@ -2209,11 +2201,6 @@ function renderContenidos(container) {
     renderContTab(activeContTab);
   });
 
-
-  document.getElementById('cont-pauta-sel').addEventListener('change', e => {
-    pautaFiltroSel = e.target.value;
-    renderContTab(activeContTab);
-  });
 
   document.getElementById('cont-filtros-btn').addEventListener('click', abrirFiltrosCont);
 
@@ -2252,6 +2239,10 @@ function abrirFiltrosCont() {
     <aside class="filtros-drawer" role="dialog" aria-label="Filtros">
       <div class="filtros-head"><strong>Filtros</strong><button type="button" class="filtros-x" id="f-cerrar" aria-label="Cerrar">×</button></div>
       <div class="filtros-body">
+        ${activeContTab === 'banco' ? `<div class="filtros-campo"><label for="f-orden">Orden</label>
+          <select id="f-orden" class="form-control">${opt('desc', 'Nuevos primero', _bancoOrden === 'desc')}${opt('asc', 'Antiguos primero', _bancoOrden === 'asc')}</select></div>` : ''}
+        <div class="filtros-campo"><label for="f-pauta">Orgánico o pauta</label>
+          <select id="f-pauta" class="form-control">${opt('organico', 'Orgánico', pautaFiltroSel === 'organico')}${opt('pauta', 'Pauta', pautaFiltroSel === 'pauta')}</select></div>
         <div class="filtros-campo"><label for="f-plat">Plataforma</label>
           <select id="f-plat" class="form-control">${opt('todas', 'Todas las plataformas', _bancoFiltroPlataforma === 'todas')}${BANCO_PLATAFORMAS.map(p => opt(p, p, _bancoFiltroPlataforma === p)).join('')}</select></div>
         <div class="filtros-campo"><label for="f-estado">Estado</label>
@@ -2279,6 +2270,8 @@ function abrirFiltrosCont() {
   o.addEventListener('click', e => { if (e.target === o) cerrarFiltrosCont(); });
   document.getElementById('f-cerrar').onclick = cerrarFiltrosCont;
   document.getElementById('f-ver').onclick = cerrarFiltrosCont;
+  const fOrden = document.getElementById('f-orden'); if (fOrden) fOrden.onchange = e => { cambiarBancoOrden(e.target.value); document.getElementById('f-ver').textContent = `Ver resultados (${contResultados()})`; };
+  document.getElementById('f-pauta').onchange = e => { pautaFiltroSel = e.target.value; refrescar(); };
   document.getElementById('f-plat').onchange = e => { _bancoFiltroPlataforma = e.target.value; refrescar(); };
   document.getElementById('f-estado').onchange = e => { _filtroEstado = e.target.value; refrescar(); };
   document.getElementById('f-ubic').onchange = e => { _filtroUbicacion = e.target.value; refrescar(); };
@@ -2286,8 +2279,8 @@ function abrirFiltrosCont() {
   document.getElementById('f-desde').onchange = e => { _bancoFiltroFechaDesde = e.target.value; refrescar(); };
   document.getElementById('f-hasta').onchange = e => { _bancoFiltroFechaHasta = e.target.value; refrescar(); };
   document.getElementById('f-limpiar').onclick = () => {
-    _bancoFiltroPlataforma = 'todas'; _filtroEstado = 'todos'; _filtroUbicacion = 'todas'; _filtroClase = 'todas'; _bancoFiltroFechaDesde = ''; _bancoFiltroFechaHasta = '';
-    document.getElementById('f-clase').value = 'todas'; document.getElementById('f-plat').value = 'todas'; document.getElementById('f-estado').value = 'todos'; document.getElementById('f-ubic').value = 'todas';
+    _bancoFiltroPlataforma = 'todas'; _filtroEstado = 'todos'; _filtroUbicacion = 'todas'; _filtroClase = 'todas'; _bancoFiltroFechaDesde = ''; _bancoFiltroFechaHasta = ''; pautaFiltroSel = 'organico';
+    document.getElementById('f-pauta').value = 'organico'; document.getElementById('f-clase').value = 'todas'; document.getElementById('f-plat').value = 'todas'; document.getElementById('f-estado').value = 'todos'; document.getElementById('f-ubic').value = 'todas';
     document.getElementById('f-desde').value = ''; document.getElementById('f-hasta').value = '';
     refrescar();
   };
