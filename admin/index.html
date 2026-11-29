@@ -70,6 +70,9 @@
       <button class="nav-item" data-grupo="instagram" onclick="irGrupo('instagram')">
         <i data-lucide="message-circle" class="nav-icon"></i><span>Automatizaciones</span>
       </button>
+      <button class="nav-item" data-grupo="estadisticas" onclick="irGrupo('estadisticas')">
+        <i data-lucide="line-chart" class="nav-icon"></i><span>Estadísticas</span>
+      </button>
       <button class="nav-item" data-grupo="inventario" id="navInventarioBtn" onclick="irGrupo('inventario')">
         <i data-lucide="package-search" class="nav-icon"></i><span>Inventario</span>
       </button>
@@ -517,6 +520,7 @@
       </div>
 
       <!-- Respuestas automáticas de Instagram -->
+      <div id="sec-estadisticas" class="hidden"><div id="estRootAdmin"></div></div>
       <div id="sec-instagram" class="hidden">
         <style>
           #sec-instagram .ig-card{background:#0D2B6B;border:1px solid #1A4DAA;border-radius:12px;padding:14px;margin-bottom:10px;color:#fff;}
@@ -2697,7 +2701,7 @@
 <script type="module">
   import { requireAuth, logoutUser, getSessionToken, changePassword } from '../js/auth.js';
   import { montarConectorClaude } from '../js/claude-conector.js?v=1';
-  import { getAllClients, transcribirReel, traducirTexto, reorderClients, createClient, createColaborador, getClientData, saveClientData, getTareas, saveTarea, saveTareasList, deleteTarea, getContenidos, saveContenido, deleteContenido, getCampanas, getColaboradores, getEquipo, updateColaborador, deleteColaborador, getInformes, aprobarInforme, desaprobarInforme, eliminarInforme, generarInformesManual, enviarResumenEquipoManual, previewResumenEquipo, getEmailStats, getProcesos, saveProcesos, getAgencias, updateAgencia, getPrecioMP, setPrecioMP, getIdeas, saveIdea, deleteIdea, migrarIdeasContenidoPropias, getClaudeConfig, setClaudeApiKey, preguntarClaude, getIntegracionesChatGPT, crearIntegracionChatGPT, revocarIntegracionChatGPT, getCuentasPubAgencia, setCuentasPubAgencia, getWebhookConfig, setWebhookConfig, getLeads, saveLead, deleteLead, getRecursos, saveRecursos, getVerticalesAgencia, setVerticalesAgencia, getNotificaciones, actualizarNotificacion, marcarTodasNotifsLeidasApi, suscribirPush, desuscribirPush, probarPush, getChatMensajes, enviarMensajeChat, getChatNoLeidos, getEmkConfig, setEmkConfig, getAgenteEstado, agenteClaude, getVentasPanel, getNewsletterMetricas, getVentasPanelMeses, getVentasPanelConfig, setVentasPanelConfig, getAdsConexiones, conectarMetaAds, quitarConexionAds, getVisitas, getListaTipo, saveListaTipo } from '../js/data.js?v=39';
+  import { getAllClients, transcribirReel, traducirTexto, reorderClients, createClient, createColaborador, getClientData, saveClientData, getTareas, saveTarea, saveTareasList, deleteTarea, getContenidos, saveContenido, deleteContenido, getCampanas, getColaboradores, getEquipo, updateColaborador, deleteColaborador, getInformes, aprobarInforme, desaprobarInforme, eliminarInforme, generarInformesManual, enviarResumenEquipoManual, previewResumenEquipo, getEmailStats, getProcesos, saveProcesos, getAgencias, updateAgencia, getPrecioMP, setPrecioMP, getIdeas, saveIdea, deleteIdea, migrarIdeasContenidoPropias, getClaudeConfig, setClaudeApiKey, preguntarClaude, getIntegracionesChatGPT, crearIntegracionChatGPT, revocarIntegracionChatGPT, getCuentasPubAgencia, setCuentasPubAgencia, getWebhookConfig, setWebhookConfig, getLeads, saveLead, deleteLead, getRecursos, saveRecursos, getVerticalesAgencia, setVerticalesAgencia, getNotificaciones, actualizarNotificacion, marcarTodasNotifsLeidasApi, suscribirPush, desuscribirPush, probarPush, getChatMensajes, enviarMensajeChat, getChatNoLeidos, getEmkConfig, setEmkConfig, getAgenteEstado, agenteClaude, getVentasPanel, getNewsletterMetricas, getVentasPanelMeses, getVentasPanelConfig, setVentasPanelConfig, getAdsConexiones, conectarMetaAds, quitarConexionAds, getVisitas, getListaTipo, saveListaTipo } from '../js/data.js?v=40';
   import { DEMO_MODE, WORKER_URL } from '../js/firebase.js';
   import { ESTADOS_CONT, ESTADOS_EN_CURSO, tipoDe, estadosPara, normEstado, opcionesEstado, estadoColor } from '../js/estados.js?v=1';
 
@@ -3069,7 +3073,7 @@
 
   window.showSection = function(sec) {
     try { localStorage.setItem('mh_admin_sec', sec); } catch (e) {}
-    ['clientes','mistareas','colaboradores','internas','procesos','informes','email-stats','actividad','config','agencias','recursos','instrucciones','ideas','proyectos','crm','contenidospropios','ventas-panel','visitas','transcribir','newsletter','mapa','inventario','productos','proveedores','administracion','instagram'].forEach(s => {
+    ['clientes','mistareas','colaboradores','internas','procesos','informes','email-stats','actividad','config','agencias','recursos','instrucciones','ideas','proyectos','crm','contenidospropios','ventas-panel','visitas','transcribir','newsletter','mapa','inventario','productos','proveedores','administracion','instagram','estadisticas'].forEach(s => {
       document.getElementById(`sec-${s}`)?.classList.toggle('hidden', s !== sec);
     });
     if (sec === 'productos') window.cargarProductos?.();
@@ -3088,6 +3092,7 @@
     if (sec === 'proyectos') loadProyectos();
     if (sec === 'crm') loadLeadsAdmin();
     if (sec === 'instagram') window.cargarInstagram?.();
+    if (sec === 'estadisticas') window.cargarEstadisticas?.();
     if (sec === 'ventas-panel') loadVentasPanel();
     if (sec === 'visitas') cargarVisitas();
     if (sec === 'newsletter') cargarNewsletter();
@@ -3322,6 +3327,7 @@
       { id: 'transcribir', label: 'Transcriptor', sec: 'transcribir', si: esCosmart && esAdminRol } ] },
     { id: 'pauta', tabs: [ { id: 'pauta', label: 'Pauta publicitaria', sec: 'contenidospropios', embed: 'pauta' } ] },
     { id: 'instagram', tabs: [ { id: 'instagram', label: 'Automatizaciones', sec: 'instagram' } ] },
+    { id: 'estadisticas', tabs: [ { id: 'estadisticas', label: 'Estadísticas', sec: 'estadisticas', si: esAdminRol } ] },
     { id: 'inventario', tabs: [
       { id: 'productos', label: 'Inventario', sec: 'productos' },
       { id: 'inventario', label: 'Inventario COSMART', sec: 'inventario', si: esCosmart },
@@ -10241,6 +10247,7 @@
 <script type="module" src="../js/kanban-movil.js?v=1"></script>
 <script src="../js/heal.js?v=1"></script>
 <script src="../js/refresh.js?v=1"></script>
-<script type="module" src="../js/instagram.js?v=35"></script>
+<script type="module" src="../js/instagram.js?v=36"></script>
+<script type="module" src="../js/estadisticas.js?v=1"></script>
 </body>
 </html>

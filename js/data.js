@@ -1149,3 +1149,15 @@ export async function setAdsConfig(metricas) { return api('POST', '/admin/ads/co
 export async function getAdsInsights(cuenta, desde, hasta, fresco = false) {
   return api('GET', `/admin/ads/insights?cuenta=${encodeURIComponent(cuenta)}&desde=${desde}&hasta=${hasta}${fresco ? '&fresco=1' : ''}`);
 }
+
+// ── Estadísticas de Instagram (orgánico) ─────────────────────────────────────
+// clientId null = la cuenta de la propia agencia (la conectada en Automatizaciones); con clientId = la cuenta que conectó ese cliente.
+const igBase = clientId => (clientId ? `/clientes/${encodeURIComponent(clientId)}/instagram/estadisticas` : '/admin/instagram/estadisticas');
+export async function getIgEstadisticas(clientId, dias, fresco = false) { return api('GET', `${igBase(clientId)}?dias=${dias}${fresco ? '&fresco=1' : ''}`); }
+export async function getIgPublicaciones(clientId, fresco = false) { return api('GET', `${igBase(clientId)}/publicaciones?limite=30${fresco ? '&fresco=1' : ''}`); }
+export async function getIgClientes() { return api('GET', '/admin/instagram/clientes'); }
+export async function getIgClienteEstado(clientId) { return api('GET', `/clientes/${encodeURIComponent(clientId)}/instagram`); }
+export async function conectarIgCliente(clientId, volver) { return api('POST', `/clientes/${encodeURIComponent(clientId)}/instagram/conectar`, { volver }); }
+export async function desconectarIgCliente(clientId) { return api('DELETE', `/clientes/${encodeURIComponent(clientId)}/instagram`); }
+export async function getIgAppClientes() { return api('GET', '/admin/instagram/clientes/app'); }
+export async function setIgAppClientes(appId, appSecret) { return api('POST', '/admin/instagram/clientes/app', { appId, appSecret }); }
