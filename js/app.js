@@ -9260,18 +9260,11 @@ function montarAccionesContenidos(actions) {
     panel.append(plantilla,
       item('📥 Importar desde Excel', () => openImportModal()),
       item('📤 Exportar a Excel', () => exportarContenidosExcel(), 'Bajar el calendario de contenidos cargado, con las mismas columnas que la plantilla'));
+    if (user.role !== 'client') panel.append(item('🧹 Buscar duplicados', () => abrirDuplicadosContenidoModal(), 'Buscar contenidos cargados dos veces con el mismo título'));
     if (user.role !== 'client') panel.append(item('⚡ Actualizar estado/notas', () => openQuickUpdateModal(), 'Subí un Excel simple (Título + Estado/Notas/Comentario) para actualizar contenidos ya cargados sin tocar el resto de los campos'));
     abrirPopAcciones(excelBtn, panel);
   };
   actions.appendChild(excelBtn);
-  if (user.role !== 'client') {
-    const dupBtn = document.createElement('button');
-    dupBtn.className = 'btn btn-secondary';
-    dupBtn.textContent = '🧹 Duplicados';
-    dupBtn.title = 'Buscar contenidos cargados dos veces con el mismo título';
-    dupBtn.onclick = () => abrirDuplicadosContenidoModal();
-    actions.appendChild(dupBtn);
-  }
   const btn = document.createElement('button');
   btn.className = 'btn btn-primary btn-rojo';
   btn.textContent = '+ Nuevo contenido';
