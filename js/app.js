@@ -2195,6 +2195,7 @@ function renderContenidos(container) {
     </div>
     <div id="cont-tab-body"></div>
   `;
+  { const _sel = document.getElementById('cont-selectores'); if (_sel && window.__contExcelBtn) _sel.appendChild(window.__contExcelBtn); }
 
   document.getElementById('cont-bloque-sel').addEventListener('change', e => {
     activeContTab = e.target.value;
@@ -9241,7 +9242,7 @@ function montarAccionesContenidos(actions) {
     if (user.role !== 'client') panel.append(item('⚡ Actualizar estado/notas', () => openQuickUpdateModal(), 'Subí un Excel simple (Título + Estado/Notas/Comentario) para actualizar contenidos ya cargados sin tocar el resto de los campos'));
     abrirPopAcciones(excelBtn, panel);
   };
-  actions.appendChild(excelBtn);
+  window.__contExcelBtn = excelBtn; // el botón Excel va al lado del desplegable "Banco de contenidos" (ver renderContenidos)
   const btn = document.createElement('button');
   btn.className = 'btn btn-primary btn-rojo';
   btn.textContent = '+ Nuevo contenido';

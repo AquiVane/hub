@@ -1127,6 +1127,8 @@ Misma lógica para contenido original y Remix. Columnas: Título · Remix o orig
 
 - 29/11: "Orgánico o pauta" y "Orden" pasaron DENTRO del panel Filtros (ya no hay selector Orgánico ni Orden sueltos). La barra del banco queda: Buscar · Filtros. "Limpiar filtros" vuelve Orgánico/Pauta a Orgánico y no toca el Orden.
 
+- 29/11: El botón Excel de Contenidos va al lado del desplegable "Banco de contenidos" (`window.__contExcelBtn`, se inserta en `#cont-selectores`), ya no está en la barra de arriba.
+
 
 ## 27/11 — Modo emprendedor: menú propio (pedido de Vaneh) — adaptado al menú por grupos del 28/11
 - **Solo `agenciaPerfil === 'emprendedor'`** (agencias y COSMART no cambian). Se aplica sobre `GRUPOS` en `admin/index.html` (bloque `if (esPerfilEmp)` justo después de `grupoDe`).
