@@ -106,7 +106,7 @@ window.potChat = async function (usuario) {
   $('potChatTexto').value = ''; $('potChatErr').textContent = '';
   $('potChatHilo').innerHTML = '<p class="text-muted text-sm" style="margin:0;">Cargando la conversación…</p>';
   $('potChatModal').classList.remove('hidden');
-  try { const r = await conversacionPotencial(usuario); $('potChatHilo').innerHTML = r.sinId ? '<p class="text-muted text-sm" style="margin:0;">Todavía no tengo su ID de Instagram, así que no puedo mostrar ni mandar mensajes desde acá.</p>' : burbujas(r.mensajes || []); }
+  try { const r = await conversacionPotencial(usuario); $('potChatHilo').innerHTML = r.sinId ? '<p class="text-muted text-sm" style="margin:0;">No figura en las conversaciones recientes de Instagram (solo comentó y nunca se abrió un chat), así que todavía no puedo mostrar ni mandar mensajes. Se habilita apenas escriba o toque un botón.</p>' : burbujas(r.mensajes || []); }
   catch (e) { $('potChatHilo').innerHTML = `<p style="color:#ef4444;font-size:13px;margin:0;">${esc(e.message || 'No se pudo cargar.')}</p>`; }
   const h = $('potChatHilo'); h.scrollTop = h.scrollHeight;
 };
