@@ -1122,6 +1122,8 @@ export async function getPotenciales() { if (DEMO_MODE) return { total: 0, items
 export async function getPotencialSemana(id) { return api('GET', `/admin/potenciales/semanas/${encodeURIComponent(id)}`); }
 export async function sincronizarPotenciales() { return api('POST', '/admin/potenciales/sincronizar'); }
 export async function actualizarPotencial(body) { return api('POST', '/admin/potenciales/contacto', body); }
+export async function conversacionPotencial(usuario) { return api('GET', '/admin/potenciales/conversacion?usuario=' + encodeURIComponent(usuario)); }
+export async function mensajePotencial(usuario, texto) { return api('POST', '/admin/potenciales/mensaje', { usuario, texto }); }
 export async function potencialAlCrm(usuario) { return api('POST', '/admin/potenciales/crm', { usuario }); }
 export async function descargarContactosInstagram() {
   if (DEMO_MODE) throw new Error('En modo demo no hay contactos.');

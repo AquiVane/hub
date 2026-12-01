@@ -1,6 +1,6 @@
 // "Potenciales redes sociales" dentro del CRM: lista de quienes comentaron o escribieron por privado (Instagram/Facebook),
 // con etiqueta "Potencial cliente", seguimiento, Excel y los Excel semanales que genera el sistema solo.
-import { getPotenciales, getPotencialSemana, sincronizarPotenciales, actualizarPotencial, potencialAlCrm } from './data.js?v=40';
+import { getPotenciales, getPotencialSemana, sincronizarPotenciales, actualizarPotencial, potencialAlCrm, conversacionPotencial, mensajePotencial } from './data.js?v=41';
 
 const esc = t => String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const $ = id => document.getElementById(id);
@@ -57,7 +57,7 @@ function pintar() {
       <td data-l="Último contacto" style="font-size:12px;white-space:nowrap;">${esc(f.ultimoContacto)}</td>
       <td data-l="Seguimiento"><select class="form-control" style="font-size:12px;padding:4px 6px;" onchange="potCambiar('${esc(f.usuario)}','es',this.value)">${SEGUIMIENTO.map(([v, t]) => `<option value="${v}"${f.seguimiento === v ? ' selected' : ''}>${t}</option>`).join('')}</select></td>
       <td data-l="Nota"><input class="form-control" style="font-size:12px;padding:4px 6px;min-width:150px;" value="${esc(f.nota)}" placeholder="Nota…" onchange="potCambiar('${esc(f.usuario)}','nt',this.value)"></td>
-      <td data-l="">${f.alCrm ? '<span class="text-muted" style="font-size:12px;">✓ En el CRM</span>' : `<button class="btn btn-secondary btn-sm" onclick="potAlCrm('${esc(f.usuario)}', this)">Pasar al CRM</button>`}</td></tr>`).join('')}</tbody></table>` : '<div class="empty-state"><p>No hay personas con estos filtros.</p></div>';
+      <td data-l=""><button class="btn btn-primary btn-sm" style="margin-bottom:4px;" onclick="potChat('${esc(f.usuario)}')">💬 Escribir</button><br>${f.alCrm ? '<span class="text-muted" style="font-size:12px;">✓ En el CRM</span>' : `<button class="btn btn-secondary btn-sm" onclick="potAlCrm('${esc(f.usuario)}', this)">Pasar al CRM</button>`}</td></tr>`).join('')}</tbody></table>` : '<div class="empty-state"><p>No hay personas con estos filtros.</p></div>';
   $('potMas').style.display = l.length > pag * POR_PAG ? '' : 'none';
 }
 window.potFiltrar = function () { pag = 1; pintar(); };
@@ -90,4 +90,38 @@ window.crmVista = function (v) {
   $('crmRedes').classList.toggle('hidden', !redes);
   $('crmTabPrincipal').classList.toggle('active', !redes); $('crmTabRedes').classList.toggle('active', redes);
   if (redes) window.cargarPotenciales();
+};
+
+// ── Chat: escribirle a la persona desde el Hub (le llega por DM de Instagram) ─────────────────────
+let chatUsuario = '';
+const hora = t => { try { return new Date(t).toLocaleString('es-AR', { timeZone: 'America/Argentina/Buenos_Aires', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }); } catch { return ''; } };
+function burbujas(lista) {
+  return lista.length ? lista.map(m => `<div style="display:flex;justify-content:${m.yo ? 'flex-end' : 'flex-start'};"><div style="max-width:82%;padding:8px 11px;border-radius:12px;font-size:13px;white-space:pre-wrap;word-break:break-word;${m.yo ? 'background:#1A4DAA;color:#fff;' : 'background:rgba(127,127,127,.22);'}">${esc(m.texto)}<div style="font-size:10px;opacity:.7;margin-top:3px;text-align:right;">${esc(hora(m.t))}</div></div></div>`).join('') : '<p class="text-muted text-sm" style="margin:0;text-align:center;">Todavía no hay mensajes en esta conversación.</p>';
+}
+window.potChat = async function (usuario) {
+  chatUsuario = usuario;
+  const f = items.find(x => x.usuario === usuario) || {};
+  $('potChatTitulo').textContent = '@' + usuario + (f.nombre ? ' · ' + f.nombre : '');
+  $('potChatInfo').textContent = f.etapa ? 'Etapa: ' + f.etapa : '';
+  $('potChatTexto').value = ''; $('potChatErr').textContent = '';
+  $('potChatHilo').innerHTML = '<p class="text-muted text-sm" style="margin:0;">Cargando la conversación…</p>';
+  $('potChatModal').classList.remove('hidden');
+  try { const r = await conversacionPotencial(usuario); $('potChatHilo').innerHTML = r.sinId ? '<p class="text-muted text-sm" style="margin:0;">Todavía no tengo su ID de Instagram, así que no puedo mostrar ni mandar mensajes desde acá.</p>' : burbujas(r.mensajes || []); }
+  catch (e) { $('potChatHilo').innerHTML = `<p style="color:#ef4444;font-size:13px;margin:0;">${esc(e.message || 'No se pudo cargar.')}</p>`; }
+  const h = $('potChatHilo'); h.scrollTop = h.scrollHeight;
+};
+window.potChatCerrar = function () { $('potChatModal').classList.add('hidden'); chatUsuario = ''; };
+window.potChatEnviar = async function () {
+  const texto = $('potChatTexto').value.trim(), btn = $('potChatBtn');
+  if (!texto) { $('potChatErr').textContent = 'Escribí el mensaje.'; return; }
+  btn.disabled = true; $('potChatErr').textContent = '';
+  try {
+    const r = await mensajePotencial(chatUsuario, texto);
+    const h = $('potChatHilo'); if (h.querySelector('p')) h.innerHTML = '';
+    h.insertAdjacentHTML('beforeend', burbujas([r.mensaje])); h.scrollTop = h.scrollHeight;
+    $('potChatTexto').value = '';
+    const f = items.find(x => x.usuario === chatUsuario); if (f && (!f.seguimiento || f.seguimiento === 'nuevo')) { f.seguimiento = 'contactado'; pintar(); }
+    aviso('Mensaje enviado: le llegó por Instagram.');
+  } catch (e) { $('potChatErr').textContent = e.message || 'No se pudo enviar.'; }
+  btn.disabled = false;
 };
