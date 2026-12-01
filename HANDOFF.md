@@ -1147,3 +1147,15 @@ Misma lógica para contenido original y Remix. Columnas: Título · Remix o orig
 - (01/12, tarde) Potenciales: columnas "¿Se le envió el 1er mensaje?", "¿Contestó?", "¿Terminó la automatización?" y "Etapa" (tabla, Excel y filtro "Toda etapa → A mitad (para recordarles)"). Contestó = tocó el botón del 1er mensaje.
 - (01/12, noche) Potenciales: botón 💬 Escribir por persona (modal con la conversación real traída de Instagram y envío de DM desde el Hub; si pasaron >24 h reintenta con etiqueta HUMAN_AGENT; al enviar marca seguimiento 'contactado'). Solo Instagram, solo contactos con ID numérico.
 - (01/12) Chat de Potenciales: si falta el ID numérico lo busca en /conversations (resolverId). Human Agent ya figura agregado en la app de Meta ('Listo para prueba').
+
+
+
+
+## 27/11 — Modo emprendedor: menú propio (pedido de Vaneh) — adaptado al menú por grupos del 28/11
+- **Solo `agenciaPerfil === 'emprendedor'`** (agencias y COSMART no cambian). Se aplica sobre `GRUPOS` en `admin/index.html` (bloque `if (esPerfilEmp)` justo después de `grupoDe`).
+- **Clientes no va** (el grupo pasa a llamarse **Equipo**: Colaboradores · Procesos). **Proyectos y Informes de clientes no van.** **"Mis tareas" y "Tareas internas" = una sola "Tareas"** (`internas`, sin el filtro de verticales de COSMART).
+- **"Métricas" → "Reportes y métricas"**, con 4 pestañas: **Métricas** (el Dashboard del panel de cliente, principal) · **Inicio** · **Reportes** · **Actividad** (la sección de siempre). Las tres primeras son pestañas `embed` (`dashboard`, `home`, `reportes`) del mismo módulo de Contenidos propios (`window.__hubEmbedTab` → `renderSection`). En el grupo Contenidos el emprendedor ve solo Contenidos y Guiones (el Dashboard pasó a Métricas).
+- **Productos**: el emprendedor usa el **Inventario propio** (sec `productos`; uno a uno, Excel o "Cargar con IA") — es lo que pidió como "mapa de productos propio". No hay un módulo aparte (se había armado `js/mapa-productos.js` sobre la misma clave `/data/_cosmart/productos` y se sacó al unificar con el inventario nativo, para no tener dos pantallas sobre los mismos datos).
+- Recorrido de bienvenida propio (sin clientes ni "Cliente Demo"). En el Dashboard de Contenidos propios se sacó el "Cliente: _cosmart".
+- Probado en simulación local (servidor falso), desktop y mobile 390 px, sin scroll horizontal. **Falta probarlo con una cuenta emprendedor real** (la demo de `emprendedores.html` sirve).
+- Pendiente (no pedido): el "Inicio" del emprendedor muestra contadores de contenidos; si querés prioridades/links propios hay que definirlo. "Pauta publicitaria" sigue en su menú.
