@@ -1,5 +1,5 @@
 // Sección "Instagram" del admin: automatizaciones, panel de control, actividad y configuración.
-import { getInstagram, setInstagramConfig, desconectarInstagram, getInstagramPosts, saveInstagramRegla, deleteInstagramRegla, repararSuscripcionInstagram, recuperarInstagram, getContactosInstagram, descargarContactosInstagram, conectarFacebook, desconectarFacebook, getFacebookPosts, getFacebookOAuth } from './data.js?v=39';
+import { getInstagram, setInstagramConfig, desconectarInstagram, getInstagramPosts, saveInstagramRegla, deleteInstagramRegla, repararSuscripcionInstagram, recuperarInstagram, getContactosInstagram, descargarContactosInstagram, conectarFacebook, desconectarFacebook, getFacebookPosts, getFacebookOAuth } from './data.js?v=40';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -351,7 +351,7 @@ function pintarAct() {
 
 // ── Contactos ─────────────────────────────────────────────────
 let ctItems = [], ctCursor = null, ctTimer = null, ctCargando = false;
-const ST = { enviado: ['Mensaje enviado', '#86efac'], pendiente: ['Pendiente de envío', '#fde68a'], 'respondido-previo': ['Ya respondido antes', '#cbd5e1'], vencido: ['Más de 7 días', '#cbd5e1'], 'falló': ['Falló el envío', '#fca5a5'] };
+const ST = { enviado: ['Mensaje enviado', '#86efac'], pendiente: ['Pendiente de envío', '#fde68a'], 'respondido-previo': ['Ya respondido antes', '#cbd5e1'], vencido: ['Más de 7 días', '#cbd5e1'], privado: ['Escribió por privado', '#93c5fd'], 'falló': ['Falló el envío', '#fca5a5'] };
 window.igCtFiltro = function () { clearTimeout(ctTimer); ctTimer = setTimeout(() => igCtCargar(true), 350); };
 window.igCtMas = function () { igCtCargar(false); };
 async function igCtCargar(reiniciar) {

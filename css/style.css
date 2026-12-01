@@ -1766,3 +1766,17 @@ body.embed #embed-tabs .tab-btn { flex: 1 1 0; min-width: 0; text-align: center;
 #contenidoModal select.form-control, #contenidoModal input.form-control:not([type="checkbox"]):not([type="radio"]) { height:34px; padding-top:0; padding-bottom:0; }
 #contenidoModal summary.form-control { min-height:34px; height:34px; padding-top:0; padding-bottom:0; display:flex; align-items:center; }
 @media (max-width:768px) { #contenidoModal select.form-control, #contenidoModal input.form-control:not([type="checkbox"]):not([type="radio"]), #contenidoModal summary.form-control { height:38px; min-height:38px; } .cm-multi > summary { min-height:38px !important; } }
+
+/* Potenciales redes sociales (CRM) */
+.pot-chip { display:inline-block; font-size:10.5px; font-weight:700; padding:1px 8px; border-radius:999px; background:rgba(224,32,32,.16); color:#ef4444; margin-top:3px; }
+.pot-sem { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:8px 0; border-bottom:1px solid var(--border); }
+.pot-sem:last-child { border-bottom:0; }
+@media (max-width:700px) {
+  .pot-tabla, .pot-tabla tbody, .pot-tabla tr, .pot-tabla td { display:block; width:100%; min-width:0; box-sizing:border-box; }
+  .pot-tabla thead { display:none; }
+  .pot-tabla tr { padding:12px 14px; border-bottom:1px solid var(--border); }
+  .pot-tabla td { padding:3px 0; border:0; white-space:normal !important; }
+  .pot-tabla td[data-l]:not([data-l=""]):not([data-l="Usuario"])::before { content:attr(data-l) ": "; font-size:11px; color:var(--text-muted); font-weight:600; }
+  .pot-tabla td input, .pot-tabla td select { width:100%; max-width:100%; box-sizing:border-box; }
+  .pot-chip { white-space:nowrap; }
+}

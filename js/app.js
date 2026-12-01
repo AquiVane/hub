@@ -1,5 +1,6 @@
 import { requireAuth, logoutUser, changePassword } from './auth.js';
 import { montarConectorClaude } from './claude-conector.js?v=1';
+import { montarEstadisticas } from './estadisticas.js?v=1';
 import { acomodarUbicFormato, ESTADOS_CONT, ESTADOS_EN_CURSO, tipoPieza, tipoDe, estadosPara, normEstado, normContenidos, convertirEstado, estadoClase, estadoColor, opcionesEstado, aplicarEstadosSelect } from './estados.js?v=1';
 import './kanban-movil.js?v=1'; // Kanban en celular: barra de estados, botones y arrastre con el dedo
 import { montarPlay, montarPlayBoton, detenerPlay, armarNarracionReporte, armarNarracionDashboard } from './play.js?v=2';
@@ -19,7 +20,7 @@ import {
   getAlmacenamientoCliente, pagarEspacioMP, planPaypalEspacio, confirmarPaypalEspacio, cancelarEspacioCliente,
   getNotificaciones, actualizarNotificacion, transcribirReel, getPlanLink, crearPlanLink, quitarPlanLink,
   optimizarCargaCliente
-} from './data.js?v=39';
+} from './data.js?v=40';
 
 // HOSTED: este mismo módulo corre DENTRO de admin/index.html (sección "Contenidos propios"), en la
 // misma página -- sin iframe (Vaneh, 22/10: "tiene que estar ahí como todo lo demás"). En ese modo
@@ -308,6 +309,7 @@ async function init() {
         document.querySelector(`.nav-item[data-section="${sec}"]`)?.classList.add('hidden');
       });
     }
+    if (esPropioAgencia || embedMode) document.querySelector('.nav-item[data-section="estadisticas"]')?.classList.add('hidden');   // las estadísticas son del Instagram propio de cada cliente
     if (!esPropioAgencia && !embedMode) {
       if (user.role !== 'client') setupClientSwitcher();
       else document.getElementById('sb-client-switcher-trigger').style.cursor = 'default';
@@ -319,7 +321,9 @@ async function init() {
     iniciarCrmNuevo();
     const openTipo = params.get('open');
     const openId = params.get('id');
-    if (openTipo === 'contenido' && openId && STATE.contenidos.some(c => c.id === openId)) {
+    if (params.get('ig') && NAV_SCOPE.querySelector('.nav-item[data-section="estadisticas"]:not(.hidden)')) {
+      renderSection('estadisticas');   // vuelta del login de Instagram
+    } else if (openTipo === 'contenido' && openId && STATE.contenidos.some(c => c.id === openId)) {
       renderSection('contenidos');
       openContenidoModalById(openId);
     } else if (openTipo === 'tarea' && openId && STATE.tareas.some(t => t.id === openId)) {
@@ -988,9 +992,10 @@ function renderSection(sec) {
   // Sincronizar bottom nav y FAB en mobile
   if (typeof updateBottomNav === 'function') updateBottomNav(sec);
   if (typeof updateFab === 'function') updateFab(sec);
-  const titles = { home: 'Inicio', dashboard: 'Dashboard Editorial', contenidos: 'Contenidos', guiones: 'Guiones', tareas: 'Tareas', pauta: 'Pauta Digital', links: HOSTED ? 'Links' : 'Links y Archivos', archivos: 'Archivos', web: 'Sitio Web', plan: 'Plan de ejecución', reportes: 'Reportes', instrucciones: 'Instrucciones', crm: 'CRM' };
+  const titles = { home: 'Inicio', dashboard: 'Dashboard Editorial', contenidos: 'Contenidos', guiones: 'Guiones', tareas: 'Tareas', pauta: 'Pauta Digital', links: HOSTED ? 'Links' : 'Links y Archivos', archivos: 'Archivos', web: 'Sitio Web', plan: 'Plan de ejecución', reportes: 'Reportes', instrucciones: 'Instrucciones', crm: 'CRM', estadisticas: 'Estadísticas' };
   const subs = { home: 'Resumen y prioridades del mes', dashboard: 'Calendario editorial y métricas de contenido', contenidos: 'Gestión de contenidos para redes sociales', guiones: 'Repositorio de guiones para grabar, vinculados o no a un contenido', tareas: 'Tareas internas del equipo', pauta: 'Campañas y métricas de pauta digital', links: 'Atajos rápidos y documentos clave del cliente', web: 'Gestión del sitio web: contenidos, arreglos y métricas', plan: 'Plan estratégico del cliente', reportes: 'Reportes mensuales de resultados', instrucciones: 'Guía de uso del Marketing Hub' };
   subs.crm = 'Contactos interesados en tu negocio, por etapa';
+  subs.estadisticas = 'Cómo le va a tu Instagram: visualizaciones, seguidores y contenido';
   subs.archivos = 'Archivos subidos'; if (subs.links == null) subs.links = 'Atajos a tus recursos';
   document.getElementById('topbar-title').textContent = titles[sec];
   document.getElementById('topbar-sub').textContent = subs[sec];
@@ -1049,6 +1054,10 @@ function renderSection(sec) {
     else if (_tareasView === 'lista') renderTareasLista(content);
     else renderTareas(content);
     setTimeout(refreshIcons, 50);
+  }
+  else if (sec === 'estadisticas') {
+    content.innerHTML = '<div id="estRootCli"></div>';
+    montarEstadisticas(document.getElementById('estRootCli'), { modo: 'cliente', clientId });
   }
   else if (sec === 'crm') {
     marcarCrmVisto();
