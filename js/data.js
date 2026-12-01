@@ -1117,6 +1117,14 @@ export async function getContactosInstagram({ q = '', estado = '', regla = '', c
   if (q) p.set('q', q); if (estado) p.set('estado', estado); if (regla) p.set('regla', regla); if (cursor) p.set('cursor', cursor);
   return api('GET', `/admin/instagram/contactos${p.toString() ? '?' + p : ''}`);
 }
+// ── Potenciales redes sociales (CRM) ──
+export async function getPotenciales() { if (DEMO_MODE) return { total: 0, items: [], semanas: [] }; return api('GET', '/admin/potenciales'); }
+export async function getPotencialSemana(id) { return api('GET', `/admin/potenciales/semanas/${encodeURIComponent(id)}`); }
+export async function sincronizarPotenciales() { return api('POST', '/admin/potenciales/sincronizar'); }
+export async function actualizarPotencial(body) { return api('POST', '/admin/potenciales/contacto', body); }
+export async function conversacionPotencial(usuario) { return api('GET', '/admin/potenciales/conversacion?usuario=' + encodeURIComponent(usuario)); }
+export async function mensajePotencial(usuario, texto) { return api('POST', '/admin/potenciales/mensaje', { usuario, texto }); }
+export async function potencialAlCrm(usuario) { return api('POST', '/admin/potenciales/crm', { usuario }); }
 export async function descargarContactosInstagram() {
   if (DEMO_MODE) throw new Error('En modo demo no hay contactos.');
   const res = await fetch(WORKER_URL + '/admin/instagram/contactos/csv', { headers: { Authorization: 'Bearer ' + getSessionToken() } });
@@ -1161,3 +1169,10 @@ export async function conectarIgCliente(clientId, volver) { return api('POST', `
 export async function desconectarIgCliente(clientId) { return api('DELETE', `/clientes/${encodeURIComponent(clientId)}/instagram`); }
 export async function getIgAppClientes() { return api('GET', '/admin/instagram/clientes/app'); }
 export async function setIgAppClientes(appId, appSecret) { return api('POST', '/admin/instagram/clientes/app', { appId, appSecret }); }
+
+// Mapas de calor (sección "MAPAS DE CALOR"): agregados de hm.js. params = filtros + vista (ver worker mapas-calor.js)
+export async function getMapasCalor(params = {}) {
+  const qs = new URLSearchParams();
+  Object.entries(params).forEach(([k, v]) => { if (v !== '' && v != null) qs.set(k, v); });
+  return api('GET', '/admin/hm/datos?' + qs.toString());
+}

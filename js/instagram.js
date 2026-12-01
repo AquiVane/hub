@@ -1,5 +1,5 @@
 // Sección "Instagram" del admin: automatizaciones, panel de control, actividad y configuración.
-import { getInstagram, setInstagramConfig, desconectarInstagram, getInstagramPosts, saveInstagramRegla, deleteInstagramRegla, repararSuscripcionInstagram, recuperarInstagram, getContactosInstagram, descargarContactosInstagram, conectarFacebook, desconectarFacebook, getFacebookPosts, getFacebookOAuth } from './data.js?v=40';
+import { getInstagram, setInstagramConfig, desconectarInstagram, getInstagramPosts, saveInstagramRegla, deleteInstagramRegla, repararSuscripcionInstagram, recuperarInstagram, getContactosInstagram, descargarContactosInstagram, conectarFacebook, desconectarFacebook, getFacebookPosts, getFacebookOAuth } from './data.js?v=41';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -351,7 +351,7 @@ function pintarAct() {
 
 // ── Contactos ─────────────────────────────────────────────────
 let ctItems = [], ctCursor = null, ctTimer = null, ctCargando = false;
-const ST = { enviado: ['Mensaje enviado', '#86efac'], pendiente: ['Pendiente de envío', '#fde68a'], 'respondido-previo': ['Ya respondido antes', '#cbd5e1'], vencido: ['Más de 7 días', '#cbd5e1'], 'falló': ['Falló el envío', '#fca5a5'] };
+const ST = { enviado: ['Mensaje enviado', '#86efac'], pendiente: ['Pendiente de envío', '#fde68a'], 'respondido-previo': ['Ya respondido antes', '#cbd5e1'], vencido: ['Más de 7 días', '#cbd5e1'], privado: ['Escribió por privado', '#93c5fd'], 'falló': ['Falló el envío', '#fca5a5'] };
 window.igCtFiltro = function () { clearTimeout(ctTimer); ctTimer = setTimeout(() => igCtCargar(true), 350); };
 window.igCtMas = function () { igCtCargar(false); };
 async function igCtCargar(reiniciar) {
@@ -368,8 +368,9 @@ function pintarCt(total) {
   const fila = m => { const [txt, col] = ST[m.st] || [m.st, '#cbd5e1']; return `<tr>
     <td><a href="https://www.instagram.com/${esc(m.u)}/" target="_blank" rel="noopener" style="color:#8DB4FF;">@${esc(m.u)}</a></td>
     <td>${m.t1 ? fmt(m.t1) : ''}</td><td>${m.n || 1}</td><td style="color:${col};font-weight:700;">${esc(txt)}${m.mo ? '<div class="ig-sub" style="color:#fca5a5;">' + esc(m.mo) + '</div>' : ''}</td>
-    <td style="text-align:left;">${esc(m.rg)}</td><td>${esc(m.p1 || '—')}</td><td>${esc(m.p2 || '—')}</td></tr>`; };
-  $('igCtTabla').innerHTML = ctItems.length ? `<table class="ig-tbl"><thead><tr><th>Usuario</th><th>Último comentario</th><th>Coment.</th><th style="text-align:left;">Mensaje</th><th style="text-align:left;">Regla</th><th>P1</th><th>P2</th></tr></thead><tbody>${ctItems.map(fila).join('')}</tbody></table>` : '<p class="ig-sub" style="color:#fff;">Todavía no hay contactos con estos filtros. Se arma sola cuando alguien comenta o cuando usás “Recuperar comentarios”.</p>';
+    <td style="text-align:left;">${esc(m.rg)}</td><td>${esc(m.p1 || '—')}</td><td>${esc(m.p2 || '—')}</td>
+    <td><button class="btn btn-primary btn-sm" style="white-space:nowrap;" onclick="window.potChat && window.potChat('${esc(m.u)}')">💬 Escribir</button></td></tr>`; };
+  $('igCtTabla').innerHTML = ctItems.length ? `<table class="ig-tbl"><thead><tr><th>Usuario</th><th>Último comentario</th><th>Coment.</th><th style="text-align:left;">Mensaje</th><th style="text-align:left;">Regla</th><th>P1</th><th>P2</th><th></th></tr></thead><tbody>${ctItems.map(fila).join('')}</tbody></table>` : '<p class="ig-sub" style="color:#fff;">Todavía no hay contactos con estos filtros. Se arma sola cuando alguien comenta o cuando usás “Recuperar comentarios”.</p>';
   $('igCtCuenta').textContent = `${total || 0} contactos en total · mostrando ${ctItems.length}`;
   $('igCtMas').style.display = ctCursor ? '' : 'none';
 }

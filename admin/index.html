@@ -27,7 +27,7 @@
   <script>if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('/sw.js'));}</script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="../css/style.css?v=61">
+  <link rel="stylesheet" href="../css/style.css?v=63">
   <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
 <style>
   .cp-skeleton { display:flex; flex-direction:column; gap:12px; padding:4px 0; pointer-events:none; }
@@ -316,6 +316,37 @@
 
       <!-- CRM de leads potenciales -->
       <div id="sec-crm" class="hidden">
+        <!-- Arriba: tablero principal (email marketing y verticales) | lista de potenciales de redes sociales -->
+        <div class="tabs" style="margin-bottom:14px;flex-wrap:wrap;">
+          <button type="button" class="tab-btn active" id="crmTabPrincipal" onclick="crmVista('principal')">Email marketing y verticales</button>
+          <button type="button" class="tab-btn" id="crmTabRedes" onclick="crmVista('redes')">Potenciales redes sociales<span id="crmRedesConteo"></span></button>
+        </div>
+        <div id="crmRedes" class="hidden">
+          <div class="mb-20 flex items-center gap-8" style="flex-wrap:wrap;">
+            <h2 style="font-size:18px;font-weight:700;">Potenciales redes sociales</h2>
+            <span class="text-muted text-sm">Quienes comentaron o te escribieron por privado, con la etiqueta <span class="pot-chip">Potencial cliente</span></span>
+            <div style="margin-left:auto;display:flex;gap:6px;flex-wrap:wrap;">
+              <button class="btn btn-secondary btn-sm" onclick="potGenerarSemana()">Generar el de esta semana</button>
+              <button class="btn btn-primary btn-sm" onclick="potExportar()">⬇ Exportar a Excel</button>
+            </div>
+          </div>
+          <div class="flex items-center gap-8" style="flex-wrap:wrap;margin-bottom:12px;">
+            <input id="potQ" class="form-control" placeholder="🔎 Buscar usuario, nombre, nota…" style="width:230px;font-size:12px;padding:4px 8px;" oninput="potFiltrar()">
+            <select id="potCanal" class="form-control" style="width:auto;font-size:12px;padding:4px 8px;" onchange="potFiltrar()"><option value="">Todos los canales</option><option value="Comentario">Comentario</option><option value="Mensaje privado">Mensaje privado</option><option value="Historia">Historia</option></select>
+            <select id="potAuto" class="form-control" style="width:auto;max-width:100%;font-size:12px;padding:4px 8px;" onchange="potFiltrar()"><option value="">Todas las automatizaciones</option></select>
+            <select id="potEtapa" class="form-control" style="width:auto;font-size:12px;padding:4px 8px;" onchange="potFiltrar()"><option value="">Toda etapa</option><option value="mitad">A mitad (para recordarles)</option><option value="termino">Terminaron la automatización</option><option value="sinchat">Comentaron y no se abrió el chat (revisar)</option><option value="sinmsg">Sin mensaje automático</option></select>
+            <select id="potSeg" class="form-control" style="width:auto;font-size:12px;padding:4px 8px;" onchange="potFiltrar()"><option value="">Todo el seguimiento</option><option value="nuevo">Nuevo</option><option value="contactado">Contactado</option><option value="interesado">Interesado</option><option value="cliente">Ya es cliente</option><option value="descartado">Descartado</option></select>
+            <span id="potConteo" style="font-size:12px;font-weight:700;"></span>
+            <span id="potMsg" style="font-size:12px;color:var(--text-muted);"></span>
+          </div>
+          <div class="card" style="padding:0;overflow-x:auto;"><div id="potTabla"></div></div>
+          <div style="text-align:center;margin:10px 0;"><button class="btn btn-secondary btn-sm" id="potMas" style="display:none;" onclick="potMas()">Ver más</button></div>
+          <div class="card" style="padding:14px 16px;margin-top:16px;">
+            <div style="font-size:13px;font-weight:700;margin-bottom:8px;">Excel semanales (se guardan solos todos los lunes)</div>
+            <div id="potSemanas" style="display:flex;flex-direction:column;gap:8px;"></div>
+          </div>
+        </div>
+        <div id="crmPrincipal">
         <div class="mb-20 flex items-center gap-8">
           <h2 style="font-size:18px;font-weight:700;">CRM Leads</h2>
           <span class="text-muted text-sm">Potenciales clientes de todas las verticales, en un solo tablero</span>
@@ -345,6 +376,7 @@
         </div>
         <div id="leadsBoard" class="kanban-board">
           <div class="empty-state"><div class="empty-state-icon"><svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="none" stroke="#1A4DAA" stroke-width="1.5"/><polygon points="12,5 13.3,11.2 12,12 10.7,11.2" fill="#E02020"/><polygon points="12,19 13.3,12.8 12,12 10.7,12.8" fill="#1A4DAA"/><circle cx="12" cy="12" r="1" fill="#1A4DAA"/></svg></div><p>Cargando...</p></div>
+        </div>
         </div>
       </div>
 
@@ -723,7 +755,8 @@
               <option value="respondido-previo">Ya respondido antes</option><option value="vencido">Más de 7 días</option><option value="falló">Falló el envío</option>
             </select>
             <select id="igCtRegla" class="form-control" onchange="igCtFiltro()"></select>
-            <button class="btn btn-primary btn-sm" style="margin-left:auto;" id="igCtDescargar" onclick="igCtDescargar()">⬇ Descargar Excel (CSV)</button>
+            <button class="btn btn-primary btn-sm" style="margin-left:auto;" onclick="potExportar()" title="Todas las personas que comentaron o escribieron: usuario, nombre, canal, automatización, fechas…">⬇ Descargar Excel</button>
+            <button class="btn btn-secondary btn-sm" id="igCtDescargar" onclick="igCtDescargar()" title="La base de contactos tal cual, en CSV">CSV</button>
           </div>
           <div class="ig-sub" id="igCtCuenta" style="margin:0 0 10px;color:#475569;"></div>
           <div class="ig-box" style="padding:10px;"><div class="ig-scroll" id="igCtTabla"></div></div>
@@ -1216,6 +1249,9 @@
         </div>
       </div>
 
+      <!-- MAPAS DE CALOR (solo agencia COSMART) -- se dibuja desde admin/mapas-calor.js -->
+      <div id="sec-mapas-calor" class="hidden"><div id="mcRoot"></div></div>
+
       <!-- Métricas de email -->
       <div id="sec-email-stats" class="hidden">
         <div class="mb-20">
@@ -1490,6 +1526,20 @@
 </div>
 
 <!-- Modal editar colaborador -->
+<div id="potChatModal" class="modal-overlay hidden">
+  <div class="modal" style="max-width:480px;">
+    <div class="modal-header"><h3 id="potChatTitulo">Escribir</h3><button class="modal-close" onclick="potChatCerrar()">×</button></div>
+    <div class="modal-body">
+      <p id="potChatInfo" style="font-size:12px;color:var(--text-muted);margin:0 0 8px;"></p>
+      <div id="potChatHilo" style="display:flex;flex-direction:column;gap:6px;max-height:42vh;overflow-y:auto;padding:8px;border:1px solid var(--border);border-radius:10px;margin-bottom:10px;"></div>
+      <textarea id="potChatTexto" class="form-control" rows="3" maxlength="1000" placeholder="Escribile acá. Le llega por mensaje directo de Instagram." style="width:100%;box-sizing:border-box;"></textarea>
+      <p id="potChatErr" style="color:#ef4444;font-size:12px;margin:6px 0 0;min-height:16px;"></p>
+      <p style="font-size:11px;color:var(--text-muted);margin:2px 0 10px;">Instagram solo deja escribir hasta 24 h después de su último mensaje (hasta 7 días si es atención humana).</p>
+      <div style="display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;"><button class="btn btn-secondary btn-sm" onclick="potChatCerrar()">Cerrar</button><button class="btn btn-primary btn-sm" id="potChatBtn" onclick="potChatEnviar()">Enviar mensaje</button></div>
+    </div>
+  </div>
+</div>
+
 <div id="editColaboradorModal" class="modal-overlay hidden">
   <div class="modal" style="max-width:440px;">
     <div class="modal-header">
@@ -2698,10 +2748,11 @@
   </div>
 </div>
 
+<script type="module" src="mapas-calor.js"></script>
 <script type="module">
   import { requireAuth, logoutUser, getSessionToken, changePassword } from '../js/auth.js';
   import { montarConectorClaude } from '../js/claude-conector.js?v=1';
-  import { getAllClients, transcribirReel, traducirTexto, reorderClients, createClient, createColaborador, getClientData, saveClientData, getTareas, saveTarea, saveTareasList, deleteTarea, getContenidos, saveContenido, deleteContenido, getCampanas, getColaboradores, getEquipo, updateColaborador, deleteColaborador, getInformes, aprobarInforme, desaprobarInforme, eliminarInforme, generarInformesManual, enviarResumenEquipoManual, previewResumenEquipo, getEmailStats, getProcesos, saveProcesos, getAgencias, updateAgencia, getPrecioMP, setPrecioMP, getIdeas, saveIdea, deleteIdea, migrarIdeasContenidoPropias, getClaudeConfig, setClaudeApiKey, preguntarClaude, getIntegracionesChatGPT, crearIntegracionChatGPT, revocarIntegracionChatGPT, getCuentasPubAgencia, setCuentasPubAgencia, getWebhookConfig, setWebhookConfig, getLeads, saveLead, deleteLead, getRecursos, saveRecursos, getVerticalesAgencia, setVerticalesAgencia, getNotificaciones, actualizarNotificacion, marcarTodasNotifsLeidasApi, suscribirPush, desuscribirPush, probarPush, getChatMensajes, enviarMensajeChat, getChatNoLeidos, getEmkConfig, setEmkConfig, getAgenteEstado, agenteClaude, getVentasPanel, getNewsletterMetricas, getVentasPanelMeses, getVentasPanelConfig, setVentasPanelConfig, getAdsConexiones, conectarMetaAds, quitarConexionAds, getVisitas, getListaTipo, saveListaTipo } from '../js/data.js?v=40';
+  import { getAllClients, transcribirReel, traducirTexto, reorderClients, createClient, createColaborador, getClientData, saveClientData, getTareas, saveTarea, saveTareasList, deleteTarea, getContenidos, saveContenido, deleteContenido, getCampanas, getColaboradores, getEquipo, updateColaborador, deleteColaborador, getInformes, aprobarInforme, desaprobarInforme, eliminarInforme, generarInformesManual, enviarResumenEquipoManual, previewResumenEquipo, getEmailStats, getProcesos, saveProcesos, getAgencias, updateAgencia, getPrecioMP, setPrecioMP, getIdeas, saveIdea, deleteIdea, migrarIdeasContenidoPropias, getClaudeConfig, setClaudeApiKey, preguntarClaude, getIntegracionesChatGPT, crearIntegracionChatGPT, revocarIntegracionChatGPT, getCuentasPubAgencia, setCuentasPubAgencia, getWebhookConfig, setWebhookConfig, getLeads, saveLead, deleteLead, getRecursos, saveRecursos, getVerticalesAgencia, setVerticalesAgencia, getNotificaciones, actualizarNotificacion, marcarTodasNotifsLeidasApi, suscribirPush, desuscribirPush, probarPush, getChatMensajes, enviarMensajeChat, getChatNoLeidos, getEmkConfig, setEmkConfig, getAgenteEstado, agenteClaude, getVentasPanel, getNewsletterMetricas, getVentasPanelMeses, getVentasPanelConfig, setVentasPanelConfig, getAdsConexiones, conectarMetaAds, quitarConexionAds, getVisitas, getListaTipo, saveListaTipo } from '../js/data.js?v=41';
   import { DEMO_MODE, WORKER_URL } from '../js/firebase.js';
   import { ESTADOS_CONT, ESTADOS_EN_CURSO, tipoDe, estadosPara, normEstado, opcionesEstado, estadoColor } from '../js/estados.js?v=1';
 
@@ -2955,7 +3006,7 @@
     if (_cpPromise) return _cpPromise;
     _cpPromise = (async () => {
       const host = document.getElementById('cp-app');
-      const res = await fetch('../app/index.html?hv=79');
+      const res = await fetch('../app/index.html?hv=80');
       if (!res.ok) throw new Error('No se pudo cargar el panel (' + res.status + ')');
       const doc = new DOMParser().parseFromString(await res.text(), 'text/html');
       host.innerHTML = '<div class="cp-head"><div class="cp-head-txt"><div class="cp-title" id="topbar-title"></div><div class="cp-sub" id="topbar-sub"></div></div><div class="topbar-right cp-actions" id="topbar-actions"></div></div><div id="main-content"></div>';
@@ -3073,7 +3124,7 @@
 
   window.showSection = function(sec) {
     try { localStorage.setItem('mh_admin_sec', sec); } catch (e) {}
-    ['clientes','mistareas','colaboradores','internas','procesos','informes','email-stats','actividad','config','agencias','recursos','instrucciones','ideas','proyectos','crm','contenidospropios','ventas-panel','visitas','transcribir','newsletter','mapa','inventario','productos','proveedores','administracion','instagram','estadisticas'].forEach(s => {
+    ['clientes','mistareas','colaboradores','internas','procesos','informes','email-stats','actividad','config','agencias','recursos','instrucciones','ideas','proyectos','crm','contenidospropios','ventas-panel','visitas','mapas-calor','transcribir','newsletter','mapa','inventario','productos','proveedores','administracion','instagram','estadisticas'].forEach(s => {
       document.getElementById(`sec-${s}`)?.classList.toggle('hidden', s !== sec);
     });
     if (sec === 'productos') window.cargarProductos?.();
@@ -3086,6 +3137,7 @@
     if (sec === 'procesos') loadProcesosSection();
     if (sec === 'informes') loadInformes();
     if (sec === 'email-stats') { loadEmailStats(); renderMetricasGenerales(); }
+    if (sec === 'mapas-calor') window.loadMapasCalor && window.loadMapasCalor();
     if (sec === 'actividad') loadActividadFiltros();
     if (sec === 'agencias') loadAgencias();
     if (sec === 'ideas') loadIdeasAdmin();
@@ -3340,6 +3392,7 @@
       { id: 'email-stats', label: 'Métricas de mails', sec: 'email-stats', si: esAdminRol },
       { id: 'ventas-panel', label: 'Panel de ventas', sec: 'ventas-panel', si: esCosmart && esAdminRol },
       { id: 'visitas', label: 'Visitas', sec: 'visitas', si: esCosmart && esAdminRol },
+      { id: 'mapas-calor', label: 'Mapas de calor', sec: 'mapas-calor', si: esCosmart && esAdminRol },
       { id: 'newsletter', label: 'Newsletter', sec: 'newsletter', si: esCosmart && esAdminRol } ] },
     { id: 'recursos', tabs: [
       { id: 'links', label: 'Links', sec: 'contenidospropios', embed: 'links' },
@@ -3350,6 +3403,25 @@
   ];
   GRUPOS.forEach(g => { g.tabs = g.tabs.filter(t => t.si !== false); });
   const grupoDe = id => GRUPOS.find(g => g.id === id);
+  // Cuenta de emprendedor (Vaneh, 27/11): sin Clientes, Proyectos ni Informes de clientes; "Mis tareas" y "Gestión interna"
+  // son una sola "Tareas"; Métricas + Reportes + Actividad juntos en "Reportes y métricas" (Métricas = el Dashboard del panel
+  // de cliente, Inicio, Reportes y Actividad). Los productos van en el Inventario propio (a mano, Excel o con IA).
+  if (esPerfilEmp) {
+    const gCli = grupoDe('clientes');
+    gCli.tabs = gCli.tabs.filter(t => t.id !== 'clientes');
+    document.querySelector('.nav-item[data-grupo="clientes"] span')?.replaceChildren('Equipo');
+    grupoDe('tareas').tabs = [{ id: 'internas', label: 'Tareas', sec: 'internas' }];
+    const gCon = grupoDe('contenidos');
+    gCon.tabs = gCon.tabs.filter(t => t.id !== 'dashboard');
+    grupoDe('metricas').tabs = [
+      { id: 'dashboard', label: 'Métricas', sec: 'contenidospropios', embed: 'dashboard' },
+      { id: 'home', label: 'Inicio', sec: 'contenidospropios', embed: 'home' },
+      { id: 'reportes', label: 'Reportes', sec: 'contenidospropios', embed: 'reportes' },
+      { id: 'actividad', label: 'Actividad', sec: 'actividad' } ];
+    document.querySelector('.nav-item[data-grupo="metricas"] span:not(.badge)')?.replaceChildren('Reportes y métricas');
+    document.getElementById('internasVerticalFiltro')?.style.setProperty('display', 'none'); // las verticales son de COSMART
+    { const l = document.getElementById('secGestionInternaLabel'); if (l) l.textContent = 'Tareas'; }
+  }
   // Nombre del ítem "Contenidos" según el tipo de cuenta
   { const l = document.getElementById('navContenidosLabel'); if (l) l.textContent = 'Contenidos'; }
   document.querySelectorAll('.nav-item[data-grupo]').forEach(b => { if (!grupoDe(b.dataset.grupo)?.tabs.length) b.remove(); });
@@ -8776,6 +8848,18 @@
     steps.push({ selector: N('metricas'), titulo: 'Métricas', texto: 'Todo junto en solapas: actividad por persona, informes de clientes (se generan solos el día 1 de cada mes y no se envían hasta que los apruebes), estadísticas de mails' + (esCosmart && user.role === 'admin' ? ', panel de ventas y visitas.' : '.') });
     steps.push({ selector: N('recursos'), titulo: 'Recursos útiles', texto: 'Tres solapas: Links, Archivos y Recursos (plantillas y archivos de referencia para todo el equipo).' });
     steps.push({ selector: N('config'), titulo: 'Configuración', texto: 'Ajustes generales del Hub -- y desde acá podés volver a ver este recorrido cuando quieras.' });
+    // Cuenta de emprendedor: recorrido propio (sin clientes, proyectos ni informes, que no existen en su menú).
+    if (esPerfilEmp) {
+      return [
+        { selector: '.sidebar-logo', titulo: '¡Bienvenido/a al Marketing Hub!', texto: 'Este es el panel de tu emprendimiento: tareas, contenidos, productos y resultados en un solo lugar.' },
+        { selector: '.notif-bell-wrap', titulo: 'Notificaciones', texto: 'La campanita avisa de asignaciones, menciones y vencimientos.' },
+        { selector: N('tareas'), titulo: 'Tareas', texto: 'Todo lo que tenés que hacer, en tablero, lista o calendario.' },
+        { selector: N('contenidos'), titulo: 'Contenidos', texto: 'Planificá tus publicaciones: banco de contenidos y guiones.' },
+        { selector: N('inventario'), titulo: 'Inventario', texto: 'Tus productos: los cargás uno a uno, con Excel o pidiéndole a la IA que los arme a partir de lo que contás de tu negocio.' },
+        { selector: N('metricas'), titulo: 'Reportes y métricas', texto: 'El dashboard de tus contenidos, el inicio, tus reportes y la actividad, en solapas.' },
+        { selector: N('config'), titulo: 'Configuración', texto: 'Ajustes generales del Hub -- y desde acá podés volver a ver este recorrido cuando quieras.' },
+      ];
+    }
     return steps;
   }
   const TOUR_STORAGE_KEY = 'hub_tour_admin_v1';
@@ -10246,6 +10330,7 @@
 <script src="../js/theme.js?v=3"></script>
 <script type="module" src="../js/kanban-movil.js?v=1"></script>
 <script src="../js/heal.js?v=1"></script>
+<script type="module" src="../js/potenciales.js?v=5"></script>
 <script src="../js/refresh.js?v=1"></script>
 <script type="module" src="../js/instagram.js?v=36"></script>
 <script type="module" src="../js/estadisticas.js?v=1"></script>
