@@ -1159,3 +1159,4 @@ Misma lógica para contenido original y Remix. Columnas: Título · Remix o orig
 - Recorrido de bienvenida propio (sin clientes ni "Cliente Demo"). En el Dashboard de Contenidos propios se sacó el "Cliente: _cosmart".
 - Probado en simulación local (servidor falso), desktop y mobile 390 px, sin scroll horizontal. **Falta probarlo con una cuenta emprendedor real** (la demo de `emprendedores.html` sirve).
 - Pendiente (no pedido): el "Inicio" del emprendedor muestra contadores de contenidos; si querés prioridades/links propios hay que definirlo. "Pauta publicitaria" sigue en su menú.
+- (01/12) Potenciales: filtro 'Comentaron y no se abrió el chat (revisar)' + columnas ¿Chat abierto? y Revisar en tabla y Excel (sinChat() en potenciales-redes.js).

@@ -12,13 +12,13 @@ function cargarXLSX() {
   if (window.XLSX) return Promise.resolve();
   return new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'https://unpkg.com/xlsx@0.18.5/dist/xlsx.full.min.js'; s.onload = res; s.onerror = () => rej(new Error('No se pudo cargar el generador de Excel.')); document.head.appendChild(s); });
 }
-const CAB = ['Usuario', 'Nombre', 'Canal', 'Automatización (producto de interés)', 'Publicación', 'Primer contacto', 'Último contacto', 'Interacciones', 'Último texto', 'Estado del mensaje', '¿Se le envió el 1er mensaje?', '¿Contestó?', '¿Terminó la automatización?', 'Etapa', 'Seguimiento', 'Etiqueta', 'Email', 'Nota', 'Perfil'];
+const CAB = ['Usuario', 'Nombre', 'Canal', 'Automatización (producto de interés)', 'Publicación', 'Primer contacto', 'Último contacto', 'Interacciones', 'Último texto', 'Estado del mensaje', '¿Se le envió el 1er mensaje?', '¿Contestó?', '¿Terminó la automatización?', 'Etapa', '¿Chat abierto?', 'Revisar (comentó y no hay chat)', 'Seguimiento', 'Etiqueta', 'Email', 'Nota', 'Perfil'];
 const segTxt = v => (SEGUIMIENTO.find(x => x[0] === v) || [0, 'Nuevo'])[1];
-const fila = f => [f.usuario ? '@' + f.usuario : '', f.nombre, f.canal, f.automatizacion, f.publicacion, f.primerContacto, f.ultimoContacto, f.interacciones, f.texto, f.estadoMensaje, f.primerDm || '', f.contesto || '', f.termino || '', f.etapa || '', segTxt(f.seguimiento), f.etiqueta, f.email, f.nota, f.instagram];
+const fila = f => [f.usuario ? '@' + f.usuario : '', f.nombre, f.canal, f.automatizacion, f.publicacion, f.primerContacto, f.ultimoContacto, f.interacciones, f.texto, f.estadoMensaje, f.primerDm || '', f.contesto || '', f.termino || '', f.etapa || '', f.chatAbierto || '', f.motivoSinChat || '', segTxt(f.seguimiento), f.etiqueta, f.email, f.nota, f.instagram];
 async function bajarExcel(filas, nombre, hoja) {
   await cargarXLSX();
   const ws = XLSX.utils.aoa_to_sheet([CAB, ...filas.map(fila)]);
-  ws['!cols'] = [20, 24, 20, 30, 28, 17, 17, 12, 40, 26, 24, 14, 14, 40, 14, 18, 26, 30, 36].map(w => ({ wch: w }));
+  ws['!cols'] = [20, 24, 20, 30, 28, 17, 17, 12, 40, 26, 18, 12, 16, 40, 12, 42, 14, 18, 26, 30, 36].map(w => ({ wch: w }));
   const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, hoja.slice(0, 31));
   XLSX.writeFile(wb, nombre);
 }
@@ -43,7 +43,7 @@ window.potGenerarSemana = async function () {
 
 function filtrados() {
   const q = ($('potQ')?.value || '').toLowerCase().trim(), canal = $('potCanal')?.value || '', auto = $('potAuto')?.value || '', seg = $('potSeg')?.value || '', et = $('potEtapa')?.value || '';
-  return items.filter(f => (!q || [f.usuario, f.nombre, f.automatizacion, f.nota, f.email].join(' ').toLowerCase().includes(q)) && (!canal || (f.canal || '').includes(canal)) && (!auto || f.automatizacion === auto) && (!seg || f.seguimiento === seg) && (!et || (et === 'mitad' ? f.cortada : et === 'termino' ? f.termino === 'Sí' : et === 'sinmsg' ? (f.primerDm || '').startsWith('No') || f.etapa === 'Sin mensaje automático' : true)));
+  return items.filter(f => (!q || [f.usuario, f.nombre, f.automatizacion, f.nota, f.email].join(' ').toLowerCase().includes(q)) && (!canal || (f.canal || '').includes(canal)) && (!auto || f.automatizacion === auto) && (!seg || f.seguimiento === seg) && (!et || (et === 'mitad' ? f.cortada : et === 'termino' ? f.termino === 'Sí' : et === 'sinchat' ? f.sinChat : et === 'sinmsg' ? (f.primerDm || '').startsWith('No') || f.etapa === 'Sin mensaje automático' : true)));
 }
 function pintar() {
   const l = filtrados();
@@ -53,7 +53,7 @@ function pintar() {
   $('potTabla').innerHTML = l.length ? `<table class="data-table pot-tabla"><thead><tr><th>Usuario</th><th>Nombre</th><th>Canal</th><th>Automatización</th><th>¿Hasta dónde llegó?</th><th>Último contacto</th><th>Seguimiento</th><th>Nota</th><th></th></tr></thead><tbody>
     ${l.slice(0, pag * POR_PAG).map(f => `<tr><td data-l="Usuario"><a href="${esc(f.instagram)}" target="_blank" rel="noopener" style="font-weight:600;">@${esc(f.usuario)}</a><div><span class="pot-chip">${esc(f.etiqueta)}</span></div></td>
       <td data-l="Nombre">${esc(f.nombre) || '<span class="text-muted">—</span>'}</td><td data-l="Canal" style="font-size:12px;">${esc(f.canal)}</td><td data-l="Automatización" style="font-size:12px;">${esc(f.automatizacion) || '—'}${f.publicacion ? `<div class="text-muted" style="font-size:11px;">${esc(f.publicacion)}</div>` : ''}</td>
-      <td data-l="Etapa" style="font-size:12px;"><span style="font-weight:700;color:${f.cortada ? '#f59e0b' : f.termino === 'Sí' ? '#22c55e' : 'inherit'};">${esc(f.etapa) || '—'}</span><div class="text-muted" style="font-size:11px;">1er mensaje: ${esc(f.primerDm) || '—'} · Contestó: ${esc(f.contesto) || '—'}</div></td>
+      <td data-l="Etapa" style="font-size:12px;"><span style="font-weight:700;color:${f.cortada ? '#f59e0b' : f.termino === 'Sí' ? '#22c55e' : 'inherit'};">${esc(f.etapa) || '—'}</span><div class="text-muted" style="font-size:11px;">1er mensaje: ${esc(f.primerDm) || '—'} · Contestó: ${esc(f.contesto) || '—'} · Chat abierto: ${esc(f.chatAbierto) || '—'}</div>${f.sinChat ? `<div style="font-size:11px;font-weight:700;color:#ef4444;">⚠ ${esc(f.motivoSinChat)}</div>` : ''}</td>
       <td data-l="Último contacto" style="font-size:12px;white-space:nowrap;">${esc(f.ultimoContacto)}</td>
       <td data-l="Seguimiento"><select class="form-control" style="font-size:12px;padding:4px 6px;" onchange="potCambiar('${esc(f.usuario)}','es',this.value)">${SEGUIMIENTO.map(([v, t]) => `<option value="${v}"${f.seguimiento === v ? ' selected' : ''}>${t}</option>`).join('')}</select></td>
       <td data-l="Nota"><input class="form-control" style="font-size:12px;padding:4px 6px;min-width:150px;" value="${esc(f.nota)}" placeholder="Nota…" onchange="potCambiar('${esc(f.usuario)}','nt',this.value)"></td>
