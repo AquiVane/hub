@@ -1169,3 +1169,10 @@ export async function conectarIgCliente(clientId, volver) { return api('POST', `
 export async function desconectarIgCliente(clientId) { return api('DELETE', `/clientes/${encodeURIComponent(clientId)}/instagram`); }
 export async function getIgAppClientes() { return api('GET', '/admin/instagram/clientes/app'); }
 export async function setIgAppClientes(appId, appSecret) { return api('POST', '/admin/instagram/clientes/app', { appId, appSecret }); }
+
+// Mapas de calor (sección "MAPAS DE CALOR"): agregados de hm.js. params = filtros + vista (ver worker mapas-calor.js)
+export async function getMapasCalor(params = {}) {
+  const qs = new URLSearchParams();
+  Object.entries(params).forEach(([k, v]) => { if (v !== '' && v != null) qs.set(k, v); });
+  return api('GET', '/admin/hm/datos?' + qs.toString());
+}

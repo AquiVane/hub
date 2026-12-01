@@ -1249,6 +1249,9 @@
         </div>
       </div>
 
+      <!-- MAPAS DE CALOR (solo agencia COSMART) -- se dibuja desde admin/mapas-calor.js -->
+      <div id="sec-mapas-calor" class="hidden"><div id="mcRoot"></div></div>
+
       <!-- Métricas de email -->
       <div id="sec-email-stats" class="hidden">
         <div class="mb-20">
@@ -2745,6 +2748,7 @@
   </div>
 </div>
 
+<script type="module" src="mapas-calor.js"></script>
 <script type="module">
   import { requireAuth, logoutUser, getSessionToken, changePassword } from '../js/auth.js';
   import { montarConectorClaude } from '../js/claude-conector.js?v=1';
@@ -3120,7 +3124,7 @@
 
   window.showSection = function(sec) {
     try { localStorage.setItem('mh_admin_sec', sec); } catch (e) {}
-    ['clientes','mistareas','colaboradores','internas','procesos','informes','email-stats','actividad','config','agencias','recursos','instrucciones','ideas','proyectos','crm','contenidospropios','ventas-panel','visitas','transcribir','newsletter','mapa','inventario','productos','proveedores','administracion','instagram','estadisticas'].forEach(s => {
+    ['clientes','mistareas','colaboradores','internas','procesos','informes','email-stats','actividad','config','agencias','recursos','instrucciones','ideas','proyectos','crm','contenidospropios','ventas-panel','visitas','mapas-calor','transcribir','newsletter','mapa','inventario','productos','proveedores','administracion','instagram','estadisticas'].forEach(s => {
       document.getElementById(`sec-${s}`)?.classList.toggle('hidden', s !== sec);
     });
     if (sec === 'productos') window.cargarProductos?.();
@@ -3133,6 +3137,7 @@
     if (sec === 'procesos') loadProcesosSection();
     if (sec === 'informes') loadInformes();
     if (sec === 'email-stats') { loadEmailStats(); renderMetricasGenerales(); }
+    if (sec === 'mapas-calor') window.loadMapasCalor && window.loadMapasCalor();
     if (sec === 'actividad') loadActividadFiltros();
     if (sec === 'agencias') loadAgencias();
     if (sec === 'ideas') loadIdeasAdmin();
@@ -3387,6 +3392,7 @@
       { id: 'email-stats', label: 'Métricas de mails', sec: 'email-stats', si: esAdminRol },
       { id: 'ventas-panel', label: 'Panel de ventas', sec: 'ventas-panel', si: esCosmart && esAdminRol },
       { id: 'visitas', label: 'Visitas', sec: 'visitas', si: esCosmart && esAdminRol },
+      { id: 'mapas-calor', label: 'Mapas de calor', sec: 'mapas-calor', si: esCosmart && esAdminRol },
       { id: 'newsletter', label: 'Newsletter', sec: 'newsletter', si: esCosmart && esAdminRol } ] },
     { id: 'recursos', tabs: [
       { id: 'links', label: 'Links', sec: 'contenidospropios', embed: 'links' },
