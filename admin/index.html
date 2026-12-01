@@ -334,6 +334,7 @@
             <input id="potQ" class="form-control" placeholder="🔎 Buscar usuario, nombre, nota…" style="width:230px;font-size:12px;padding:4px 8px;" oninput="potFiltrar()">
             <select id="potCanal" class="form-control" style="width:auto;font-size:12px;padding:4px 8px;" onchange="potFiltrar()"><option value="">Todos los canales</option><option value="Comentario">Comentario</option><option value="Mensaje privado">Mensaje privado</option><option value="Historia">Historia</option></select>
             <select id="potAuto" class="form-control" style="width:auto;max-width:100%;font-size:12px;padding:4px 8px;" onchange="potFiltrar()"><option value="">Todas las automatizaciones</option></select>
+            <select id="potEtapa" class="form-control" style="width:auto;font-size:12px;padding:4px 8px;" onchange="potFiltrar()"><option value="">Toda etapa</option><option value="mitad">A mitad (para recordarles)</option><option value="termino">Terminaron la automatización</option><option value="sinmsg">Sin mensaje automático</option></select>
             <select id="potSeg" class="form-control" style="width:auto;font-size:12px;padding:4px 8px;" onchange="potFiltrar()"><option value="">Todo el seguimiento</option><option value="nuevo">Nuevo</option><option value="contactado">Contactado</option><option value="interesado">Interesado</option><option value="cliente">Ya es cliente</option><option value="descartado">Descartado</option></select>
             <span id="potConteo" style="font-size:12px;font-weight:700;"></span>
             <span id="potMsg" style="font-size:12px;color:var(--text-muted);"></span>
@@ -10278,7 +10279,7 @@
 <script src="../js/theme.js?v=3"></script>
 <script type="module" src="../js/kanban-movil.js?v=1"></script>
 <script src="../js/heal.js?v=1"></script>
-<script type="module" src="../js/potenciales.js?v=1"></script>
+<script type="module" src="../js/potenciales.js?v=2"></script>
 <script src="../js/refresh.js?v=1"></script>
 <script type="module" src="../js/instagram.js?v=36"></script>
 <script type="module" src="../js/estadisticas.js?v=1"></script>
