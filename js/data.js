@@ -1117,6 +1117,12 @@ export async function getContactosInstagram({ q = '', estado = '', regla = '', c
   if (q) p.set('q', q); if (estado) p.set('estado', estado); if (regla) p.set('regla', regla); if (cursor) p.set('cursor', cursor);
   return api('GET', `/admin/instagram/contactos${p.toString() ? '?' + p : ''}`);
 }
+// ── Potenciales redes sociales (CRM) ──
+export async function getPotenciales() { if (DEMO_MODE) return { total: 0, items: [], semanas: [] }; return api('GET', '/admin/potenciales'); }
+export async function getPotencialSemana(id) { return api('GET', `/admin/potenciales/semanas/${encodeURIComponent(id)}`); }
+export async function sincronizarPotenciales() { return api('POST', '/admin/potenciales/sincronizar'); }
+export async function actualizarPotencial(body) { return api('POST', '/admin/potenciales/contacto', body); }
+export async function potencialAlCrm(usuario) { return api('POST', '/admin/potenciales/crm', { usuario }); }
 export async function descargarContactosInstagram() {
   if (DEMO_MODE) throw new Error('En modo demo no hay contactos.');
   const res = await fetch(WORKER_URL + '/admin/instagram/contactos/csv', { headers: { Authorization: 'Bearer ' + getSessionToken() } });

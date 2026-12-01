@@ -351,7 +351,7 @@ function pintarAct() {
 
 // ── Contactos ─────────────────────────────────────────────────
 let ctItems = [], ctCursor = null, ctTimer = null, ctCargando = false;
-const ST = { enviado: ['Mensaje enviado', '#86efac'], pendiente: ['Pendiente de envío', '#fde68a'], 'respondido-previo': ['Ya respondido antes', '#cbd5e1'], vencido: ['Más de 7 días', '#cbd5e1'], 'falló': ['Falló el envío', '#fca5a5'] };
+const ST = { enviado: ['Mensaje enviado', '#86efac'], pendiente: ['Pendiente de envío', '#fde68a'], 'respondido-previo': ['Ya respondido antes', '#cbd5e1'], vencido: ['Más de 7 días', '#cbd5e1'], privado: ['Escribió por privado', '#93c5fd'], 'falló': ['Falló el envío', '#fca5a5'] };
 window.igCtFiltro = function () { clearTimeout(ctTimer); ctTimer = setTimeout(() => igCtCargar(true), 350); };
 window.igCtMas = function () { igCtCargar(false); };
 async function igCtCargar(reiniciar) {

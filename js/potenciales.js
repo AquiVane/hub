@@ -1,0 +1,92 @@
+// "Potenciales redes sociales" dentro del CRM: lista de quienes comentaron o escribieron por privado (Instagram/Facebook),
+// con etiqueta "Potencial cliente", seguimiento, Excel y los Excel semanales que genera el sistema solo.
+import { getPotenciales, getPotencialSemana, sincronizarPotenciales, actualizarPotencial, potencialAlCrm } from './data.js?v=40';
+
+const esc = t => String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+const $ = id => document.getElementById(id);
+let items = [], semanas = [], pag = 1, cargado = false;
+const POR_PAG = 100;
+const SEGUIMIENTO = [['nuevo', 'Nuevo'], ['contactado', 'Contactado'], ['interesado', 'Interesado'], ['cliente', 'Ya es cliente'], ['descartado', 'Descartado']];
+
+function cargarXLSX() {
+  if (window.XLSX) return Promise.resolve();
+  return new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'https://unpkg.com/xlsx@0.18.5/dist/xlsx.full.min.js'; s.onload = res; s.onerror = () => rej(new Error('No se pudo cargar el generador de Excel.')); document.head.appendChild(s); });
+}
+const CAB = ['Usuario', 'Nombre', 'Canal', 'Automatización (producto de interés)', 'Publicación', 'Primer contacto', 'Último contacto', 'Interacciones', 'Último texto', 'Estado del mensaje', 'Seguimiento', 'Etiqueta', 'Email', 'Nota', 'Perfil'];
+const segTxt = v => (SEGUIMIENTO.find(x => x[0] === v) || [0, 'Nuevo'])[1];
+const fila = f => [f.usuario ? '@' + f.usuario : '', f.nombre, f.canal, f.automatizacion, f.publicacion, f.primerContacto, f.ultimoContacto, f.interacciones, f.texto, f.estadoMensaje, segTxt(f.seguimiento), f.etiqueta, f.email, f.nota, f.instagram];
+async function bajarExcel(filas, nombre, hoja) {
+  await cargarXLSX();
+  const ws = XLSX.utils.aoa_to_sheet([CAB, ...filas.map(fila)]);
+  ws['!cols'] = [20, 24, 20, 30, 28, 17, 17, 12, 40, 26, 14, 18, 26, 30, 36].map(w => ({ wch: w }));
+  const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, hoja.slice(0, 31));
+  XLSX.writeFile(wb, nombre);
+}
+const hoy = () => new Date(Date.now() - 3 * 3600000).toISOString().slice(0, 10);
+function aviso(t, err) { const el = $('potMsg'); if (!el) return; el.textContent = t || ''; el.style.color = err ? '#ef4444' : 'var(--text-muted)'; }
+
+window.potExportar = async function () {
+  aviso('Preparando el Excel…');
+  try { const d = await getPotenciales(); await bajarExcel(d.items, `potenciales-redes-sociales-${hoy()}.xlsx`, 'Potenciales redes sociales'); aviso(`Listo: ${d.items.length} personas.`); }
+  catch (e) { aviso(e.message || 'No se pudo exportar.', true); }
+};
+window.potSemanaExcel = async function (id) {
+  aviso('Preparando el Excel de la semana…');
+  try { const sem = await getPotencialSemana(id); await bajarExcel(sem.filas || [], `potenciales-redes-sociales-semana-${sem.desde}-a-${sem.hasta}.xlsx`, 'Semana ' + sem.hasta); aviso(`Listo: ${(sem.filas || []).length} personas.`); }
+  catch (e) { aviso(e.message || 'No se pudo bajar esa semana.', true); }
+};
+window.potGenerarSemana = async function () {
+  aviso('Generando el Excel de los últimos 7 días…');
+  try { await sincronizarPotenciales(); await window.cargarPotenciales(true); aviso('Listo: el Excel de la semana quedó guardado abajo.'); }
+  catch (e) { aviso(e.message || 'No se pudo generar.', true); }
+};
+
+function filtrados() {
+  const q = ($('potQ')?.value || '').toLowerCase().trim(), canal = $('potCanal')?.value || '', auto = $('potAuto')?.value || '', seg = $('potSeg')?.value || '';
+  return items.filter(f => (!q || [f.usuario, f.nombre, f.automatizacion, f.nota, f.email].join(' ').toLowerCase().includes(q)) && (!canal || (f.canal || '').includes(canal)) && (!auto || f.automatizacion === auto) && (!seg || f.seguimiento === seg));
+}
+function pintar() {
+  const l = filtrados();
+  const autos = [...new Set(items.map(f => f.automatizacion).filter(Boolean))].sort();
+  const selA = $('potAuto'); if (selA && selA.options.length <= 1) autos.forEach(a => selA.add(new Option(a, a)));
+  $('potConteo').textContent = `${l.length} de ${items.length} personas`;
+  $('potTabla').innerHTML = l.length ? `<table class="data-table pot-tabla"><thead><tr><th>Usuario</th><th>Nombre</th><th>Canal</th><th>Automatización</th><th>Último contacto</th><th>Seguimiento</th><th>Nota</th><th></th></tr></thead><tbody>
+    ${l.slice(0, pag * POR_PAG).map(f => `<tr><td data-l="Usuario"><a href="${esc(f.instagram)}" target="_blank" rel="noopener" style="font-weight:600;">@${esc(f.usuario)}</a><div><span class="pot-chip">${esc(f.etiqueta)}</span></div></td>
+      <td data-l="Nombre">${esc(f.nombre) || '<span class="text-muted">—</span>'}</td><td data-l="Canal" style="font-size:12px;">${esc(f.canal)}</td><td data-l="Automatización" style="font-size:12px;">${esc(f.automatizacion) || '—'}${f.publicacion ? `<div class="text-muted" style="font-size:11px;">${esc(f.publicacion)}</div>` : ''}</td>
+      <td data-l="Último contacto" style="font-size:12px;white-space:nowrap;">${esc(f.ultimoContacto)}</td>
+      <td data-l="Seguimiento"><select class="form-control" style="font-size:12px;padding:4px 6px;" onchange="potCambiar('${esc(f.usuario)}','es',this.value)">${SEGUIMIENTO.map(([v, t]) => `<option value="${v}"${f.seguimiento === v ? ' selected' : ''}>${t}</option>`).join('')}</select></td>
+      <td data-l="Nota"><input class="form-control" style="font-size:12px;padding:4px 6px;min-width:150px;" value="${esc(f.nota)}" placeholder="Nota…" onchange="potCambiar('${esc(f.usuario)}','nt',this.value)"></td>
+      <td data-l="">${f.alCrm ? '<span class="text-muted" style="font-size:12px;">✓ En el CRM</span>' : `<button class="btn btn-secondary btn-sm" onclick="potAlCrm('${esc(f.usuario)}', this)">Pasar al CRM</button>`}</td></tr>`).join('')}</tbody></table>` : '<div class="empty-state"><p>No hay personas con estos filtros.</p></div>';
+  $('potMas').style.display = l.length > pag * POR_PAG ? '' : 'none';
+}
+window.potFiltrar = function () { pag = 1; pintar(); };
+window.potMas = function () { pag++; pintar(); };
+window.potCambiar = async function (usuario, campo, valor) {
+  const f = items.find(x => x.usuario === usuario); if (f) { if (campo === 'es') f.seguimiento = valor; else f.nota = valor; }
+  try { await actualizarPotencial({ usuario, [campo]: valor }); aviso('Guardado.'); } catch (e) { aviso(e.message || 'No se pudo guardar.', true); }
+};
+window.potAlCrm = async function (usuario, btn) {
+  btn.disabled = true;
+  try { const r = await potencialAlCrm(usuario); const f = items.find(x => x.usuario === usuario); if (f) f.alCrm = true; aviso(r.yaEstaba ? 'Ya estaba en el CRM.' : 'Listo: quedó en el tablero principal del CRM (columna "potencial") con la etiqueta Potencial cliente.'); pintar(); }
+  catch (e) { btn.disabled = false; aviso(e.message || 'No se pudo pasar al CRM.', true); }
+};
+
+function pintarSemanas() {
+  $('potSemanas').innerHTML = semanas.length ? semanas.map(s => `<div class="pot-sem"><div><strong>Semana ${esc(s.desde)} → ${esc(s.hasta)}</strong><div class="text-muted" style="font-size:12px;">${s.total} personas · ${s.nuevos} nuevas</div></div><button class="btn btn-secondary btn-sm" onclick="potSemanaExcel('${esc(s.id)}')">⬇ Excel</button></div>`).join('') : '<p class="text-muted text-sm" style="margin:0;">Todavía no hay Excel semanales. Se generan solos todos los lunes; si querés ver uno ahora, tocá "Generar el de esta semana".</p>';
+}
+
+window.cargarPotenciales = async function (forzar) {
+  if (cargado && !forzar) { pintar(); return; }
+  $('potTabla').innerHTML = '<p class="text-muted text-sm">Cargando…</p>';
+  try { const d = await getPotenciales(); items = d.items || []; semanas = d.semanas || []; cargado = true; pag = 1; pintar(); pintarSemanas(); const n = $('crmRedesConteo'); if (n) n.textContent = ` (${d.total || items.length})`; }
+  catch (e) { $('potTabla').innerHTML = `<p style="color:#ef4444;">${esc(e.message || 'No se pudo cargar.')}</p>`; }
+};
+
+// Pestañas arriba del CRM: tablero principal (email marketing y demás) | Potenciales redes sociales
+window.crmVista = function (v) {
+  const redes = v === 'redes';
+  $('crmPrincipal').classList.toggle('hidden', redes);
+  $('crmRedes').classList.toggle('hidden', !redes);
+  $('crmTabPrincipal').classList.toggle('active', !redes); $('crmTabRedes').classList.toggle('active', redes);
+  if (redes) window.cargarPotenciales();
+};
