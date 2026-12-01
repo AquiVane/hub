@@ -1144,6 +1144,8 @@ Misma lógica para contenido original y Remix. Columnas: Título · Remix o orig
 - CRM Leads tiene arriba dos pestañas: "Email marketing y verticales" (tablero de siempre) y "Potenciales redes sociales" (lista de quienes comentaron / escribieron por privado, etiqueta "Potencial cliente"). Front: `js/potenciales.js` (módulo, Excel con SheetJS, filtros, seguimiento, nota, "Pasar al CRM", Excel semanales). API en `data.js` (`getPotenciales`, `getPotencialSemana`, `sincronizarPotenciales`, `actualizarPotencial`, `potencialAlCrm`).
 - Automatizaciones > Contactos: botón "Descargar Excel" (xlsx real) + "CSV" aparte.
 - Backend (`cosmart-workers`, `potenciales-redes.js`): sale de la base `_ig_ct:*`; cada lunes (rama semanal de `scheduled()`) guarda el snapshot `_pot_sem:<fecha>` (26 semanas). Mensajes privados sin automatización se registran desde ahora (últimas ~50 conversaciones por sondeo). Nombre: solo si Instagram lo devuelve ("—" si no). Requiere deploy manual de `marketing-hub`.
+- (01/12, tarde) Potenciales: columnas "¿Se le envió el 1er mensaje?", "¿Contestó?", "¿Terminó la automatización?" y "Etapa" (tabla, Excel y filtro "Toda etapa → A mitad (para recordarles)"). Contestó = tocó el botón del 1er mensaje.
+
 
 
 ## 27/11 — Modo emprendedor: menú propio (pedido de Vaneh) — adaptado al menú por grupos del 28/11
