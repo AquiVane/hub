@@ -1,6 +1,6 @@
 // "Potenciales redes sociales" dentro del CRM: lista de quienes comentaron o escribieron por privado (Instagram/Facebook),
 // con etiqueta "Potencial cliente", seguimiento, Excel y los Excel semanales que genera el sistema solo.
-import { getPotenciales, getPotencialSemana, sincronizarPotenciales, actualizarPotencial, potencialAlCrm, conversacionPotencial, mensajePotencial } from './data.js?v=41';
+import { getPotenciales, getPotencialSemana, sincronizarPotenciales, actualizarPotencial, potencialAlCrm, conversacionPotencial, mensajePotencial, completarEtapasPotenciales } from './data.js?v=42';
 
 const esc = t => String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const $ = id => document.getElementById(id);
@@ -79,9 +79,20 @@ function pintarSemanas() {
 window.cargarPotenciales = async function (forzar) {
   if (cargado && !forzar) { pintar(); return; }
   $('potTabla').innerHTML = '<p class="text-muted text-sm">Cargando…</p>';
-  try { const d = await getPotenciales(); items = d.items || []; semanas = d.semanas || []; cargado = true; pag = 1; pintar(); pintarSemanas(); const n = $('crmRedesConteo'); if (n) n.textContent = ` (${d.total || items.length})`; }
+  try { const d = await getPotenciales(); items = d.items || []; semanas = d.semanas || []; cargado = true; pag = 1; pintar(); pintarSemanas(); const n = $('crmRedesConteo'); if (n) n.textContent = ` (${d.total || items.length})`; if (d.sinEtapa > 0) completarEnSegundoPlano(); }
   catch (e) { $('potTabla').innerHTML = `<p style="color:#ef4444;">${esc(e.message || 'No se pudo cargar.')}</p>`; }
 };
+
+// Los contactos viejos todavía sin etapa se completan de a tandas, sin frenar la lista; al terminar se refresca sola.
+let completando = false;
+async function completarEnSegundoPlano() {
+  if (completando) return; completando = true;
+  try {
+    for (let i = 0; i < 8; i++) { const r = await completarEtapasPotenciales(); if (!r.hechos || !r.quedan) break; }
+    const d = await getPotenciales(); items = d.items || items; pintar();
+  } catch { /* si falla, se reintenta la próxima vez que se abra */ }
+  completando = false;
+}
 
 // Pestañas arriba del CRM: tablero principal (email marketing y demás) | Potenciales redes sociales
 window.crmVista = function (v) {
