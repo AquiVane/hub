@@ -1,6 +1,6 @@
 import { requireAuth, logoutUser, changePassword } from './auth.js';
 import { montarConectorClaude } from './claude-conector.js?v=1';
-import { montarEstadisticas } from './estadisticas.js?v=1';
+import { montarEstadisticas } from './estadisticas.js?v=2';
 import { acomodarUbicFormato, ESTADOS_CONT, ESTADOS_EN_CURSO, tipoPieza, tipoDe, estadosPara, normEstado, normContenidos, convertirEstado, estadoClase, estadoColor, opcionesEstado, aplicarEstadosSelect } from './estados.js?v=1';
 import './kanban-movil.js?v=1'; // Kanban en celular: barra de estados, botones y arrastre con el dedo
 import { montarPlay, montarPlayBoton, detenerPlay, armarNarracionReporte, armarNarracionDashboard } from './play.js?v=2';

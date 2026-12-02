@@ -3006,7 +3006,7 @@
     if (_cpPromise) return _cpPromise;
     _cpPromise = (async () => {
       const host = document.getElementById('cp-app');
-      const res = await fetch('../app/index.html?hv=80');
+      const res = await fetch('../app/index.html?hv=81');
       if (!res.ok) throw new Error('No se pudo cargar el panel (' + res.status + ')');
       const doc = new DOMParser().parseFromString(await res.text(), 'text/html');
       host.innerHTML = '<div class="cp-head"><div class="cp-head-txt"><div class="cp-title" id="topbar-title"></div><div class="cp-sub" id="topbar-sub"></div></div><div class="topbar-right cp-actions" id="topbar-actions"></div></div><div id="main-content"></div>';
@@ -3022,7 +3022,7 @@
       });
       window.__HUB_HOSTED__ = true;
       const listo = new Promise(r => { window.addEventListener('hub-cp-ready', r, { once: true }); setTimeout(r, 10000); });
-      await import('../js/app.js?v=123');
+      await import('../js/app.js?v=124');
       await listo;
       mostrarContenidosPropiosListo();
     })().catch(err => {
@@ -10333,6 +10333,6 @@
 <script type="module" src="../js/potenciales.js?v=6"></script>
 <script src="../js/refresh.js?v=1"></script>
 <script type="module" src="../js/instagram.js?v=36"></script>
-<script type="module" src="../js/estadisticas.js?v=1"></script>
+<script type="module" src="../js/estadisticas.js?v=2"></script>
 </body>
 </html>

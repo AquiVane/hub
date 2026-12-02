@@ -158,7 +158,7 @@ export function montarEstadisticas(el, { modo = 'cliente', clientId = null } = {
     const per = S.tab === 'org' ? `<select class="est-sel" data-a="dias" aria-label="Período">${[7, 30, 90].map(d => `<option value="${d}" ${S.dias === d ? 'selected' : ''}>${d} días</option>`).join('')}</select><button class="est-btn sec" data-a="refrescar" ${S.cargando ? 'disabled' : ''}>Actualizar</button>` : '';
     return `<div class="est-top">${tabs}<div class="est-seg" style="align-items:center">${selCli}${per}</div></div>`;
   }
-  const aviso = () => (S.msg ? `<div class="est-aviso ${S.msgErr ? 'err' : ''}">${esc(S.msg)}</div>` : '') + (S.error && !S.cargando ? `<div class="est-aviso err">${esc(S.error)}${/permiso|permission|token/i.test(S.error) ? '<br>Falta el permiso de estadísticas: generá el token otra vez en Meta (Automatizaciones → Configuración).' : ''}</div>` : '');
+  const aviso = () => (S.msg ? `<div class="est-aviso ${S.msgErr ? 'err' : ''}">${esc(S.msg)}</div>` : '') + (S.error && !S.cargando ? `<div class="est-aviso err">${esc(S.error)}</div>` : '');
 
   function tarjetaConexion(c) {
     const conectada = c && c.conectada && !c.vencida;
