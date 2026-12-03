@@ -27,7 +27,7 @@
   <script>if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('/sw.js'));}</script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="../css/style.css?v=63">
+  <link rel="stylesheet" href="../css/style.css?v=64">
   <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
 <style>
   .cp-skeleton { display:flex; flex-direction:column; gap:12px; padding:4px 0; pointer-events:none; }
@@ -320,6 +320,7 @@
         <div class="tabs" style="margin-bottom:14px;flex-wrap:wrap;">
           <button type="button" class="tab-btn active" id="crmTabPrincipal" onclick="crmVista('principal')">Email marketing y verticales</button>
           <button type="button" class="tab-btn" id="crmTabRedes" onclick="crmVista('redes')">Potenciales redes sociales<span id="crmRedesConteo"></span></button>
+          <button type="button" class="tab-btn" id="crmTabProsp" onclick="crmVista('prospeccion')">Prospección<span id="crmProspConteo"></span></button>
         </div>
         <div id="crmRedes" class="hidden">
           <div class="mb-20 flex items-center gap-8" style="flex-wrap:wrap;">
@@ -345,6 +346,29 @@
             <div style="font-size:13px;font-weight:700;margin-bottom:8px;">Excel semanales (se guardan solos todos los lunes)</div>
             <div id="potSemanas" style="display:flex;flex-direction:column;gap:8px;"></div>
           </div>
+        </div>
+        <div id="crmProspeccion" class="hidden">
+          <div class="mb-20 flex items-center gap-8" style="flex-wrap:wrap;">
+            <h2 style="font-size:18px;font-weight:700;">Prospección</h2>
+            <span class="text-muted text-sm">Negocios a los que vas a proponerles algo. Nada de acá envía mensajes: «Enviado» es un dato que anotás vos.</span>
+            <div style="margin-left:auto;display:flex;gap:6px;flex-wrap:wrap;">
+              <button class="btn btn-secondary btn-sm" onclick="proImportar()">⬆ Importar</button>
+              <button class="btn btn-secondary btn-sm" onclick="proExcel()">⬇ Excel</button>
+              <button class="btn btn-primary btn-sm" onclick="proNuevo()">+ Nuevo negocio</button>
+            </div>
+          </div>
+          <div id="proChips" class="pro-chips"></div>
+          <div class="flex items-center gap-8" style="flex-wrap:wrap;margin:10px 0 12px;">
+            <input id="proQ" class="form-control" placeholder="🔎 Buscar negocio, rubro, ciudad…" style="width:230px;max-width:100%;font-size:12px;padding:4px 8px;" oninput="proFiltrar()">
+            <select id="proPais" class="form-control" style="width:auto;font-size:12px;padding:4px 8px;" onchange="proFiltrar(true)"><option value="">Todos los países</option></select>
+            <select id="proVert" class="form-control" style="width:auto;font-size:12px;padding:4px 8px;" onchange="proFiltrar(true)"><option value="">Toda vertical</option></select>
+            <select id="proPrio" class="form-control" style="width:auto;font-size:12px;padding:4px 8px;" onchange="proFiltrar(true)"><option value="">Toda prioridad</option><option value="alta">Alta</option><option value="media">Media</option><option value="baja">Baja</option></select>
+            <select id="proDemo" class="form-control" style="width:auto;font-size:12px;padding:4px 8px;" onchange="proFiltrar(true)"><option value="">Toda demo</option><option value="sin_demo">Sin demo</option><option value="encargada">Demo encargada</option><option value="lista">Demo lista</option></select>
+            <select id="proEnvio" class="form-control" style="width:auto;font-size:12px;padding:4px 8px;" onchange="proFiltrar(true)"><option value="">Con o sin envío</option><option value="si">Con envío anotado</option><option value="no">Sin envío</option></select>
+            <span id="proConteo" style="font-size:12px;font-weight:700;"></span>
+            <span id="proMsg" style="font-size:12px;color:var(--text-muted);"></span>
+          </div>
+          <div class="card" style="padding:0;overflow-x:auto;"><div id="proTabla"></div></div>
         </div>
         <div id="crmPrincipal">
         <div class="mb-20 flex items-center gap-8">
@@ -1526,6 +1550,67 @@
 </div>
 
 <!-- Modal editar colaborador -->
+<div id="proFichaModal" class="modal-overlay hidden">
+  <div class="modal" style="max-width:760px;">
+    <div class="modal-header"><h3 id="proFichaTitulo">Negocio</h3><button class="modal-close" onclick="proCerrarFicha()">×</button></div>
+    <div class="modal-body">
+      <p id="proFichaLinks" style="font-size:12px;margin:0 0 10px;"></p>
+      <div class="pro-sec">Negocio</div>
+      <div class="pro-grid"><label class="pro-f"><span>Negocio *</span><input id="pf_negocio" class="form-control" ></label><label class="pro-f"><span>Rubro</span><input id="pf_rubro" class="form-control" ></label><label class="pro-f"><span>Ciudad</span><input id="pf_ciudad" class="form-control" ></label><label class="pro-f"><span>País (AR, ES, CO, MX…)</span><input id="pf_pais" class="form-control" maxlength="4"></label><label class="pro-f"><span>Vertical COSMART</span><input id="pf_vertical" class="form-control" list="proVertList"></label><label class="pro-f"><span>Prioridad</span><select id="pf_prioridad" class="form-control"></select></label></div>
+      <datalist id="proVertList"><option>Euforia</option><option>Training</option><option>Desing</option><option>Hub</option><option>Apps</option></datalist>
+      <div class="pro-sec">Sitio, redes y contacto comercial</div>
+      <div class="pro-grid"><label class="pro-f"><span>Sitio web</span><input id="pf_sitio" class="form-control" ></label><label class="pro-f"><span>Instagram (@usuario o link)</span><input id="pf_instagram" class="form-control" ></label><label class="pro-f"><span>Facebook</span><input id="pf_facebook" class="form-control" ></label><label class="pro-f"><span>TikTok</span><input id="pf_tiktok" class="form-control" ></label><label class="pro-f"><span>Otras redes</span><input id="pf_otrasRedes" class="form-control" ></label><label class="pro-f"><span>WhatsApp (número o link)</span><input id="pf_whatsapp" class="form-control" ></label><label class="pro-f"><span>Email comercial</span><input id="pf_emailComercial" class="form-control" ></label><label class="pro-f"><span>Fuente</span><input id="pf_fuente" class="form-control" ></label><label class="pro-f"><span>Fecha de la fuente</span><input id="pf_fuenteFecha" type="date" class="form-control"></label></div>
+      <div class="pro-grid" style="margin-top:6px;"><label class="pro-f pro-chk"><input type="checkbox" id="pf_whatsappVerificado"><span>WhatsApp verificado</span></label><label class="pro-f pro-chk"><input type="checkbox" id="pf_emailVerificado"><span>Email verificado</span></label></div>
+      <div class="pro-sec">Análisis y propuesta</div>
+      <div class="pro-grid"><label class="pro-f pro-full"><span>Lo que ya tiene</span><textarea id="pf_tiene" class="form-control" rows="2"></textarea></label><label class="pro-f pro-full"><span>Oportunidad observada</span><textarea id="pf_oportunidad" class="form-control" rows="2"></textarea></label><label class="pro-f pro-full"><span>Evidencia (links, capturas, notas)</span><textarea id="pf_evidencia" class="form-control" rows="2"></textarea></label><label class="pro-f pro-full"><span>Oferta</span><textarea id="pf_oferta" class="form-control" rows="2"></textarea></label></div>
+      <div class="pro-sec">Estado y preparación</div>
+      <div class="pro-grid"><label class="pro-f"><span>Estado</span><select id="pf_estado" class="form-control"></select></label><label class="pro-f"><span>Preparación de la propuesta</span><select id="pf_preparacion" class="form-control"></select></label><label class="pro-f"><span>Demo privada</span><select id="pf_demoEstado" class="form-control"></select></label><label class="pro-f"><span>Link de la demo (https, privado)</span><input id="pf_demoUrl" class="form-control" ></label><label class="pro-f pro-chk"><input type="checkbox" id="pf_demoVerificada"><span>Demo verificada (la vi y funciona)</span></label></div>
+      <div class="pro-sec">Envío y respuesta <span class="text-muted" style="font-weight:400;">(se anotan a mano: cambiar el estado no envía nada)</span></div>
+      <div class="pro-grid"><label class="pro-f"><span>Fecha de envío</span><input id="pf_envioFecha" type="date" class="form-control"></label><label class="pro-f"><span>Canal de envío</span><select id="pf_envioCanal" class="form-control"></select></label><label class="pro-f"><span>Fecha de respuesta</span><input id="pf_respuestaFecha" type="date" class="form-control"></label><label class="pro-f"><span>Última fecha de contacto</span><input id="pf_ultimaFecha" type="date" class="form-control"></label><label class="pro-f pro-full"><span>Respuesta recibida</span><textarea id="pf_respuestaTexto" class="form-control" rows="2"></textarea></label></div>
+      <div class="pro-sec">Próxima acción</div>
+      <div class="pro-grid"><label class="pro-f"><span>Próxima acción</span><input id="pf_proximaAccion" class="form-control" ></label><label class="pro-f"><span>Fecha</span><input id="pf_proximaAccionFecha" type="date" class="form-control"></label><label class="pro-f pro-full"><span>Notas</span><textarea id="pf_notas" class="form-control" rows="2"></textarea></label></div>
+      <p id="proFichaErr" style="color:#ef4444;font-size:12px;margin:8px 0 0;min-height:16px;"></p>
+      <div style="display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;margin:6px 0 14px;"><button class="btn btn-secondary btn-sm" id="proBorrarBtn" style="margin-right:auto;" onclick="proBorrar()">Borrar ficha</button><button class="btn btn-secondary btn-sm" onclick="proCerrarFicha()">Cerrar</button><button class="btn btn-primary btn-sm" id="proGuardarBtn" onclick="proGuardar()">Guardar ficha</button></div>
+      <div id="proConvBox" class="pro-box"><div class="pro-sec" style="margin-top:0;">Convertir a cliente</div><p id="proConvEstado" style="font-size:13px;margin:0 0 8px;"></p><button class="btn btn-primary btn-sm" id="proConvBtn" onclick="proConvertir()">Convertir a cliente</button></div>
+      <div class="pro-sec">Notas e historial</div>
+      <div style="display:flex;gap:6px;margin-bottom:8px;"><input id="proNotaTxt" class="form-control" placeholder="Agregar una nota al historial…" style="flex:1;min-width:0;"><button class="btn btn-secondary btn-sm" onclick="proNota()">Agregar</button></div>
+      <div id="proHistorial" style="max-height:220px;overflow:auto;border:1px solid var(--border);border-radius:8px;"></div>
+    </div>
+  </div>
+</div>
+<div id="proConvModal" class="modal-overlay hidden" style="z-index:110;">
+  <div class="modal" style="max-width:480px;">
+    <div class="modal-header"><h3>Convertir a cliente</h3><button class="modal-close" onclick="proConvCerrar()">×</button></div>
+    <div class="modal-body">
+      <p style="font-size:13px;margin:0 0 10px;">Usá esto solo cuando el cierre esté confirmado. La ficha queda en <b>Ganado</b> y vinculada al cliente, con todo su historial.</p>
+      <div class="pro-sec" style="margin-top:0;">Vincular un cliente que ya existe</div>
+      <select id="proConvSel" class="form-control" style="width:100%;margin-bottom:8px;"></select>
+      <button class="btn btn-secondary btn-sm" onclick="proConvVincular()">Vincular</button>
+      <div class="pro-sec">O crear un cliente nuevo en el Hub</div>
+      <input id="proConvEmail" class="form-control" type="email" placeholder="Email del cliente" style="width:100%;margin-bottom:6px;box-sizing:border-box;">
+      <input id="proConvPass" class="form-control" type="text" placeholder="Contraseña inicial (mín. 6)" autocomplete="off" style="width:100%;margin-bottom:6px;box-sizing:border-box;">
+      <p style="font-size:11px;color:var(--text-muted);margin:0 0 8px;">Es el alta normal del Hub: le llega el mail de bienvenida con su acceso. Si ya hay un cliente parecido, te pide vincularlo para no duplicar.</p>
+      <button class="btn btn-primary btn-sm" onclick="proConvCrear()">Crear cliente</button>
+      <p id="proConvErr" style="color:#ef4444;font-size:12px;margin:8px 0 0;min-height:16px;"></p>
+    </div>
+  </div>
+</div>
+<div id="proImpModal" class="modal-overlay hidden">
+  <div class="modal" style="max-width:640px;">
+    <div class="modal-header"><h3>Importar negocios</h3><button class="modal-close" onclick="proImpCerrar()">×</button></div>
+    <div class="modal-body">
+      <p style="font-size:13px;margin:0 0 10px;">Se puede repetir sin duplicar: si el negocio ya existe (mismo WhatsApp, email, Instagram, sitio o nombre+ciudad) solo se completan datos y <b>se respetan tus ediciones, el estado, la demo, el envío y las notas</b>. Primero ves la vista previa.</p>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;align-items:center;">
+        <input id="proImpFile" type="file" accept=".json,.csv" onchange="proImpArchivo(this)" style="max-width:100%;font-size:12px;">
+        <button class="btn btn-secondary btn-sm" onclick="proImpSemilla()">Ver la lista inicial (22 negocios)</button>
+      </div>
+      <div id="proImpPrev"></div>
+      <p id="proImpErr" style="color:#ef4444;font-size:12px;margin:8px 0 0;min-height:16px;"></p>
+      <div style="display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;"><button class="btn btn-secondary btn-sm" onclick="proImpCerrar()">Cancelar</button><button class="btn btn-primary btn-sm" id="proImpAplicar" style="display:none;" onclick="proImpAplicar()">Importar ahora</button></div>
+    </div>
+  </div>
+</div>
+
 <div id="potChatModal" class="modal-overlay hidden">
   <div class="modal" style="max-width:480px;">
     <div class="modal-header"><h3 id="potChatTitulo">Escribir</h3><button class="modal-close" onclick="potChatCerrar()">×</button></div>
@@ -2752,7 +2837,7 @@
 <script type="module">
   import { requireAuth, logoutUser, getSessionToken, changePassword } from '../js/auth.js';
   import { montarConectorClaude } from '../js/claude-conector.js?v=1';
-  import { getAllClients, transcribirReel, traducirTexto, reorderClients, createClient, createColaborador, getClientData, saveClientData, getTareas, saveTarea, saveTareasList, deleteTarea, getContenidos, saveContenido, deleteContenido, getCampanas, getColaboradores, getEquipo, updateColaborador, deleteColaborador, getInformes, aprobarInforme, desaprobarInforme, eliminarInforme, generarInformesManual, enviarResumenEquipoManual, previewResumenEquipo, getEmailStats, getProcesos, saveProcesos, getAgencias, updateAgencia, getPrecioMP, setPrecioMP, getIdeas, saveIdea, deleteIdea, migrarIdeasContenidoPropias, getClaudeConfig, setClaudeApiKey, preguntarClaude, getIntegracionesChatGPT, crearIntegracionChatGPT, revocarIntegracionChatGPT, getCuentasPubAgencia, setCuentasPubAgencia, getWebhookConfig, setWebhookConfig, getLeads, saveLead, deleteLead, getRecursos, saveRecursos, getVerticalesAgencia, setVerticalesAgencia, getNotificaciones, actualizarNotificacion, marcarTodasNotifsLeidasApi, suscribirPush, desuscribirPush, probarPush, getChatMensajes, enviarMensajeChat, getChatNoLeidos, getEmkConfig, setEmkConfig, getAgenteEstado, agenteClaude, getVentasPanel, getNewsletterMetricas, getVentasPanelMeses, getVentasPanelConfig, setVentasPanelConfig, getAdsConexiones, conectarMetaAds, quitarConexionAds, getVisitas, getListaTipo, saveListaTipo } from '../js/data.js?v=42';
+  import { getAllClients, transcribirReel, traducirTexto, reorderClients, createClient, createColaborador, getClientData, saveClientData, getTareas, saveTarea, saveTareasList, deleteTarea, getContenidos, saveContenido, deleteContenido, getCampanas, getColaboradores, getEquipo, updateColaborador, deleteColaborador, getInformes, aprobarInforme, desaprobarInforme, eliminarInforme, generarInformesManual, enviarResumenEquipoManual, previewResumenEquipo, getEmailStats, getProcesos, saveProcesos, getAgencias, updateAgencia, getPrecioMP, setPrecioMP, getIdeas, saveIdea, deleteIdea, migrarIdeasContenidoPropias, getClaudeConfig, setClaudeApiKey, preguntarClaude, getIntegracionesChatGPT, crearIntegracionChatGPT, revocarIntegracionChatGPT, getCuentasPubAgencia, setCuentasPubAgencia, getWebhookConfig, setWebhookConfig, getLeads, saveLead, deleteLead, getRecursos, saveRecursos, getVerticalesAgencia, setVerticalesAgencia, getNotificaciones, actualizarNotificacion, marcarTodasNotifsLeidasApi, suscribirPush, desuscribirPush, probarPush, getChatMensajes, enviarMensajeChat, getChatNoLeidos, getEmkConfig, setEmkConfig, getAgenteEstado, agenteClaude, getVentasPanel, getNewsletterMetricas, getVentasPanelMeses, getVentasPanelConfig, setVentasPanelConfig, getAdsConexiones, conectarMetaAds, quitarConexionAds, getVisitas, getListaTipo, saveListaTipo } from '../js/data.js?v=43';
   import { DEMO_MODE, WORKER_URL } from '../js/firebase.js';
   import { ESTADOS_CONT, ESTADOS_EN_CURSO, tipoDe, estadosPara, normEstado, opcionesEstado, estadoColor } from '../js/estados.js?v=1';
 
@@ -10330,7 +10415,8 @@
 <script src="../js/theme.js?v=3"></script>
 <script type="module" src="../js/kanban-movil.js?v=1"></script>
 <script src="../js/heal.js?v=1"></script>
-<script type="module" src="../js/potenciales.js?v=6"></script>
+<script type="module" src="../js/potenciales.js?v=7"></script>
+<script type="module" src="../js/prospeccion.js?v=1"></script>
 <script src="../js/refresh.js?v=1"></script>
 <script type="module" src="../js/instagram.js?v=36"></script>
 <script type="module" src="../js/estadisticas.js?v=2"></script>

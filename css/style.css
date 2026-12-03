@@ -1780,3 +1780,32 @@ body.embed #embed-tabs .tab-btn { flex: 1 1 0; min-width: 0; text-align: center;
   .pot-tabla td input, .pot-tabla td select { width:100%; max-width:100%; box-sizing:border-box; }
   .pot-chip { white-space:nowrap; }
 }
+
+/* Prospección (CRM) */
+.pro-chips { display:flex; flex-wrap:wrap; gap:6px; }
+.pro-chip { --c:#64748b; display:inline-flex; align-items:center; gap:6px; font-size:12px; padding:4px 10px; border-radius:999px; border:1px solid var(--border); background:var(--surface); color:var(--text); cursor:pointer; }
+.pro-chip i { width:8px; height:8px; border-radius:50%; background:var(--c); }
+.pro-chip.on { border-color:var(--c); background:color-mix(in srgb, var(--c) 18%, transparent); font-weight:700; }
+.pro-tag { --c:#64748b; display:inline-block; font-size:10.5px; font-weight:700; padding:1px 8px; border-radius:999px; background:color-mix(in srgb, var(--c) 20%, transparent); color:var(--c); }
+.pro-estado { font-size:12px; padding:4px 6px; border-left:4px solid var(--c, #64748b) !important; min-width:150px; }
+.pro-sec { font-size:12px; font-weight:700; text-transform:uppercase; letter-spacing:.04em; color:var(--text-muted); margin:14px 0 6px; }
+.pro-grid { display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:8px 10px; }
+.pro-f { display:flex; flex-direction:column; gap:3px; font-size:12px; min-width:0; }
+.pro-f > span { color:var(--text-muted); font-weight:600; }
+.pro-f .form-control { width:100%; box-sizing:border-box; font-size:13px; padding:6px 8px; }
+.pro-chk { flex-direction:row; align-items:center; gap:8px; }
+.pro-chk > span { color:var(--text); }
+.pro-box { border:1px solid var(--border); border-radius:10px; padding:12px 14px; }
+.pro-h { padding:7px 10px; border-bottom:1px solid var(--border); font-size:13px; word-break:break-word; }
+.pro-h:last-child { border-bottom:0; }
+.pro-h > span:first-child { font-size:11px; color:var(--text-muted); }
+@media (max-width:700px) {
+  .pro-grid { grid-template-columns:1fr; }
+  .pro-tabla, .pro-tabla tbody, .pro-tabla tr, .pro-tabla td { display:block; width:100%; min-width:0; box-sizing:border-box; }
+  .pro-tabla thead { display:none; }
+  .pro-tabla tr { padding:12px 14px; border-bottom:1px solid var(--border); }
+  .pro-tabla td { padding:3px 0; border:0; white-space:normal !important; }
+  .pro-tabla td[data-l]:not([data-l=""]):not([data-l="Negocio"])::before { content:attr(data-l) ": "; font-size:11px; color:var(--text-muted); font-weight:600; }
+  .pro-tabla td select { width:100%; max-width:100%; box-sizing:border-box; }
+  #proFichaModal .modal, #proConvModal .modal, #proImpModal .modal { max-height:94vh; }
+}

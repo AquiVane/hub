@@ -1,6 +1,6 @@
 // "Potenciales redes sociales" dentro del CRM: lista de quienes comentaron o escribieron por privado (Instagram/Facebook),
 // con etiqueta "Potencial cliente", seguimiento, Excel y los Excel semanales que genera el sistema solo.
-import { getPotenciales, getPotencialSemana, sincronizarPotenciales, actualizarPotencial, potencialAlCrm, conversacionPotencial, mensajePotencial, completarEtapasPotenciales } from './data.js?v=42';
+import { getPotenciales, getPotencialSemana, sincronizarPotenciales, actualizarPotencial, potencialAlCrm, conversacionPotencial, mensajePotencial, completarEtapasPotenciales } from './data.js?v=43';
 
 const esc = t => String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const $ = id => document.getElementById(id);
@@ -94,13 +94,12 @@ async function completarEnSegundoPlano() {
   completando = false;
 }
 
-// Pestañas arriba del CRM: tablero principal (email marketing y demás) | Potenciales redes sociales
+// Pestañas arriba del CRM: tablero principal (email marketing y demás) | Potenciales redes sociales | Prospección
 window.crmVista = function (v) {
-  const redes = v === 'redes';
-  $('crmPrincipal').classList.toggle('hidden', redes);
-  $('crmRedes').classList.toggle('hidden', !redes);
-  $('crmTabPrincipal').classList.toggle('active', !redes); $('crmTabRedes').classList.toggle('active', redes);
-  if (redes) window.cargarPotenciales();
+  const vistas = { principal: 'crmPrincipal', redes: 'crmRedes', prospeccion: 'crmProspeccion' }, tabs = { principal: 'crmTabPrincipal', redes: 'crmTabRedes', prospeccion: 'crmTabProsp' };
+  Object.keys(vistas).forEach(k => { $(vistas[k]).classList.toggle('hidden', k !== v); $(tabs[k]).classList.toggle('active', k === v); });
+  if (v === 'redes') window.cargarPotenciales();
+  if (v === 'prospeccion' && window.cargarProspeccion) window.cargarProspeccion();
 };
 
 // ── Chat: escribirle a la persona desde el Hub (le llega por DM de Instagram) ─────────────────────
