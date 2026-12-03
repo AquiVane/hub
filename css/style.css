@@ -1809,3 +1809,8 @@ body.embed #embed-tabs .tab-btn { flex: 1 1 0; min-width: 0; text-align: center;
   .pro-tabla td select { width:100%; max-width:100%; box-sizing:border-box; }
   #proFichaModal .modal, #proConvModal .modal, #proImpModal .modal { max-height:94vh; }
 }
+
+/* Aviso de conexión de Facebook vencida (Automatizaciones) */
+.ig-alerta { border:1px solid #f59e0b; background:rgba(245,158,11,.14); color:var(--text); border-radius:10px; padding:12px 14px; margin:0 0 14px; font-size:13px; line-height:1.5; }
+.ig-alerta ol { color:var(--text); }
+@media (max-width:700px) { .ig-alerta { padding:10px 12px; font-size:12.5px; } .ig-alerta .btn { width:100%; } }

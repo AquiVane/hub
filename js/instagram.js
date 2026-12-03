@@ -46,7 +46,7 @@ function pintarTodo() {
   sel.value = v;
   const rsel = $('igCtRegla'); const rv = rsel.value;
   rsel.innerHTML = '<option value="">Todas las reglas</option>' + [...new Set((e.reglas || []).map(r => r.nombre))].map(n => `<option value="${esc(n)}">${esc(n)}</option>`).join(''); rsel.value = rv;
-  pintarReglas(); pintarPanel(); pintarAct(); pintarDiag();
+  pintarReglas(); pintarPanel(); pintarAct(); pintarDiag(); pintarAvisoFb();
 }
 
 window.igTab = function (t) {
@@ -330,8 +330,11 @@ function logsFiltrados() {
     && (!f.regla || x.reglaId === f.regla) && (!f.res || x.dm === f.res)
     && (!q || (x.usuario || '').toLowerCase().includes(q) || (x.texto || '').toLowerCase().includes(q)));
 }
-const colorDe = dm => (dm === 'enviado' || dm === 'entregado' || dm === 'respuesta') ? '#86efac' : (dm === 'saltado' || dm === 'aviso' || dm === 'pidió seguir') ? '#cbd5e1' : '#fca5a5';
-const lineaLog = x => `<div class="ig-log"><span style="color:${colorDe(x.dm)};font-weight:700;">${esc(x.dm)}</span> · ${fmt(x.t)}${x.usuario ? ' · @' + esc(x.usuario) : ''}${x.regla ? ' · ' + esc(x.regla) : ''}
+const colorDe = dm => (dm === 'enviado' || dm === 'entregado' || dm === 'respuesta') ? '#86efac' : (dm === 'saltado' || dm === 'aviso' || dm === 'pidió seguir') ? '#cbd5e1' : dm === 'sin enviar' ? '#fde68a' : '#fca5a5';
+// Por qué falló: conexión vencida (hay que reconectar) vs. persona que no admite el mensaje (no es un problema de la conexión).
+const TIPO_ERR = { token: ['Conexión de Facebook vencida', '#fde68a'], destinatario: ['Esa persona no admite el mensaje', '#cbd5e1'], limite: ['Límite de Meta', '#cbd5e1'] };
+const etiquetaTipo = x => TIPO_ERR[x.tipo] ? ` <span class="ig-sub" style="color:${TIPO_ERR[x.tipo][1]};font-weight:600;">· ${TIPO_ERR[x.tipo][0]}</span>` : '';
+const lineaLog = x => `<div class="ig-log"><span style="color:${colorDe(x.dm)};font-weight:700;">${esc(x.dm)}</span>${etiquetaTipo(x)} · ${fmt(x.t)}${x.usuario ? ' · @' + esc(x.usuario) : ''}${x.regla ? ' · ' + esc(x.regla) : ''}
   ${x.texto ? `<div class="ig-sub">"${esc(x.texto)}"</div>` : ''}${x.motivo ? `<div class="ig-sub" style="color:#fca5a5;">${esc(x.motivo)}</div>` : ''}${x.publico ? `<div class="ig-sub">${esc(x.publico)}</div>` : ''}</div>`;
 function pintarAct() {
   const l = logsFiltrados();
@@ -448,12 +451,25 @@ window.igReparar = async function () {
 
 
 // ── Facebook ──────────────────────────────────────────────────
+// Aviso en todas las pestañas cuando Meta invalidó la conexión de la página de Facebook (los DMs de Facebook no salen hasta reconectar).
+function pintarAvisoFb() {
+  const el = $('igAvisoFb'); if (!el) return;
+  const c = (estado && estado.facebook && estado.facebook.conexion) || {};
+  if (c.estado !== 'token_invalido') { el.innerHTML = ''; return; }
+  const desde = c.desde ? new Date(c.desde).toLocaleString('es-AR', { dateStyle: 'short', timeStyle: 'short', timeZone: 'America/Argentina/Buenos_Aires' }) : '';
+  el.innerHTML = `<div class="ig-alerta"><div style="font-weight:700;margin-bottom:4px;">⚠️ Facebook desconectado: los mensajes privados de Facebook NO se están enviando</div>
+    <div>Facebook invalidó la sesión de la página (cambió una contraseña o cerró la sesión por seguridad)${desde ? ` · desde ${esc(desde)}` : ''}. ${c.sinEnviar ? `Hay <b>${c.sinEnviar}</b> comentario${c.sinEnviar === 1 ? '' : 's'} sin atender.` : ''} Nada se marcó como enviado y no se reintenta solo. <b>Instagram no se ve afectado.</b></div>
+    <ol style="margin:8px 0 8px 18px;padding:0;"><li>Tocá «Ir a conectar» y después <b>«Conectar con Facebook»</b>.</li><li>Iniciá sesión con la cuenta que administra la página y aceptá todos los permisos.</li><li>Elegí la página. Al terminar, este aviso desaparece solo.</li><li>Recién ahí, si querés, usá <b>«Recuperar comentarios»</b> en la regla para atender a quienes quedaron sin respuesta (no se reenvía nada automáticamente).</li></ol>
+    <button class="btn btn-primary btn-sm" onclick="igIrAConectarFb()">Ir a conectar</button></div>`;
+}
+window.igIrAConectarFb = function () { igTab('conf'); setTimeout(() => { const b = $('igFbEstado'); if (b) b.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 60); };
 function pintarFb() {
   const f = (estado && estado.facebook) || {};
   const el = $('igFbEstado'); if (!el) return;
   const ua = f.ultimoAviso;
   const avisoHtml = ua ? `<br>Último aviso de Facebook recibido: <b>${esc(new Date(ua.t).toLocaleString('es-AR', { dateStyle: 'short', timeStyle: 'medium' }))}</b> (${esc((ua.campos || []).join(', '))})${ua.reconocida ? '' : ' · <i>de prueba o de otra página</i>'}` : '<br><b style="color:#fca5a5;">Todavía no llegó ningún aviso de Facebook.</b> Si ya activaste feed en Meta, comentá o usá el botón Test y recargá esta pantalla.';
-  el.innerHTML = (f.conectada ? `<b style="color:#86efac;">Conectada:</b> ${esc(f.pageName || f.pageId)}` : 'Todavía no está conectada la página de Facebook.') + avisoHtml;
+  const vencida = f.conectada && f.conexion && f.conexion.estado === 'token_invalido';
+  el.innerHTML = (vencida ? `<b style="color:#fca5a5;">Conexión vencida:</b> ${esc(f.pageName || f.pageId)} · reconectá con el botón «Conectar con Facebook» de abajo.` : f.conectada ? `<b style="color:#86efac;">Conectada:</b> ${esc(f.pageName || f.pageId)}` : 'Todavía no está conectada la página de Facebook.') + avisoHtml;
   $('igFbBtnDesconectar').style.display = f.conectada ? '' : 'none';
 }
 window.igConectarFb = async function () {

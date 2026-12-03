@@ -27,7 +27,7 @@
   <script>if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('/sw.js'));}</script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="../css/style.css?v=64">
+  <link rel="stylesheet" href="../css/style.css?v=65">
   <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
 <style>
   .cp-skeleton { display:flex; flex-direction:column; gap:12px; padding:4px 0; pointer-events:none; }
@@ -640,6 +640,7 @@
           <span class="text-muted text-sm">Alguien comenta → le respondés en público y le llega un mensaje con un botón a tu página</span>
         </div>
         <div id="igAviso" style="display:none;margin-bottom:12px;font-weight:600;"></div>
+        <div id="igAvisoFb"></div>
         <div class="ig-tabs" id="igTabs">
           <button class="ig-tab" data-tab="auto" onclick="igTab('auto')">Automatizaciones</button>
           <button class="ig-tab" data-tab="panel" onclick="igTab('panel')">Panel de control</button>
@@ -754,7 +755,7 @@
             <select id="igActRegla" class="form-control" onchange="igFiltroAct('regla',this.value)"></select>
             <select id="igActRes" class="form-control" onchange="igFiltroAct('res',this.value)">
               <option value="">Todos los resultados</option><option value="enviado">Mensajes enviados</option><option value="entregado">Recursos entregados</option>
-              <option value="pidió seguir">Pidió seguirte</option><option value="respuesta">Respuestas de encuesta</option><option value="saltado">Saltados</option><option value="falló">Fallos</option><option value="aviso">Avisos</option>
+              <option value="pidió seguir">Pidió seguirte</option><option value="respuesta">Respuestas de encuesta</option><option value="saltado">Saltados</option><option value="falló">Fallos</option><option value="sin enviar">Sin enviar (conexión vencida)</option><option value="aviso">Avisos</option>
             </select>
             <select id="igActPer" class="form-control" onchange="igFiltroAct('per',this.value)">
               <option value="hoy">Hoy</option><option value="7" selected>Últimos 7 días</option><option value="30">Últimos 30 días</option><option value="todo">Todo lo guardado</option>
@@ -10418,7 +10419,7 @@
 <script type="module" src="../js/potenciales.js?v=7"></script>
 <script type="module" src="../js/prospeccion.js?v=1"></script>
 <script src="../js/refresh.js?v=1"></script>
-<script type="module" src="../js/instagram.js?v=36"></script>
+<script type="module" src="../js/instagram.js?v=37"></script>
 <script type="module" src="../js/estadisticas.js?v=2"></script>
 </body>
 </html>
