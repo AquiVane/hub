@@ -1,6 +1,6 @@
 // "Potenciales redes sociales" dentro del CRM: lista de quienes comentaron o escribieron por privado (Instagram/Facebook),
 // con etiqueta "Potencial cliente", seguimiento, Excel y los Excel semanales que genera el sistema solo.
-import { getPotenciales, getPotencialSemana, sincronizarPotenciales, actualizarPotencial, potencialAlCrm, conversacionPotencial, mensajePotencial, completarEtapasPotenciales } from './data.js?v=43';
+import { getPotenciales, getPotencialSemana, sincronizarPotenciales, actualizarPotencial, potencialAlCrm, conversacionPotencial, mensajePotencial, completarEtapasPotenciales } from './data.js?v=44';
 
 const esc = t => String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const $ = id => document.getElementById(id);
@@ -103,35 +103,59 @@ window.crmVista = function (v) {
 };
 
 // ── Chat: escribirle a la persona desde el Hub (le llega por DM de Instagram) ─────────────────────
-let chatUsuario = '';
+// Carrera abierta/cerrada rápido: cada apertura/cierre invalida la anterior (chatSeq). Una respuesta tardía NUNCA escribe en el chat que está
+// abierto ahora, y el cuadro de texto queda bloqueado hasta que el historial se valida contra el MISMO contacto y canal.
+let chatSeq = 0;            // número de la apertura vigente; cerrar también lo incrementa
+let chatCtx = null;         // { usuario, uid, canal, seq } solo cuando el historial ya se validó
+const normU = u => String(u || '').toLowerCase().replace(/^@/, '');
 const hora = t => { try { return new Date(t).toLocaleString('es-AR', { timeZone: 'America/Argentina/Buenos_Aires', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }); } catch { return ''; } };
 function burbujas(lista) {
-  return lista.length ? lista.map(m => `<div style="display:flex;justify-content:${m.yo ? 'flex-end' : 'flex-start'};"><div style="max-width:82%;padding:8px 11px;border-radius:12px;font-size:13px;white-space:pre-wrap;word-break:break-word;${m.yo ? 'background:#1A4DAA;color:#fff;' : 'background:rgba(127,127,127,.22);'}">${esc(m.texto)}<div style="font-size:10px;opacity:.7;margin-top:3px;text-align:right;">${esc(hora(m.t))}</div></div></div>`).join('') : '<p class="text-muted text-sm" style="margin:0;text-align:center;">Todavía no hay mensajes en esta conversación.</p>';
+  return lista.length ? lista.map(m => `<div style="display:flex;justify-content:${m.yo ? 'flex-end' : 'flex-start'};"><div style="max-width:82%;padding:8px 11px;border-radius:12px;font-size:13px;white-space:pre-wrap;word-break:break-word;${m.yo ? 'background:#1A4DAA;color:#fff;' : 'background:rgba(127,127,127,.22);'}">${esc(m.texto)}<div style="font-size:10px;opacity:.7;margin-top:3px;">${esc(hora(m.t))}</div></div></div>`).join('') : '';
 }
+function bloquearChat(bloqueado) { const b = $('potChatBtn'), t = $('potChatTexto'); if (b) b.disabled = bloqueado; if (t) t.disabled = bloqueado; }
+const chatVigente = seq => seq === chatSeq && !$('potChatModal').classList.contains('hidden');
+function hiloMensaje(html, color) { $('potChatHilo').innerHTML = `<p style="margin:0;font-size:13px;${color ? 'color:' + color + ';' : 'color:var(--text-muted);'}">${html}</p>`; }
+
 window.potChat = async function (usuario) {
-  chatUsuario = usuario;
-  const f = items.find(x => x.usuario === usuario) || {};
-  $('potChatTitulo').textContent = '@' + usuario + (f.nombre ? ' · ' + f.nombre : '');
+  const seq = ++chatSeq; chatCtx = null;                       // invalida cualquier carga o envío anterior
+  const u = normU(usuario);
+  const f = items.find(x => normU(x.usuario) === u) || {};
+  $('potChatTitulo').textContent = '@' + u + (f.nombre ? ' · ' + f.nombre : '');
   $('potChatInfo').textContent = f.etapa ? 'Etapa: ' + f.etapa : '';
   $('potChatTexto').value = ''; $('potChatErr').textContent = '';
-  $('potChatHilo').innerHTML = '<p class="text-muted text-sm" style="margin:0;">Cargando la conversación…</p>';
+  $('potChatHilo').dataset.usuario = u; $('potChatHilo').dataset.canal = '';
+  hiloMensaje('Cargando la conversación…');                     // nunca queda el historial de otro contacto a la vista
+  bloquearChat(true);
   $('potChatModal').classList.remove('hidden');
-  try { const r = await conversacionPotencial(usuario); $('potChatHilo').innerHTML = (r.sinId || r.sinConversacion) ? '<p class="text-muted text-sm" style="margin:0;">Todavía no hay una conversación con esta persona (solo comentó y nunca se abrió un chat). Se habilita apenas escriba o toque un botón.</p>' : burbujas(r.mensajes || []); }
-  catch (e) { $('potChatHilo').innerHTML = `<p style="color:#ef4444;font-size:13px;margin:0;">${esc(e.message || 'No se pudo cargar.')}</p>`; }
+  let r;
+  try { r = await conversacionPotencial(u); }
+  catch (e) { if (!chatVigente(seq)) return; hiloMensaje(esc(e.message || 'No se pudo cargar la conversación.') + ' No se puede escribir hasta que cargue bien: cerrá y volvé a abrir el chat.', '#ef4444'); return; }
+  if (!chatVigente(seq)) return;                                // llegó tarde: el chat ya es otro (o está cerrado) -> se descarta
+  // Validación: el historial tiene que ser de ESTE contacto y de Instagram.
+  if (normU(r.usuario) !== u || (r.canal && r.canal !== 'instagram')) { hiloMensaje('No pude confirmar que esta conversación sea de @' + esc(u) + '. No se muestra ni se puede escribir: cerrá y volvé a abrir el chat.', '#ef4444'); return; }
+  $('potChatHilo').dataset.canal = r.canal || 'instagram';
+  if (r.sinId || r.sinConversacion) { hiloMensaje(r.sinId ? 'Todavía no hay una conversación con esta persona (solo comentó y nunca se abrió un chat). Se habilita apenas escriba o toque un botón.' : 'No hay mensajes con esta persona todavía.'); if (r.sinId) return; }
+  else $('potChatHilo').innerHTML = burbujas(r.mensajes || []) || '<p class="text-muted text-sm" style="margin:0;">Sin mensajes todavía.</p>';
+  chatCtx = { usuario: u, uid: r.uid || '', canal: r.canal || 'instagram', seq };
+  bloquearChat(false);
   const h = $('potChatHilo'); h.scrollTop = h.scrollHeight;
 };
-window.potChatCerrar = function () { $('potChatModal').classList.add('hidden'); chatUsuario = ''; };
+window.potChatCerrar = function () { chatSeq++; chatCtx = null; $('potChatModal').classList.add('hidden'); $('potChatHilo').innerHTML = ''; $('potChatHilo').dataset.usuario = ''; $('potChatTexto').value = ''; bloquearChat(true); };
 window.potChatEnviar = async function () {
-  const texto = $('potChatTexto').value.trim(), btn = $('potChatBtn');
+  const ctx = chatCtx, texto = $('potChatTexto').value.trim();
+  // Revalida el destino: el historial en pantalla tiene que ser del mismo contacto y canal que el chat vigente.
+  if (!ctx || ctx.seq !== chatSeq || $('potChatHilo').dataset.usuario !== ctx.usuario || $('potChatHilo').dataset.canal !== ctx.canal) { $('potChatErr').textContent = 'Este chat todavía no está validado. Cerralo y abrilo de nuevo.'; return; }
   if (!texto) { $('potChatErr').textContent = 'Escribí el mensaje.'; return; }
-  btn.disabled = true; $('potChatErr').textContent = '';
+  bloquearChat(true); $('potChatErr').textContent = '';
+  const seq = ctx.seq;
   try {
-    const r = await mensajePotencial(chatUsuario, texto);
+    const r = await mensajePotencial(ctx.usuario, texto, ctx.uid, ctx.canal);
+    const f = items.find(x => normU(x.usuario) === ctx.usuario); if (f && (!f.seguimiento || f.seguimiento === 'nuevo')) { f.seguimiento = 'contactado'; pintar(); }
+    if (!chatVigente(seq)) { aviso('Mensaje enviado a @' + ctx.usuario + '.'); return; }   // cambiaste de chat mientras se enviaba: no se toca el chat actual
     const h = $('potChatHilo'); if (h.querySelector('p')) h.innerHTML = '';
     h.insertAdjacentHTML('beforeend', burbujas([r.mensaje])); h.scrollTop = h.scrollHeight;
     $('potChatTexto').value = '';
-    const f = items.find(x => x.usuario === chatUsuario); if (f && (!f.seguimiento || f.seguimiento === 'nuevo')) { f.seguimiento = 'contactado'; pintar(); }
     aviso('Mensaje enviado: le llegó por Instagram.');
-  } catch (e) { $('potChatErr').textContent = e.message || 'No se pudo enviar.'; }
-  btn.disabled = false;
+  } catch (e) { if (chatVigente(seq)) $('potChatErr').textContent = e.message || 'No se pudo enviar.'; }
+  if (chatVigente(seq)) bloquearChat(false);
 };

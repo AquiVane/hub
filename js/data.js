@@ -1124,7 +1124,7 @@ export async function sincronizarPotenciales() { return api('POST', '/admin/pote
 export async function actualizarPotencial(body) { return api('POST', '/admin/potenciales/contacto', body); }
 export async function completarEtapasPotenciales() { return api('POST', '/admin/potenciales/etapas'); }
 export async function conversacionPotencial(usuario) { return api('GET', '/admin/potenciales/conversacion?usuario=' + encodeURIComponent(usuario)); }
-export async function mensajePotencial(usuario, texto) { return api('POST', '/admin/potenciales/mensaje', { usuario, texto }); }
+export async function mensajePotencial(usuario, texto, uid, canal) { return api('POST', '/admin/potenciales/mensaje', { usuario, texto, uid, canal }); }
 // ── Prospección (CRM): negocios a los que se les va a proponer algo. Ninguna de estas llamadas contacta a nadie. ──
 export async function getProspectos(q = {}) { if (DEMO_MODE) return { total: 0, items: [], resumen: {}, estados: [] }; const p = new URLSearchParams(); Object.entries(q).forEach(([k, v]) => { if (v) p.set(k, v); }); return api('GET', '/admin/prospeccion' + (p.toString() ? '?' + p : '')); }
 export async function crearProspecto(body) { return api('POST', '/admin/prospeccion', body); }
