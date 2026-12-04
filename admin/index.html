@@ -27,7 +27,7 @@
   <script>if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('/sw.js'));}</script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="../css/style.css?v=64">
+  <link rel="stylesheet" href="../css/style.css?v=66">
   <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
 <style>
   .cp-skeleton { display:flex; flex-direction:column; gap:12px; padding:4px 0; pointer-events:none; }
@@ -348,17 +348,17 @@
           </div>
         </div>
         <div id="crmProspeccion" class="hidden">
-          <div class="mb-20 flex items-center gap-8" style="flex-wrap:wrap;">
+          <div class="mb-20 flex items-center gap-8 pro-head" style="flex-wrap:wrap;">
             <h2 style="font-size:18px;font-weight:700;">Prospección</h2>
             <span class="text-muted text-sm">Negocios a los que vas a proponerles algo. Nada de acá envía mensajes: «Enviado» es un dato que anotás vos.</span>
-            <div style="margin-left:auto;display:flex;gap:6px;flex-wrap:wrap;">
+            <div class="pro-acciones" style="margin-left:auto;display:flex;gap:6px;flex-wrap:wrap;">
               <button class="btn btn-secondary btn-sm" onclick="proImportar()">⬆ Importar</button>
               <button class="btn btn-secondary btn-sm" onclick="proExcel()">⬇ Excel</button>
               <button class="btn btn-primary btn-sm" onclick="proNuevo()">+ Nuevo negocio</button>
             </div>
           </div>
           <div id="proChips" class="pro-chips"></div>
-          <div class="flex items-center gap-8" style="flex-wrap:wrap;margin:10px 0 12px;">
+          <div class="flex items-center gap-8 pro-filtros" style="flex-wrap:wrap;margin:10px 0 12px;">
             <input id="proQ" class="form-control" placeholder="🔎 Buscar negocio, rubro, ciudad…" style="width:230px;max-width:100%;font-size:12px;padding:4px 8px;" oninput="proFiltrar()">
             <select id="proPais" class="form-control" style="width:auto;font-size:12px;padding:4px 8px;" onchange="proFiltrar(true)"><option value="">Todos los países</option></select>
             <select id="proVert" class="form-control" style="width:auto;font-size:12px;padding:4px 8px;" onchange="proFiltrar(true)"><option value="">Toda vertical</option></select>
@@ -368,7 +368,7 @@
             <span id="proConteo" style="font-size:12px;font-weight:700;"></span>
             <span id="proMsg" style="font-size:12px;color:var(--text-muted);"></span>
           </div>
-          <div class="card" style="padding:0;overflow-x:auto;"><div id="proTabla"></div></div>
+          <div class="card pro-card" style="padding:0;overflow-x:auto;"><div id="proTabla"></div></div>
         </div>
         <div id="crmPrincipal">
         <div class="mb-20 flex items-center gap-8">
@@ -10425,7 +10425,7 @@
 <script type="module" src="../js/kanban-movil.js?v=1"></script>
 <script src="../js/heal.js?v=1"></script>
 <script type="module" src="../js/potenciales.js?v=7"></script>
-<script type="module" src="../js/prospeccion.js?v=1"></script>
+<script type="module" src="../js/prospeccion.js?v=2"></script>
 <script src="../js/refresh.js?v=1"></script>
 <script type="module" src="../js/instagram.js?v=36"></script>
 <script type="module" src="../js/estadisticas.js?v=2"></script>
