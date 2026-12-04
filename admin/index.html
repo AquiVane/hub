@@ -2780,6 +2780,7 @@
       <button class="modal-close" onclick="closeLeadModal()">×</button>
     </div>
     <div class="modal-body">
+      <div id="lead-inicio" style="display:none;font-size:12px;color:var(--text-muted);margin:0 0 10px;font-weight:600;"></div>
       <div class="form-grid">
         <div class="form-group">
           <label>Nombre</label>
@@ -9312,6 +9313,12 @@
     }
   }
 
+  // Fecha en la que arrancó el recorrido del lead: la más antigua entre su alta y el primer movimiento de su historial (hora de Argentina).
+  function fechaInicioLead(l) {
+    const ts = [l && l.creadoEn, ...((l && l.historial) || []).map(h => h && h.fecha)].map(x => Date.parse(x)).filter(n => !isNaN(n));
+    if (!ts.length) return '';
+    return new Date(Math.min(...ts)).toLocaleDateString('es-AR', { timeZone: 'America/Argentina/Buenos_Aires', day: '2-digit', month: '2-digit', year: 'numeric' });
+  }
   function renderLeadsBoard() {
     const board = document.getElementById('leadsBoard');
     actualizarFiltroEtiquetas();
@@ -9343,6 +9350,7 @@
                 ${l.email ? `<div style="font-size:11px;margin-top:4px;color:var(--text-muted);">✉️ ${escapeHtml(l.email)}</div>` : ''}
                 ${l.telefono ? `<div style="font-size:11px;margin-top:2px;color:var(--text-muted);">📱 ${l.telefono}</div>` : ''}
                 ${l.origen ? `<div style="font-size:10.5px;margin-top:4px;color:var(--text-muted);font-style:italic;">${l.origen}</div>` : ''}
+                ${fechaInicioLead(l) ? `<div style="font-size:11px;margin-top:4px;color:var(--text-muted);">📅 Inició el recorrido: <b>${fechaInicioLead(l)}</b></div>` : ''}
               </div>
             `).join('')}
           </div>
@@ -9381,6 +9389,7 @@
     _editingLeadId = id || null;
     const l = id ? _leadsCache.find(x => x.id === id) : null;
     document.getElementById('lead-modal-title').textContent = l ? 'Editar lead' : 'Nuevo lead';
+    const ini = document.getElementById('lead-inicio'); if (ini) { const f = l ? fechaInicioLead(l) : ''; ini.textContent = f ? '📅 Inició el recorrido: ' + f : ''; ini.style.display = f ? '' : 'none'; }
     document.getElementById('lead-nombre').value = l?.nombre || '';
     document.getElementById('lead-apellido').value = l?.apellido || '';
     document.getElementById('lead-email').value = l?.email || '';

@@ -1,6 +1,9 @@
 # HANDOFF — hub (frontend, Marketing Hub de COSMART)
 
 
+## 04/12/2026 — CRM Leads: fecha en la que inició el recorrido
+- Cada tarjeta del tablero (escritorio y celular) y el modal del lead muestran «📅 Inició el recorrido: dd/mm/aaaa» (hora de Argentina). Sale de `creadoEn`; si falta, de la fecha más antigua del `historial`. Helper `fechaInicioLead` en `admin/index.html`. Solo front, sin cambios de backend.
+
 ## 03/12/2026 — Solapa «Prospección» en el CRM — EN PRODUCCIÓN (front mergeado, `marketing-hub` desplegado el 03/12, run 47225984807) — lista inicial IMPORTADA
 - **Qué es:** tercera pestaña del CRM (junto a «Email marketing y verticales» y «Potenciales redes sociales»): negocios a los que COSMART les va a proponer algo. Backend `workers/marketing-hub/src/prospeccion.js` (`/admin/prospeccion*`, solo admin, KV `_prospectos` por agencia, `agencyId` del usuario autenticado). **Nada de esto contacta a nadie:** cambiar un estado, importar o editar solo escribe en KV; «Enviado» se anota a mano.
 - **Ficha:** negocio, rubro, ciudad/país, sitio y redes, WhatsApp/email comercial (+ «verificado»), fuente/fecha, lo que ya tiene, oportunidad, evidencia, vertical, oferta, prioridad, preparación, demo (`demoEstado` sin_demo/encargada/lista + link https privado + verificada), envío (fecha/canal), respuesta, última fecha, próxima acción, notas e historial. **Demo y envío son campos independientes** (demorar el envío ≠ no haber hecho la demo). Estados: Por verificar, Analizado, Propuesta preparada, Demo lista, Enviado, Respondió, En conversación, Ganado, Perdido, No contactar.
