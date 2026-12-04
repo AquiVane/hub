@@ -1850,3 +1850,10 @@ body.embed #embed-tabs .tab-btn { flex: 1 1 0; min-width: 0; text-align: center;
   .pro-tabla .pro-c .text-muted { font-size:12px; }
   .pro-tabla .pro-c-btn .btn { width:100%; padding:10px; font-size:14px; justify-content:center; }
 }
+
+.pro-c .pro-ed { width:100%; box-sizing:border-box; font-size:12px; padding:5px 7px; min-width:110px; }
+.pro-c .pro-ed + .pro-ed { margin-top:4px; }
+.pro-chk-l { display:flex; align-items:center; gap:6px; font-size:12px; color:var(--text-muted); margin-top:4px; }
+.pro-edit { background:none; border:0; color:var(--text-muted); cursor:pointer; font-size:13px; padding:0 4px; }
+.pro-edit:hover { color:var(--primary); }
+@media (max-width:700px) { .pro-c .pro-ed { font-size:14px; padding:8px 9px; min-height:38px; min-width:0; } }

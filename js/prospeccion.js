@@ -40,13 +40,13 @@ function pintar() {
   $('proConteo').textContent = items.length === total ? `${total} negocios` : `${items.length} de ${total} negocios`;
   $('proTabla').innerHTML = items.length ? `<table class="data-table pro-tabla"><thead><tr><th>Negocio</th><th>Estado</th><th>Demo</th><th>Envío</th><th>Respuesta</th><th>Próxima acción</th><th></th></tr></thead><tbody>
     ${items.map(p => `<tr>
-      <td class="pro-c-neg" data-l="Negocio"><a href="#" class="pro-link" onclick="proAbrir('${esc(p.id)}');return false;">${esc(p.negocio)}</a>${p.clienteId ? ' <span class="pro-tag" style="--c:#22c55e">Cliente</span>' : ''}${p.prioridad === 'alta' ? ' <span class="pro-tag" style="--c:#ef4444">Prioridad alta</span>' : p.prioridad === 'baja' ? ' <span class="pro-tag" style="--c:#94a3b8">Baja</span>' : ''}
+      <td class="pro-c-neg" data-l="Negocio"><a href="#" class="pro-link" title="Abrir ficha" onclick="proAbrir('${esc(p.id)}');return false;">${esc(p.negocio)}</a> <button type="button" class="pro-edit" title="Cambiar nombre" onclick="proNombre('${esc(p.id)}')">✎</button>${p.clienteId ? ' <span class="pro-tag" style="--c:#22c55e">Cliente</span>' : ''}${p.prioridad === 'alta' ? ' <span class="pro-tag" style="--c:#ef4444">Prioridad alta</span>' : p.prioridad === 'baja' ? ' <span class="pro-tag" style="--c:#94a3b8">Baja</span>' : ''}
         <div class="text-muted" style="font-size:12px;">${esc([p.rubro, p.ciudad, p.pais].filter(Boolean).join(' · ')) || '—'}${p.vertical ? ` · <b>${esc(p.vertical)}</b>` : ''}</div></td>
       <td class="pro-c-est" data-l="Estado"><select class="form-control pro-estado" style="--c:${COLOR[p.estado]}" onchange="proEstado('${esc(p.id)}',this.value)">${opciones(ESTADOS, p.estado)}</select></td>
-      <td class="pro-c" data-l="Demo" style="font-size:12px;">${esc(nom(DEMO, p.demoEstado))}${p.demoEstado !== 'sin_demo' ? `<div class="text-muted">${p.demoVerificada ? '✓ verificada' : 'sin verificar'}</div>` : ''}</td>
-      <td class="pro-c" data-l="Envío" style="font-size:12px;">${p.envioFecha ? `${esc(p.envioFecha)}<div class="text-muted">${esc(nom(CANAL, p.envioCanal))}</div>` : '<span class="text-muted">Sin envío</span>'}</td>
-      <td class="pro-c" data-l="Respuesta" style="font-size:12px;">${p.respuestaFecha || p.respuestaTexto ? esc(p.respuestaFecha || '') + `<div class="text-muted">${esc((p.respuestaTexto || '').slice(0, 60))}</div>` : '<span class="text-muted">Sin respuesta</span>'}</td>
-      <td class="pro-c" data-l="Próxima acción" style="font-size:12px;">${esc(p.proximaAccion) || '—'}${p.proximaAccionFecha ? `<div class="text-muted">${esc(p.proximaAccionFecha)}</div>` : ''}</td>
+      <td class="pro-c" data-l="Demo"><select class="form-control pro-ed" onchange="proCampo('${esc(p.id)}','demoEstado',this.value)">${opciones(DEMO, p.demoEstado)}</select>${p.demoEstado !== 'sin_demo' ? `<label class="pro-chk-l"><input type="checkbox" ${p.demoVerificada ? 'checked' : ''} onchange="proCampo('${esc(p.id)}','demoVerificada',this.checked)"> verificada</label>` : ''}</td>
+      <td class="pro-c" data-l="Envío"><input type="date" class="form-control pro-ed" value="${esc(p.envioFecha || '')}" onchange="proCampo('${esc(p.id)}','envioFecha',this.value)"><select class="form-control pro-ed" onchange="proCampo('${esc(p.id)}','envioCanal',this.value)">${opciones(CANAL, p.envioCanal || '')}</select></td>
+      <td class="pro-c" data-l="Respuesta"><input type="date" class="form-control pro-ed" value="${esc(p.respuestaFecha || '')}" onchange="proCampo('${esc(p.id)}','respuestaFecha',this.value)"><input type="text" class="form-control pro-ed" placeholder="Sin respuesta" value="${esc(p.respuestaTexto || '')}" onchange="proCampo('${esc(p.id)}','respuestaTexto',this.value)"></td>
+      <td class="pro-c" data-l="Próxima acción"><input type="text" class="form-control pro-ed" placeholder="—" value="${esc(p.proximaAccion || '')}" onchange="proCampo('${esc(p.id)}','proximaAccion',this.value)"><input type="date" class="form-control pro-ed" value="${esc(p.proximaAccionFecha || '')}" onchange="proCampo('${esc(p.id)}','proximaAccionFecha',this.value)"></td>
       <td class="pro-c-btn" data-l=""><button class="btn btn-secondary btn-sm" onclick="proAbrir('${esc(p.id)}')">Ficha</button></td></tr>`).join('')}</tbody></table>` : '<p class="text-muted text-sm" style="padding:14px;">No hay negocios con esos filtros. Usá «Importar» para cargar la lista inicial o «+ Nuevo negocio».</p>';
   // filtros dinámicos
   const paises = [...new Set(items.map(p => p.pais).filter(Boolean))].sort(), verts = [...new Set(items.map(p => p.vertical).filter(Boolean))].sort();
@@ -54,6 +54,16 @@ function pintar() {
   const sv = $('proVert'); if (sv && sv.options.length <= 1) verts.forEach(x => sv.add(new Option(x, x)));
 }
 
+window.proCampo = async function (id, campo, valor) {
+  const i = items.findIndex(x => x.id === id); if (i < 0) return;
+  try { const r = await guardarProspecto(id, { [campo]: valor }); items[i] = r.item; aviso('Guardado.'); if (campo === 'demoEstado') pintar(); }
+  catch (e) { aviso(e.message || 'No se pudo guardar.', true); traer(); }
+};
+window.proNombre = function (id) {
+  const p = items.find(x => x.id === id); if (!p) return;
+  const n = prompt('Nombre del negocio:', p.negocio || ''); if (n == null || !n.trim() || n.trim() === p.negocio) return;
+  window.proCampo(id, 'negocio', n.trim()).then(pintar);
+};
 window.proEstado = async function (id, valor) {
   try { const r = await guardarProspecto(id, { estado: valor }); const i = items.findIndex(x => x.id === id); if (i >= 0) items[i] = r.item; aviso('Estado guardado. (No se envió nada a nadie: es solo un dato.)'); await traer(); }
   catch (e) { aviso(e.message || 'No se pudo guardar.', true); traer(); }

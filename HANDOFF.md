@@ -1184,3 +1184,6 @@ Misma lógica para contenido original y Remix. Columnas: Título · Remix o orig
 
 ## 04/12 — Prospección: modo oscuro y mobile
 Pedido de Vaneh: en oscuro y celular no se entendía. Link del negocio con color de tema (antes azul del navegador), etiquetas con contraste, y en mobile (≤700px) tarjetas con grilla 2×2 (Demo/Envío/Respuesta/Próxima acción), chips en una fila deslizable, filtros en 2 columnas, botones grandes. CSS `.pro-*` al final de `css/style.css` (v66), clases nuevas en `js/prospeccion.js` (v2). Escritorio sin cambios de estructura.
+
+## 04/12 — Prospección: edición en la grilla
+Demo (+verificada), Envío (fecha/canal), Respuesta (fecha/texto), Próxima acción (texto/fecha) y nombre (✎) se editan directo en la grilla y guardan al cambiar (`proCampo` en `js/prospeccion.js` v3). Siguen siendo solo datos: no envía nada.
