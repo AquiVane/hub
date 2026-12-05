@@ -1,5 +1,9 @@
 # HANDOFF — hub (frontend, Marketing Hub de COSMART)
 
+## 05/12/2026 — Seguidores IG: filtro «Solo nuevos de la última importación» (rama `claude/seguidores-ig-nuevos`, SIN desplegar)
+- Pedido de Vaneh: sin ManyChat (no se reconecta: rompe las automatizaciones del Hub, ver HANDOFF de `cosmart-workers` 09/11) y sin señal de «nuevo seguidor» en la API pública de Meta, lo posible es: (1) este filtro (+ CSV que lo respeta): cuentas vistas por primera vez en la última foto cerrada de seguidores, con aviso si todavía no hay foto anterior; (2) PENDIENTE: bienvenida cuando alguien escribe/comenta por primera vez usando las automatizaciones de Instagram del Hub. Falta el texto de Vaneh (requiere su aprobación). Si en Meta for Developers aparece un campo de webhook de seguidores, se arma el alta automática.
+- Backend: `fotoDeNuevos()` y parámetro `nuevos=1` en `/admin/seguidores-ig` y `/exportar`. Front: `seguidores-ig.js?v=2`.
+
 ## 04/12/2026 — Solapa «Seguidores IG» en el CRM (RAMA DE PRUEBA `claude/sleepy-bardeen-8q2b4k`, SIN mergear ni desplegar)
 - **Qué es:** cuarta pestaña del CRM (privada, solo admin de la agencia), separada de Prospección, Potenciales redes sociales y Email Marketing. Inventario de los ~31.000 seguidores de @aqui.vaneh desde los archivos OFICIALES de exportación de Meta (`followers_N.json`, `following.json`) para medir el cambio de nicho. **No se conecta a Instagram** (sin scraping, tokens ni acciones), no lee mensajes ni Potenciales; el cruce con el Hub queda fuera.
 - **Front:** `js/seguidores-ig.js` (Panel · Lista · Importaciones, modales `#sigImpModal`/`#sigEdModal`), `js/seguidores-ig-parse.js` (lector puro, solo abre followers_N/following; el resto de la exportación se ignora sin abrirse), `segIg()` en `data.js` (v44, SIN caché offline a propósito: no se guardan personas en el dispositivo), CSS `.sig-*`, `crmVista('seguidores')` en `potenciales.js`. Tests: `node --test test/seguidores-ig-parse.test.js`.

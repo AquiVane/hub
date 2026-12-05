@@ -102,7 +102,7 @@ window.sigPanelRecargar = () => cargarPanel();
 
 // ── Lista (paginada, con filtros) ─────────────────────────────────
 function filtros() {
-  return { q: $('sigQ').value.trim(), relacion: $('sigRel').value, presente: $('sigPres').value, revision: $('sigRev').value, tema: $('sigTema').value, visibilidad: $('sigVis').value, actividad: $('sigAct').value, interaccion: $('sigInt').value, desde: $('sigDesde').value, hasta: $('sigHasta').value, sinFecha: $('sigSinFecha').checked ? '1' : '', orden: $('sigOrden').value };
+  return { q: $('sigQ').value.trim(), relacion: $('sigRel').value, presente: $('sigPres').value, revision: $('sigRev').value, tema: $('sigTema').value, visibilidad: $('sigVis').value, actividad: $('sigAct').value, interaccion: $('sigInt').value, desde: $('sigDesde').value, hasta: $('sigHasta').value, sinFecha: $('sigSinFecha').checked ? '1' : '', nuevos: $('sigNuevos').checked ? '1' : '', orden: $('sigOrden').value };
 }
 window.sigFiltrar = function (inmediato) { pagina = 1; clearTimeout(timer); timer = setTimeout(cargarLista, inmediato ? 0 : 350); };
 window.sigPag = function (d) { pagina = Math.max(1, pagina + d); cargarLista(); window.scrollTo?.({ top: $('sigV_lista').offsetTop - 80, behavior: 'smooth' }); };
@@ -112,6 +112,7 @@ async function cargarLista() {
     const d = await segIg('GET', q({ ...filtros(), pagina, porPagina: 50 }));
     filas = d.items || []; pagina = d.pagina;
     $('sigConteo').textContent = d.total === d.totalRegistros ? `${num(d.total)} registros` : `${num(d.total)} de ${num(d.totalRegistros)} registros`;
+    const ni = d.nuevosInfo; $('sigNuevosInfo').textContent = !$('sigNuevos').checked || !ni ? '' : ni.hayAnterior ? `Nuevos: los que aparecen por primera vez en la importación del ${fecha(ni.fecha)} (la anterior fue el ${fecha(ni.anterior)}).` : 'Todavía no hay una importación anterior con qué comparar: importá otra más adelante y acá vas a ver quiénes se sumaron.';
     $('sigPagInfo').textContent = `Página ${d.pagina} de ${d.paginas}`; $('sigPrev').disabled = d.pagina <= 1; $('sigNext').disabled = d.pagina >= d.paginas;
     $('sigTabla').innerHTML = filas.length ? `<table class="data-table sig-tabla"><thead><tr><th>Usuario</th><th>Relación</th><th>Sigue desde</th><th>En la última foto</th><th>Revisión</th><th>Tema</th><th>Perfil</th><th>Interacción</th><th></th></tr></thead><tbody>${filas.map((f, i) => {
       const e = f.ed || {};
