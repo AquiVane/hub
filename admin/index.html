@@ -27,7 +27,7 @@
   <script>if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('/sw.js'));}</script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="../css/style.css?v=68">
+  <link rel="stylesheet" href="../css/style.css?v=69">
   <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
 <style>
   .cp-skeleton { display:flex; flex-direction:column; gap:12px; padding:4px 0; pointer-events:none; }
@@ -401,6 +401,7 @@
               <select id="sigPres" class="form-control" style="width:auto;font-size:12px;padding:4px 8px;" onchange="sigFiltrar(true)"><option value="">Presentes y no</option><option value="1">Siguen hoy</option><option value="0">No presentes</option></select>
               <select id="sigRev" class="form-control" style="width:auto;font-size:12px;padding:4px 8px;" onchange="sigFiltrar(true)"><option value="">Toda revisión</option><option value="pendiente">Pendiente</option><option value="revisado">Revisado</option><option value="dudoso">Dudoso</option></select>
               <select id="sigTema" class="form-control" style="width:auto;font-size:12px;padding:4px 8px;" onchange="sigFiltrar(true)"><option value="">Todo tema</option><option value="sin">Sin clasificar</option><option value="dinero_negocios_marketing_ia">Dinero/negocios/marketing/IA</option><option value="salud_bienestar">Salud/bienestar</option><option value="ambos">Ambos</option><option value="otro">Otro</option><option value="no_clasificable">No clasificable</option></select>
+              <select id="sigBien" class="form-control" style="width:auto;font-size:12px;padding:4px 8px;" onchange="sigFiltrar(true)"><option value="">Toda bienvenida</option><option value="pendiente">Bienvenida pendiente</option><option value="enviada">Bienvenida enviada</option><option value="no_enviar">No enviar</option><option value="sin_dato">Sin estado</option></select>
               <select id="sigVis" class="form-control" style="width:auto;font-size:12px;padding:4px 8px;" onchange="sigFiltrar(true)"><option value="">Toda visibilidad</option><option value="publico">Público</option><option value="privado">Privado</option><option value="no_verificable">No verificable</option><option value="sin_dato">Sin dato</option></select>
               <select id="sigAct" class="form-control" style="width:auto;font-size:12px;padding:4px 8px;" onchange="sigFiltrar(true)"><option value="">Toda actividad</option><option value="publica">Publica</option><option value="sin_publicaciones_visibles">Sin publicaciones visibles</option><option value="no_verificable">No verificable</option><option value="sin_dato">Sin dato</option></select>
               <select id="sigInt" class="form-control" style="width:auto;font-size:12px;padding:4px 8px;" onchange="sigFiltrar(true)"><option value="">Toda interacción</option><option value="si">Sí</option><option value="no_encontrada">No encontrada</option><option value="no_verificable">No verificable</option><option value="sin_dato">Sin dato</option></select>
@@ -410,7 +411,7 @@
               <label style="font-size:12px;display:flex;align-items:center;gap:6px;"><input type="checkbox" id="sigNuevos" onchange="sigFiltrar(true)"> Solo nuevos de la última importación</label>
               <select id="sigOrden" class="form-control" style="width:auto;font-size:12px;padding:4px 8px;" onchange="sigFiltrar(true)"><option value="">Más nuevos primero</option><option value="antiguos">Más antiguos primero</option><option value="usuario">Por @</option></select>
               <span id="sigConteo" style="font-size:12px;font-weight:700;"></span>
-              <span id="sigNuevosInfo" style="font-size:12px;color:var(--text-muted);"></span>
+              <span id="sigNuevosInfo" style="font-size:12px;color:var(--text-muted);flex-basis:100%;"></span>
             </div>
             <div class="card pro-card" style="padding:0;overflow-x:auto;"><div id="sigTabla"></div></div>
             <div class="sig-pag"><button class="btn btn-secondary btn-sm" id="sigPrev" onclick="sigPag(-1)">← Anterior</button><span id="sigPagInfo" style="font-size:12px;"></span><button class="btn btn-secondary btn-sm" id="sigNext" onclick="sigPag(1)">Siguiente →</button></div>
@@ -1685,6 +1686,7 @@
         <label class="pro-f"><span>Tema <i data-fd="tema"></i></span><select id="sigE_tema" class="form-control"></select></label>
         <label class="pro-f"><span>Nivel de evidencia (obligatorio para clasificar) <i data-fd="evidencia"></i></span><select id="sigE_evidencia" class="form-control"></select></label>
         <label class="pro-f"><span>Revisión <i data-fd="revision"></i></span><select id="sigE_revision" class="form-control"></select></label>
+        <label class="pro-f"><span>Bienvenida <i data-fd="bienvenida"></i></span><select id="sigE_bienvenida" class="form-control"></select></label>
         <label class="pro-f"><span>Vínculo (solo si Vaneh lo confirmó; fuente «Confirmada por Vaneh») <i data-fd="vinculo"></i></span><select id="sigE_vinculo" class="form-control"></select></label>
       </div>
       <div class="pro-sec">Interacción registrada <small class="text-muted" style="text-transform:none;">(solo tema comercial; sin copiar mensajes)</small></div>
@@ -1703,6 +1705,22 @@
       </div>
       <p id="sigEdErr" style="color:#ef4444;font-size:12px;margin:8px 0 0;min-height:16px;"></p>
       <div style="display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;"><button class="btn btn-secondary btn-sm" onclick="sigEdCerrar()">Cancelar</button><button class="btn btn-primary btn-sm" id="sigEdBtn" onclick="sigEdGuardar()">Guardar</button></div>
+    </div>
+  </div>
+</div>
+<div id="sigMsgModal" class="modal-overlay hidden">
+  <div class="modal" style="max-width:520px;max-height:94vh;overflow-y:auto;">
+    <div class="modal-header"><h3 id="sigM_titulo">Enviar mensaje</h3><button class="modal-close" onclick="sigMCerrar()">×</button></div>
+    <div class="modal-body">
+      <p class="text-muted" style="font-size:12px;margin:0 0 8px;">El Hub <b>no escribe ni envía</b> el mensaje: pegá acá el texto que te armó ChatGPT, copialo, abrí el chat en Instagram y mandalo desde tu cuenta. El texto <b>no se guarda</b> en el Hub. Después marcá «Ya lo envié».</p>
+      <label class="pro-f"><span>Mensaje (pegá el texto de ChatGPT)</span><textarea id="sigM_texto" class="form-control" rows="6" style="resize:vertical;font-size:14px;" placeholder="Pegá acá el mensaje de bienvenida…"></textarea></label>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;margin:10px 0;">
+        <button class="btn btn-secondary btn-sm" onclick="sigMCopiar()">1 · Copiar texto</button>
+        <a class="btn btn-primary btn-sm" id="sigM_abrir" href="#" target="_blank" rel="noopener noreferrer">2 · Abrir chat en Instagram</a>
+        <a class="btn btn-secondary btn-sm" id="sigM_perfil" href="#" target="_blank" rel="noopener noreferrer">Ver perfil</a>
+      </div>
+      <p id="sigM_err" style="color:#ef4444;font-size:12px;margin:0;min-height:16px;"></p>
+      <div style="display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;"><button class="btn btn-secondary btn-sm" onclick="sigMMarcar('no_enviar')">No enviar</button><button class="btn btn-primary btn-sm" id="sigM_ok" onclick="sigMMarcar('enviada')">3 · Ya lo envié</button></div>
     </div>
   </div>
 </div>
@@ -10537,7 +10555,7 @@
 <script src="../js/heal.js?v=1"></script>
 <script type="module" src="../js/potenciales.js?v=8"></script>
 <script type="module" src="../js/prospeccion.js?v=3"></script>
-<script type="module" src="../js/seguidores-ig.js?v=2"></script>
+<script type="module" src="../js/seguidores-ig.js?v=3"></script>
 <script src="../js/refresh.js?v=1"></script>
 <script type="module" src="../js/instagram.js?v=38"></script>
 <script type="module" src="../js/estadisticas.js?v=2"></script>

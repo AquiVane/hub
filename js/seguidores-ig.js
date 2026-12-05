@@ -15,6 +15,7 @@ const L = {
   tipoCuenta: [['', 'Sin dato'], ['personal', 'Personal'], ['negocio', 'Negocio'], ['creador', 'Creador/a'], ['marca', 'Marca'], ['otro', 'Otro'], ['no_verificable', 'No verificable']],
   tema: [['', 'Sin clasificar'], ['dinero_negocios_marketing_ia', 'Dinero / negocios / marketing / IA'], ['salud_bienestar', 'Salud / bienestar / tema personal (por conversación)'], ['ambos', 'Ambos'], ['otro', 'Otro'], ['no_clasificable', 'No clasificable']],
   vinculo: [['', 'Ninguno'], ['amistad', 'Amistad'], ['conocido', 'Conocido/a']],
+  bienvenida: [['', 'Sin estado'], ['pendiente', 'Pendiente de enviar'], ['enviada', 'Enviada'], ['no_enviar', 'No enviar']],
   revision: [['', 'Pendiente'], ['revisado', 'Revisado'], ['dudoso', 'Dudoso']],
   evidencia: [['', 'Sin evidencia'], ['declarada_por_la_cuenta', 'Declarada por la cuenta'], ['senales_publicas', 'Señales públicas'], ['interes_explicito', 'Interés explícito'], ['conversacion_con_vaneh', 'Conversación con Vaneh'], ['confirmada_por_vaneh', 'Confirmada por Vaneh']],
   interaccion: [['', 'Sin dato'], ['si', 'Sí'], ['no_encontrada', 'No encontrada'], ['no_verificable', 'No verificable']],
@@ -74,6 +75,7 @@ async function cargarPanel() {
         <p class="text-muted" style="font-size:12px;margin:0 0 8px;">Cada porcentaje es sobre los <b>revisados de esa cohorte</b> (el número chico debajo de cada cifra). La <b>cobertura</b> de la cohorte (revisados sobre seguidores) está en la columna «Revisados»: si es baja, el porcentaje no representa a toda la cohorte. Nuevo = dinero/negocios/marketing/IA · Anterior = salud/bienestar, según las conversaciones con Vaneh (no según el perfil). Se cuentan ${d.soloPresentes ? 'solo quienes siguen hoy' : 'todos los que alguna vez figuraron como seguidores'}.</p>
         <div style="overflow-x:auto;"><table class="data-table sig-tabla"><thead><tr><th>Cohorte</th><th>Seguidores</th><th>Revisados</th>${NICHOS.map(([, t]) => `<th>${t}</th>`).join('')}<th>Sin tema</th></tr></thead><tbody>${filasCoh}</tbody></table></div>
       </div>
+      <div class="card sig-card"><div class="sig-h">Mensajes de bienvenida <small>(estado manual: el Hub no envía nada)</small></div><div class="sig-chips"><span class="pro-tag">Pendientes: <b>${num(d.bienvenida?.pendiente)}</b></span><span class="pro-tag">Enviadas: <b>${num(d.bienvenida?.enviada)}</b></span><span class="pro-tag">No enviar: <b>${num(d.bienvenida?.no_enviar)}</b></span></div></div>
       <div class="card sig-card"><div class="sig-h">Tema pendiente de clasificar <small>(por conversación, lo completa GPT de a poco)</small></div><div class="sig-chips"><span class="pro-tag">Sin clasificar: <b>${num(d.pendientesDeTema)}</b> de ${num(t.total)} · ${pct(d.pendientesDeTema, t.total)}</span></div></div>
       <div class="card sig-card"><div class="sig-h">Tema entre todos los revisados <small>(denominador: ${num(c.revisados)} revisados)</small></div>
         <div class="sig-chips">${[['dinero_negocios_marketing_ia', 'Dinero/negocios/marketing/IA'], ['salud_bienestar', 'Salud/bienestar'], ['ambos', 'Ambos'], ['otro', 'Otro'], ['no_clasificable', 'No clasificable'], ['sin_tema', 'Revisado sin tema']].map(([k, tt]) => `<span class="pro-tag">${tt}: <b>${num(tm[k])}</b> · ${pct(tm[k], c.revisados)}</span>`).join('')}</div></div>
@@ -87,27 +89,36 @@ window.sigPanelRecargar = () => cargarPanel();
 
 // ── Lista (paginada, con filtros) ─────────────────────────────────
 function filtros() {
-  return { q: $('sigQ').value.trim(), relacion: $('sigRel').value, presente: $('sigPres').value, revision: $('sigRev').value, tema: $('sigTema').value, visibilidad: $('sigVis').value, actividad: $('sigAct').value, interaccion: $('sigInt').value, desde: $('sigDesde').value, hasta: $('sigHasta').value, sinFecha: $('sigSinFecha').checked ? '1' : '', nuevos: $('sigNuevos').checked ? '1' : '', orden: $('sigOrden').value };
+  return { q: $('sigQ').value.trim(), relacion: $('sigRel').value, presente: $('sigPres').value, revision: $('sigRev').value, tema: $('sigTema').value, bienvenida: $('sigBien').value, visibilidad: $('sigVis').value, actividad: $('sigAct').value, interaccion: $('sigInt').value, desde: $('sigDesde').value, hasta: $('sigHasta').value, sinFecha: $('sigSinFecha').checked ? '1' : '', nuevos: $('sigNuevos').checked ? '1' : '', orden: $('sigOrden').value };
 }
 window.sigFiltrar = function (inmediato) { pagina = 1; clearTimeout(timer); timer = setTimeout(cargarLista, inmediato ? 0 : 350); };
 window.sigPag = function (d) { pagina = Math.max(1, pagina + d); cargarLista(); window.scrollTo?.({ top: $('sigV_lista').offsetTop - 80, behavior: 'smooth' }); };
+const bienvenidaCelda = (f, i) => {
+  const b = f.ed?.bienvenida?.v || '';
+  if (b === 'enviada') return `<span style="color:#22c55e;font-weight:700;">✓ Enviada</span><small>${esc(fecha(f.ed.bienvenida.d))}</small>`;
+  if (b === 'no_enviar') return '<span class="text-muted">No enviar</span>';
+  if (b === 'pendiente' || f.nuevo) return `<button class="btn btn-primary btn-sm" onclick="sigMensaje(${i})">Enviar mensaje</button>`;
+  return '—';
+};
 async function cargarLista() {
   $('sigTabla').innerHTML = '<p class="text-muted text-sm" style="padding:14px;">Cargando…</p>';
   try {
     const d = await segIg('GET', q({ ...filtros(), pagina, porPagina: 50 }));
     filas = d.items || []; pagina = d.pagina;
     $('sigConteo').textContent = d.total === d.totalRegistros ? `${num(d.total)} registros` : `${num(d.total)} de ${num(d.totalRegistros)} registros`;
-    const ni = d.nuevosInfo; $('sigNuevosInfo').textContent = !$('sigNuevos').checked || !ni ? '' : ni.hayAnterior ? `Nuevos: los que aparecen por primera vez en la importación del ${fecha(ni.fecha)} (la anterior fue el ${fecha(ni.anterior)}).` : 'Todavía no hay una importación anterior con qué comparar: importá otra más adelante y acá vas a ver quiénes se sumaron.';
+    const ni = d.nuevosInfo || {};
+    $('sigNuevosInfo').textContent = ni.hayAnterior ? `NUEVO = aparece por primera vez en la importación del ${fecha(ni.fecha)} (la anterior fue el ${fecha(ni.anterior)}).` : ni.motivo === 'anterior_parcial' ? `No se puede marcar quién es NUEVO: la importación anterior (${fecha(ni.anterior)}) fue parcial. Con la próxima importación completa vuelve a funcionar.` : 'Todavía no hay una importación anterior completa con qué comparar: la primera carga no marca a nadie como NUEVO.';
     $('sigPagInfo').textContent = `Página ${d.pagina} de ${d.paginas}`; $('sigPrev').disabled = d.pagina <= 1; $('sigNext').disabled = d.pagina >= d.paginas;
-    $('sigTabla').innerHTML = filas.length ? `<table class="data-table sig-tabla"><thead><tr><th>Usuario</th><th>Relación</th><th>Sigue desde</th><th>En la última foto</th><th>Revisión</th><th>Tema</th><th>Perfil</th><th>Interacción</th><th></th></tr></thead><tbody>${filas.map((f, i) => {
+    $('sigTabla').innerHTML = filas.length ? `<table class="data-table sig-tabla"><thead><tr><th>Usuario</th><th>Relación</th><th>Sigue desde</th><th>En la última foto</th><th>Revisión</th><th>Tema</th><th>Perfil</th><th>Interacción</th><th>Bienvenida</th><th></th></tr></thead><tbody>${filas.map((f, i) => {
       const e = f.ed || {};
-      return `<tr><td data-l="Usuario"><a class="pro-link" href="${esc(f.url)}" target="_blank" rel="noopener noreferrer">@${esc(f.usuario)}</a></td>
+      return `<tr><td data-l="Usuario"><a class="pro-link" href="${esc(f.url)}" target="_blank" rel="noopener noreferrer">@${esc(f.usuario)}</a>${f.nuevo ? ' <span class="sig-nuevo">NUEVO</span>' : ''}</td>
         <td data-l="Relación">${esc(nom('relacion', f.relacion))}</td><td data-l="Sigue desde">${fecha(f.sigueDesde)}</td>
         <td data-l="En la última foto">${f.presente == null ? '—' : f.presente ? 'Sí' : `<span style="color:#f59e0b;font-weight:700;">No presente${f.ausenteDesde ? ' desde ' + fecha(f.ausenteDesde) : ''}</span>`}</td>
         <td data-l="Revisión">${esc(nom('revision', e.revision?.v))}${e.evidencia ? `<small>${esc(nom('evidencia', e.evidencia.v))}</small>` : ''}</td>
         <td data-l="Tema">${esc(nom('tema', e.tema?.v))}</td>
         <td data-l="Perfil">${[e.visibilidad && nom('visibilidad', e.visibilidad.v), e.actividad && nom('actividad', e.actividad.v), e.ocupacion?.v].filter(Boolean).map(esc).join(' · ') || '—'}</td>
         <td data-l="Interacción">${esc(nom('interaccion', e.interaccion?.v))}</td>
+        <td data-l="Bienvenida">${bienvenidaCelda(f, i)}</td>
         <td data-l=""><button class="btn btn-secondary btn-sm" onclick="sigEditar(${i})">Editar</button></td></tr>`;
     }).join('')}</tbody></table>` : '<div class="empty-state"><p>No hay registros con estos filtros.</p></div>';
   } catch (e) { $('sigTabla').innerHTML = `<p style="color:#ef4444;padding:14px;">${esc(e.message || 'No se pudo cargar.')}</p>`; }
@@ -134,7 +145,7 @@ async function cargarFotos() {
 }
 
 // ── Edición de un registro ────────────────────────────────────────
-const CAMPOS_SEL = ['relacion', 'visibilidad', 'actividad', 'tipoCuenta', 'tema', 'vinculo', 'revision', 'evidencia', 'interaccion', 'interTipo'];
+const CAMPOS_SEL = ['relacion', 'visibilidad', 'actividad', 'tipoCuenta', 'tema', 'vinculo', 'revision', 'evidencia', 'interaccion', 'interTipo', 'bienvenida'];
 const CAMPOS_TXT = ['usuario', 'url', 'ultimoPost', 'ocupacion', 'interFecha', 'interTema', 'interEnlace'];
 const valorActual = (f, c) => c === 'relacion' ? (f.ed?.relacion?.v || '') : c === 'usuario' ? (f.ed?.usuario?.v || '') : c === 'url' ? (f.ed?.url?.v || '') : (f.ed?.[c]?.v || '');
 window.sigEditar = function (i) {
@@ -148,6 +159,24 @@ window.sigEditar = function (i) {
   document.querySelectorAll('#sigEdModal [data-fd]').forEach(el => { const m = f.ed?.[el.dataset.fd]; el.textContent = m ? `${nom('fuente', m.f)} · ${fecha(m.d)}` : 'sin cargar'; });
   $('sigE_fuente').innerHTML = opts('fuente', 'manual'); $('sigE_fecha').value = hoy(); $('sigEdErr').textContent = '';
   $('sigEdModal').classList.remove('hidden');
+};
+window.sigMensaje = function (i) {
+  const f = filas[i]; if (!f) return; actual = f;
+  $('sigM_titulo').innerHTML = `Enviar mensaje a @${esc(f.usuario)}`; $('sigM_texto').value = ''; $('sigM_err').textContent = '';
+  $('sigM_abrir').href = 'https://ig.me/m/' + encodeURIComponent(f.usuario); $('sigM_perfil').href = f.url;
+  $('sigMsgModal').classList.remove('hidden');
+};
+window.sigMCerrar = () => { $('sigMsgModal').classList.add('hidden'); $('sigM_texto').value = ''; actual = null; };
+window.sigMCopiar = async function () {
+  const t = $('sigM_texto').value; if (!t.trim()) { $('sigM_err').textContent = 'Pegá primero el texto del mensaje.'; return; }
+  try { await navigator.clipboard.writeText(t); $('sigM_err').textContent = ''; aviso('Texto copiado: abrí el chat y pegalo.'); }
+  catch { $('sigM_texto').select(); $('sigM_err').textContent = 'No se pudo copiar solo: el texto quedó seleccionado, copialo con Ctrl+C / mantené apretado.'; }
+};
+window.sigMMarcar = async function (estado) {
+  if (!actual) return; const btn = $('sigM_ok'); btn.disabled = true; $('sigM_err').textContent = '';
+  try { await segIg('PUT', '/registro', { cuenta: CUENTA, k: actual.k, campos: { bienvenida: estado }, fuente: 'manual', fecha: hoy() }); sigMCerrar(); cargadoPanel = false; await cargarLista(); aviso(estado === 'enviada' ? 'Marcada como enviada.' : 'Marcada como «no enviar».'); }
+  catch (e) { $('sigM_err').textContent = e.message || 'No se pudo guardar.'; }
+  btn.disabled = false;
 };
 window.sigEdCerrar = () => { $('sigEdModal').classList.add('hidden'); actual = null; };
 window.sigEdGuardar = async function () {
