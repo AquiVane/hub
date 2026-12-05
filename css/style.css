@@ -1857,3 +1857,29 @@ body.embed #embed-tabs .tab-btn { flex: 1 1 0; min-width: 0; text-align: center;
 .pro-edit { background:none; border:0; color:var(--text-muted); cursor:pointer; font-size:13px; padding:0 4px; }
 .pro-edit:hover { color:var(--primary); }
 @media (max-width:700px) { .pro-c .pro-ed { font-size:14px; padding:8px 9px; min-height:38px; min-width:0; } }
+
+/* Seguidores IG (CRM) */
+.sig-kpis { display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); gap:10px; margin-bottom:12px; }
+.sig-kpi { background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:12px 14px; display:flex; flex-direction:column; gap:2px; min-width:0; color:var(--text); }
+.sig-kpi span { font-size:12px; color:var(--text-muted); font-weight:600; }
+.sig-kpi b { font-size:22px; font-variant-numeric:tabular-nums; }
+.sig-kpi small, .sig-tabla small { display:block; font-size:11px; color:var(--text-muted); font-weight:500; }
+.sig-card { padding:14px 16px; margin-bottom:12px; }
+.sig-h { font-size:13px; font-weight:700; margin-bottom:8px; }
+.sig-h small { font-weight:500; color:var(--text-muted); }
+.sig-chips { display:flex; flex-wrap:wrap; gap:6px; }
+.sig-lista { margin:0; padding-left:18px; font-size:13px; line-height:1.6; }
+.sig-pag { display:flex; align-items:center; justify-content:center; gap:12px; margin:12px 0; flex-wrap:wrap; }
+#sigEdModal .pro-f > span i { font-style:normal; font-size:10.5px; font-weight:500; color:var(--text-muted); display:block; }
+@media (max-width:700px) {
+  .sig-kpis { grid-template-columns:1fr 1fr; gap:8px; }
+  .sig-kpi b { font-size:19px; }
+  .sig-tabla, .sig-tabla tbody, .sig-tabla tr, .sig-tabla td { display:block; width:100%; min-width:0; box-sizing:border-box; }
+  .sig-tabla thead { display:none; }
+  .sig-tabla tr { padding:12px 14px; border-bottom:1px solid var(--border); }
+  .sig-tabla td { padding:3px 0; border:0; white-space:normal !important; }
+  .sig-tabla td[data-l]:not([data-l=""]):not([data-l="Usuario"])::before { content:attr(data-l) ": "; font-size:11px; color:var(--text-muted); font-weight:600; }
+  #sigImpModal .modal, #sigEdModal .modal { max-height:94vh; overflow-y:auto; }
+  #crmSeguidores .pro-chips { flex-wrap:wrap; overflow:visible; margin:0 0 12px; padding:0; }
+  #crmSeguidores .pro-filtros input[type="date"] { width:100% !important; }
+}

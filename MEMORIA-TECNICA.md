@@ -110,3 +110,6 @@ Nueva sección «Estadísticas» del sistema: muestra al administrador de la age
 
 ## Conector de inteligencia artificial (Claude) por usuario (29/10/2026)
 El sistema permite que cada persona usuaria (la dueña, colaboradores y clientes), si la dueña se lo habilita, conecte su propia cuenta de Claude al Marketing Hub iniciando sesión con su usuario. El asistente opera en el Hub únicamente con los permisos de esa persona, usa la cuota de su propia cuenta de Claude y puede ser desconectado en cualquier momento por la persona o por la dueña. No se comparten credenciales ni se entregan claves fijas.
+
+## Seguidores de Instagram (CRM privado)
+Funcionalidad del panel de administración que permite a la agencia armar un inventario privado de los seguidores de su cuenta de Instagram a partir de los archivos oficiales de exportación que entrega Meta. Permite importar varias veces sin duplicar, comparar fotos fechadas de la lista, marcar quién dejó de figurar sin borrar el historial, registrar datos de cada cuenta con su fuente y fecha, y ver un panel de cobertura y de evolución del nicho por cohortes. No se conecta a Instagram ni envía mensajes. Los datos quedan aislados por agencia y solo los ve el administrador.

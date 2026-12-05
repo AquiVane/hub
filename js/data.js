@@ -1185,3 +1185,9 @@ export async function getMapasCalor(params = {}) {
   Object.entries(params).forEach(([k, v]) => { if (v !== '' && v != null) qs.set(k, v); });
   return api('GET', '/admin/hm/datos?' + qs.toString());
 }
+
+// ── Seguidores IG (CRM, solo admin): se llama SIN la caché sin conexión, para que 31.000 filas de personas no queden guardadas en el dispositivo ──
+export async function segIg(method, path, body) {
+  if (DEMO_MODE) return { items: [], total: 0, totalRegistros: 0, fotos: [], cohortes: [], totales: {}, cobertura: {} };
+  return rawApi(method, '/admin/seguidores-ig' + path, body === undefined ? null : body);
+}
