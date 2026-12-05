@@ -1187,3 +1187,4 @@ Pedido de Vaneh: en oscuro y celular no se entendía. Link del negocio con color
 
 ## 04/12 — Prospección: edición en la grilla
 Demo (+verificada), Envío (fecha/canal), Respuesta (fecha/texto), Próxima acción (texto/fecha) y nombre (✎) se editan directo en la grilla y guardan al cambiar (`proCampo` en `js/prospeccion.js` v3). Siguen siendo solo datos: no envía nada.
+- 05/12: plantillas "Sistema IA" (IG y FB) ya traen el link de la guía gratuita: `https://training.cosmart.com.ar/descargas/guiagratuita-voz-de-marca` (form → gracias con descarga del PDF de R2 `leadmagnets/voz-de-marca.pdf`; su botón final lleva a `/hace-que-la-ia-escriba-como-tu-marca`). `instagram.js?v=37`.
