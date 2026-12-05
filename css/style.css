@@ -1868,6 +1868,7 @@ body.embed #embed-tabs .tab-btn { flex: 1 1 0; min-width: 0; text-align: center;
 .sig-h { font-size:13px; font-weight:700; margin-bottom:8px; }
 .sig-h small { font-weight:500; color:var(--text-muted); }
 .sig-nuevo { display:inline-block; background:#16a34a; color:#fff; font-size:10px; font-weight:800; letter-spacing:.5px; padding:2px 7px; border-radius:999px; vertical-align:middle; }
+.sig-acc { display:flex; flex-wrap:wrap; gap:6px; align-items:center; }
 .sig-chips { display:flex; flex-wrap:wrap; gap:6px; }
 .sig-lista { margin:0; padding-left:18px; font-size:13px; line-height:1.6; }
 .sig-pag { display:flex; align-items:center; justify-content:center; gap:12px; margin:12px 0; flex-wrap:wrap; }

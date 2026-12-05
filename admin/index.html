@@ -27,7 +27,7 @@
   <script>if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('/sw.js'));}</script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="../css/style.css?v=69">
+  <link rel="stylesheet" href="../css/style.css?v=70">
   <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
 <style>
   .cp-skeleton { display:flex; flex-direction:column; gap:12px; padding:4px 0; pointer-events:none; }
@@ -408,7 +408,8 @@
               <label style="font-size:12px;color:var(--text-muted);">Siguen desde</label><input type="date" id="sigDesde" class="form-control" style="width:auto;font-size:12px;padding:4px 8px;" onchange="sigFiltrar(true)">
               <label style="font-size:12px;color:var(--text-muted);">hasta</label><input type="date" id="sigHasta" class="form-control" style="width:auto;font-size:12px;padding:4px 8px;" onchange="sigFiltrar(true)">
               <label style="font-size:12px;display:flex;align-items:center;gap:6px;"><input type="checkbox" id="sigSinFecha" onchange="sigFiltrar(true)"> Sin fecha</label>
-              <label style="font-size:12px;display:flex;align-items:center;gap:6px;"><input type="checkbox" id="sigNuevos" onchange="sigFiltrar(true)"> Solo nuevos de la última importación</label>
+              <label style="font-size:12px;display:flex;align-items:center;gap:6px;"><input type="checkbox" id="sigNuevos" onchange="sigFiltrar(true)"> Solo nuevos</label>
+              <label style="font-size:12px;color:var(--text-muted);">Nuevos = siguen desde</label><input type="date" id="sigNuevosDesde" class="form-control" style="width:auto;font-size:12px;padding:4px 8px;" onchange="sigConfigNuevos(this.value)">
               <select id="sigOrden" class="form-control" style="width:auto;font-size:12px;padding:4px 8px;" onchange="sigFiltrar(true)"><option value="">Más nuevos primero</option><option value="antiguos">Más antiguos primero</option><option value="usuario">Por @</option></select>
               <span id="sigConteo" style="font-size:12px;font-weight:700;"></span>
               <span id="sigNuevosInfo" style="font-size:12px;color:var(--text-muted);flex-basis:100%;"></span>
@@ -1705,22 +1706,6 @@
       </div>
       <p id="sigEdErr" style="color:#ef4444;font-size:12px;margin:8px 0 0;min-height:16px;"></p>
       <div style="display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;"><button class="btn btn-secondary btn-sm" onclick="sigEdCerrar()">Cancelar</button><button class="btn btn-primary btn-sm" id="sigEdBtn" onclick="sigEdGuardar()">Guardar</button></div>
-    </div>
-  </div>
-</div>
-<div id="sigMsgModal" class="modal-overlay hidden">
-  <div class="modal" style="max-width:520px;max-height:94vh;overflow-y:auto;">
-    <div class="modal-header"><h3 id="sigM_titulo">Enviar mensaje</h3><button class="modal-close" onclick="sigMCerrar()">×</button></div>
-    <div class="modal-body">
-      <p class="text-muted" style="font-size:12px;margin:0 0 8px;">El Hub <b>no escribe ni envía</b> el mensaje: pegá acá el texto que te armó ChatGPT, copialo, abrí el chat en Instagram y mandalo desde tu cuenta. El texto <b>no se guarda</b> en el Hub. Después marcá «Ya lo envié».</p>
-      <label class="pro-f"><span>Mensaje (pegá el texto de ChatGPT)</span><textarea id="sigM_texto" class="form-control" rows="6" style="resize:vertical;font-size:14px;" placeholder="Pegá acá el mensaje de bienvenida…"></textarea></label>
-      <div style="display:flex;flex-wrap:wrap;gap:8px;margin:10px 0;">
-        <button class="btn btn-secondary btn-sm" onclick="sigMCopiar()">1 · Copiar texto</button>
-        <a class="btn btn-primary btn-sm" id="sigM_abrir" href="#" target="_blank" rel="noopener noreferrer">2 · Abrir chat en Instagram</a>
-        <a class="btn btn-secondary btn-sm" id="sigM_perfil" href="#" target="_blank" rel="noopener noreferrer">Ver perfil</a>
-      </div>
-      <p id="sigM_err" style="color:#ef4444;font-size:12px;margin:0;min-height:16px;"></p>
-      <div style="display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;"><button class="btn btn-secondary btn-sm" onclick="sigMMarcar('no_enviar')">No enviar</button><button class="btn btn-primary btn-sm" id="sigM_ok" onclick="sigMMarcar('enviada')">3 · Ya lo envié</button></div>
     </div>
   </div>
 </div>
@@ -10555,7 +10540,7 @@
 <script src="../js/heal.js?v=1"></script>
 <script type="module" src="../js/potenciales.js?v=8"></script>
 <script type="module" src="../js/prospeccion.js?v=3"></script>
-<script type="module" src="../js/seguidores-ig.js?v=3"></script>
+<script type="module" src="../js/seguidores-ig.js?v=4"></script>
 <script src="../js/refresh.js?v=1"></script>
 <script type="module" src="../js/instagram.js?v=38"></script>
 <script type="module" src="../js/estadisticas.js?v=2"></script>

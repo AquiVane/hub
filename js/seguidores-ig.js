@@ -94,10 +94,10 @@ function filtros() {
 window.sigFiltrar = function (inmediato) { pagina = 1; clearTimeout(timer); timer = setTimeout(cargarLista, inmediato ? 0 : 350); };
 window.sigPag = function (d) { pagina = Math.max(1, pagina + d); cargarLista(); window.scrollTo?.({ top: $('sigV_lista').offsetTop - 80, behavior: 'smooth' }); };
 const bienvenidaCelda = (f, i) => {
-  const b = f.ed?.bienvenida?.v || '';
-  if (b === 'enviada') return `<span style="color:#22c55e;font-weight:700;">✓ Enviada</span><small>${esc(fecha(f.ed.bienvenida.d))}</small>`;
-  if (b === 'no_enviar') return '<span class="text-muted">No enviar</span>';
-  if (b === 'pendiente' || f.nuevo) return `<button class="btn btn-primary btn-sm" onclick="sigMensaje(${i})">Enviar mensaje</button>`;
+  const b = f.bienvenida || '';
+  if (b === 'enviada') return `<span style="color:#22c55e;font-weight:700;">✓ Enviada</span>${f.ed?.bienvenida ? `<small>${esc(fecha(f.ed.bienvenida.d))}</small>` : ''} <button class="btn btn-secondary btn-sm" onclick="sigMarcar(${i}, 'pendiente')">Deshacer</button>`;
+  if (b === 'no_enviar') return '<span class="text-muted">No enviar</span> <button class="btn btn-secondary btn-sm" onclick="sigMarcar(' + i + ", 'pendiente')\">Deshacer</button>";
+  if (b === 'pendiente') return `<div class="sig-acc"><a class="btn btn-primary btn-sm" href="https://ig.me/m/${encodeURIComponent(f.usuario)}" target="_blank" rel="noopener noreferrer">Enviar mensaje</a><button class="btn btn-secondary btn-sm" onclick="sigMarcar(${i}, 'enviada')">✓ Ya lo envié</button></div>`;
   return '—';
 };
 async function cargarLista() {
@@ -106,8 +106,8 @@ async function cargarLista() {
     const d = await segIg('GET', q({ ...filtros(), pagina, porPagina: 50 }));
     filas = d.items || []; pagina = d.pagina;
     $('sigConteo').textContent = d.total === d.totalRegistros ? `${num(d.total)} registros` : `${num(d.total)} de ${num(d.totalRegistros)} registros`;
-    const ni = d.nuevosInfo || {};
-    $('sigNuevosInfo').textContent = ni.hayAnterior ? `NUEVO = aparece por primera vez en la importación del ${fecha(ni.fecha)} (la anterior fue el ${fecha(ni.anterior)}).` : ni.motivo === 'anterior_parcial' ? `No se puede marcar quién es NUEVO: la importación anterior (${fecha(ni.anterior)}) fue parcial. Con la próxima importación completa vuelve a funcionar.` : 'Todavía no hay una importación anterior completa con qué comparar: la primera carga no marca a nadie como NUEVO.';
+    const ni = d.nuevosInfo || {}; if (ni.desde && document.activeElement !== $('sigNuevosDesde')) $('sigNuevosDesde').value = ni.desde;
+    $('sigNuevosInfo').textContent = `NUEVO = sigue desde el ${fecha(ni.desde)} en adelante (fecha de seguimiento que trae el JSON de Meta; si una cuenta no trae fecha, cuenta como nueva la que aparece por primera vez en la última importación). «Enviar mensaje» abre la conversación en Instagram.`;
     $('sigPagInfo').textContent = `Página ${d.pagina} de ${d.paginas}`; $('sigPrev').disabled = d.pagina <= 1; $('sigNext').disabled = d.pagina >= d.paginas;
     $('sigTabla').innerHTML = filas.length ? `<table class="data-table sig-tabla"><thead><tr><th>Usuario</th><th>Relación</th><th>Sigue desde</th><th>En la última foto</th><th>Revisión</th><th>Tema</th><th>Perfil</th><th>Interacción</th><th>Bienvenida</th><th></th></tr></thead><tbody>${filas.map((f, i) => {
       const e = f.ed || {};
@@ -160,23 +160,15 @@ window.sigEditar = function (i) {
   $('sigE_fuente').innerHTML = opts('fuente', 'manual'); $('sigE_fecha').value = hoy(); $('sigEdErr').textContent = '';
   $('sigEdModal').classList.remove('hidden');
 };
-window.sigMensaje = function (i) {
-  const f = filas[i]; if (!f) return; actual = f;
-  $('sigM_titulo').innerHTML = `Enviar mensaje a @${esc(f.usuario)}`; $('sigM_texto').value = ''; $('sigM_err').textContent = '';
-  $('sigM_abrir').href = 'https://ig.me/m/' + encodeURIComponent(f.usuario); $('sigM_perfil').href = f.url;
-  $('sigMsgModal').classList.remove('hidden');
+window.sigMarcar = async function (i, estado) {
+  const f = filas[i]; if (!f) return;
+  try { await segIg('PUT', '/registro', { cuenta: CUENTA, k: f.k, campos: { bienvenida: estado }, fuente: 'manual', fecha: hoy() }); cargadoPanel = false; await cargarLista(); aviso(estado === 'enviada' ? 'Marcada como enviada.' : estado === 'no_enviar' ? 'Marcada como «no enviar».' : 'Vuelve a pendiente.'); }
+  catch (e) { aviso(e.message || 'No se pudo guardar.', true); }
 };
-window.sigMCerrar = () => { $('sigMsgModal').classList.add('hidden'); $('sigM_texto').value = ''; actual = null; };
-window.sigMCopiar = async function () {
-  const t = $('sigM_texto').value; if (!t.trim()) { $('sigM_err').textContent = 'Pegá primero el texto del mensaje.'; return; }
-  try { await navigator.clipboard.writeText(t); $('sigM_err').textContent = ''; aviso('Texto copiado: abrí el chat y pegalo.'); }
-  catch { $('sigM_texto').select(); $('sigM_err').textContent = 'No se pudo copiar solo: el texto quedó seleccionado, copialo con Ctrl+C / mantené apretado.'; }
-};
-window.sigMMarcar = async function (estado) {
-  if (!actual) return; const btn = $('sigM_ok'); btn.disabled = true; $('sigM_err').textContent = '';
-  try { await segIg('PUT', '/registro', { cuenta: CUENTA, k: actual.k, campos: { bienvenida: estado }, fuente: 'manual', fecha: hoy() }); sigMCerrar(); cargadoPanel = false; await cargarLista(); aviso(estado === 'enviada' ? 'Marcada como enviada.' : 'Marcada como «no enviar».'); }
-  catch (e) { $('sigM_err').textContent = e.message || 'No se pudo guardar.'; }
-  btn.disabled = false;
+window.sigConfigNuevos = async function (v) {
+  if (!v) return;
+  try { await segIg('PUT', '/config', { cuenta: CUENTA, bienvenidaDesde: v }); cargadoPanel = false; pagina = 1; await cargarLista(); aviso('Fecha de «nuevos» actualizada.'); }
+  catch (e) { aviso(e.message || 'No se pudo guardar la fecha.', true); }
 };
 window.sigEdCerrar = () => { $('sigEdModal').classList.add('hidden'); actual = null; };
 window.sigEdGuardar = async function () {
