@@ -27,7 +27,7 @@
   <script>if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('/sw.js'));}</script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="../css/style.css?v=63">
+  <link rel="stylesheet" href="../css/style.css?v=68">
   <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
 <style>
   .cp-skeleton { display:flex; flex-direction:column; gap:12px; padding:4px 0; pointer-events:none; }
@@ -320,6 +320,8 @@
         <div class="tabs" style="margin-bottom:14px;flex-wrap:wrap;">
           <button type="button" class="tab-btn active" id="crmTabPrincipal" onclick="crmVista('principal')">Email marketing y verticales</button>
           <button type="button" class="tab-btn" id="crmTabRedes" onclick="crmVista('redes')">Potenciales redes sociales<span id="crmRedesConteo"></span></button>
+          <button type="button" class="tab-btn" id="crmTabProsp" onclick="crmVista('prospeccion')">Prospección<span id="crmProspConteo"></span></button>
+          <button type="button" class="tab-btn" id="crmTabSeg" onclick="crmVista('seguidores')">Seguidores IG</button>
         </div>
         <div id="crmRedes" class="hidden">
           <div class="mb-20 flex items-center gap-8" style="flex-wrap:wrap;">
@@ -345,6 +347,73 @@
             <div style="font-size:13px;font-weight:700;margin-bottom:8px;">Excel semanales (se guardan solos todos los lunes)</div>
             <div id="potSemanas" style="display:flex;flex-direction:column;gap:8px;"></div>
           </div>
+        </div>
+        <div id="crmProspeccion" class="hidden">
+          <div class="mb-20 flex items-center gap-8 pro-head" style="flex-wrap:wrap;">
+            <h2 style="font-size:18px;font-weight:700;">Prospección</h2>
+            <span class="text-muted text-sm">Negocios a los que vas a proponerles algo. Nada de acá envía mensajes: «Enviado» es un dato que anotás vos.</span>
+            <div class="pro-acciones" style="margin-left:auto;display:flex;gap:6px;flex-wrap:wrap;">
+              <button class="btn btn-secondary btn-sm" onclick="proImportar()">⬆ Importar</button>
+              <button class="btn btn-secondary btn-sm" onclick="proExcel()">⬇ Excel</button>
+              <button class="btn btn-primary btn-sm" onclick="proNuevo()">+ Nuevo negocio</button>
+            </div>
+          </div>
+          <div id="proChips" class="pro-chips"></div>
+          <div class="flex items-center gap-8 pro-filtros" style="flex-wrap:wrap;margin:10px 0 12px;">
+            <input id="proQ" class="form-control" placeholder="🔎 Buscar negocio, rubro, ciudad…" style="width:230px;max-width:100%;font-size:12px;padding:4px 8px;" oninput="proFiltrar()">
+            <select id="proPais" class="form-control" style="width:auto;font-size:12px;padding:4px 8px;" onchange="proFiltrar(true)"><option value="">Todos los países</option></select>
+            <select id="proVert" class="form-control" style="width:auto;font-size:12px;padding:4px 8px;" onchange="proFiltrar(true)"><option value="">Toda vertical</option></select>
+            <select id="proPrio" class="form-control" style="width:auto;font-size:12px;padding:4px 8px;" onchange="proFiltrar(true)"><option value="">Toda prioridad</option><option value="alta">Alta</option><option value="media">Media</option><option value="baja">Baja</option></select>
+            <select id="proDemo" class="form-control" style="width:auto;font-size:12px;padding:4px 8px;" onchange="proFiltrar(true)"><option value="">Toda demo</option><option value="sin_demo">Sin demo</option><option value="encargada">Demo encargada</option><option value="lista">Demo lista</option></select>
+            <select id="proEnvio" class="form-control" style="width:auto;font-size:12px;padding:4px 8px;" onchange="proFiltrar(true)"><option value="">Con o sin envío</option><option value="si">Con envío anotado</option><option value="no">Sin envío</option></select>
+            <span id="proConteo" style="font-size:12px;font-weight:700;"></span>
+            <span id="proMsg" style="font-size:12px;color:var(--text-muted);"></span>
+          </div>
+          <div class="card pro-card" style="padding:0;overflow-x:auto;"><div id="proTabla"></div></div>
+        </div>
+        <div id="crmSeguidores" class="hidden">
+          <div class="mb-20 flex items-center gap-8 pro-head" style="flex-wrap:wrap;">
+            <h2 style="font-size:18px;font-weight:700;">Seguidores IG <span class="text-muted" style="font-size:13px;font-weight:600;">@aqui.vaneh</span></h2>
+            <span class="text-muted text-sm">Inventario privado a partir de los archivos oficiales de exportación de Meta. No se conecta a Instagram ni envía nada; no usa mensajes del Hub.</span>
+            <div class="pro-acciones" style="margin-left:auto;display:flex;gap:6px;flex-wrap:wrap;">
+              <button class="btn btn-secondary btn-sm" onclick="sigImportar()">⬆ Importar</button>
+              <button class="btn btn-secondary btn-sm" onclick="sigCsv()">⬇ CSV (Excel)</button>
+            </div>
+          </div>
+          <div class="pro-chips" style="margin-bottom:12px;">
+            <button type="button" class="pro-chip on" id="sigT_panel" onclick="sigVista('panel')">Panel</button>
+            <button type="button" class="pro-chip" id="sigT_lista" onclick="sigVista('lista')">Lista</button>
+            <button type="button" class="pro-chip" id="sigT_fotos" onclick="sigVista('fotos')">Importaciones</button>
+            <span id="sigMsg" style="font-size:12px;color:var(--text-muted);align-self:center;"></span>
+          </div>
+          <div id="sigV_panel">
+            <div class="flex items-center gap-8 pro-filtros" style="flex-wrap:wrap;margin-bottom:12px;">
+              <label style="font-size:12px;color:var(--text-muted);">Cohortes por</label>
+              <select id="sigGran" class="form-control" style="width:auto;font-size:12px;padding:4px 8px;" onchange="sigPanelRecargar()"><option value="trimestre">Trimestre</option><option value="mes">Mes</option><option value="anio">Año</option></select>
+              <label style="font-size:12px;display:flex;align-items:center;gap:6px;"><input type="checkbox" id="sigSoloPres" checked onchange="sigPanelRecargar()"> Solo quienes siguen hoy</label>
+            </div>
+            <div id="sigPanel"></div>
+          </div>
+          <div id="sigV_lista" class="hidden">
+            <div class="flex items-center gap-8 pro-filtros" style="flex-wrap:wrap;margin:0 0 12px;">
+              <input id="sigQ" class="form-control" placeholder="🔎 Buscar @ o rubro…" style="width:200px;max-width:100%;font-size:12px;padding:4px 8px;" oninput="sigFiltrar()">
+              <select id="sigRel" class="form-control" style="width:auto;font-size:12px;padding:4px 8px;" onchange="sigFiltrar(true)"><option value="">Toda relación</option><option value="nos_sigue">Nos sigue</option><option value="lo_seguimos">Lo seguimos</option><option value="mutua">Mutua</option></select>
+              <select id="sigPres" class="form-control" style="width:auto;font-size:12px;padding:4px 8px;" onchange="sigFiltrar(true)"><option value="">Presentes y no</option><option value="1">Siguen hoy</option><option value="0">No presentes</option></select>
+              <select id="sigRev" class="form-control" style="width:auto;font-size:12px;padding:4px 8px;" onchange="sigFiltrar(true)"><option value="">Toda revisión</option><option value="pendiente">Pendiente</option><option value="revisado">Revisado</option><option value="dudoso">Dudoso</option></select>
+              <select id="sigTema" class="form-control" style="width:auto;font-size:12px;padding:4px 8px;" onchange="sigFiltrar(true)"><option value="">Todo tema</option><option value="sin">Sin clasificar</option><option value="dinero_negocios_marketing_ia">Dinero/negocios/marketing/IA</option><option value="salud_bienestar">Salud/bienestar</option><option value="ambos">Ambos</option><option value="otro">Otro</option><option value="no_clasificable">No clasificable</option></select>
+              <select id="sigVis" class="form-control" style="width:auto;font-size:12px;padding:4px 8px;" onchange="sigFiltrar(true)"><option value="">Toda visibilidad</option><option value="publico">Público</option><option value="privado">Privado</option><option value="no_verificable">No verificable</option><option value="sin_dato">Sin dato</option></select>
+              <select id="sigAct" class="form-control" style="width:auto;font-size:12px;padding:4px 8px;" onchange="sigFiltrar(true)"><option value="">Toda actividad</option><option value="publica">Publica</option><option value="sin_publicaciones_visibles">Sin publicaciones visibles</option><option value="no_verificable">No verificable</option><option value="sin_dato">Sin dato</option></select>
+              <select id="sigInt" class="form-control" style="width:auto;font-size:12px;padding:4px 8px;" onchange="sigFiltrar(true)"><option value="">Toda interacción</option><option value="si">Sí</option><option value="no_encontrada">No encontrada</option><option value="no_verificable">No verificable</option><option value="sin_dato">Sin dato</option></select>
+              <label style="font-size:12px;color:var(--text-muted);">Siguen desde</label><input type="date" id="sigDesde" class="form-control" style="width:auto;font-size:12px;padding:4px 8px;" onchange="sigFiltrar(true)">
+              <label style="font-size:12px;color:var(--text-muted);">hasta</label><input type="date" id="sigHasta" class="form-control" style="width:auto;font-size:12px;padding:4px 8px;" onchange="sigFiltrar(true)">
+              <label style="font-size:12px;display:flex;align-items:center;gap:6px;"><input type="checkbox" id="sigSinFecha" onchange="sigFiltrar(true)"> Sin fecha</label>
+              <select id="sigOrden" class="form-control" style="width:auto;font-size:12px;padding:4px 8px;" onchange="sigFiltrar(true)"><option value="">Más nuevos primero</option><option value="antiguos">Más antiguos primero</option><option value="usuario">Por @</option></select>
+              <span id="sigConteo" style="font-size:12px;font-weight:700;"></span>
+            </div>
+            <div class="card pro-card" style="padding:0;overflow-x:auto;"><div id="sigTabla"></div></div>
+            <div class="sig-pag"><button class="btn btn-secondary btn-sm" id="sigPrev" onclick="sigPag(-1)">← Anterior</button><span id="sigPagInfo" style="font-size:12px;"></span><button class="btn btn-secondary btn-sm" id="sigNext" onclick="sigPag(1)">Siguiente →</button></div>
+          </div>
+          <div id="sigV_fotos" class="hidden"><div class="card pro-card" style="padding:0;overflow-x:auto;"><div id="sigFotos"></div></div></div>
         </div>
         <div id="crmPrincipal">
         <div class="mb-20 flex items-center gap-8">
@@ -635,7 +704,7 @@
             <select id="igFiltroModo" class="form-control" onchange="igFiltroAuto('modo',this.value)">
               <option value="">Todos los modos</option><option value="directo">Directo</option><option value="dos-pasos">En dos pasos</option>
             </select>
-            <button class="btn btn-primary btn-sm" style="margin-left:auto;" onclick="igNuevaRegla()">+ Nueva regla</button>
+            <button class="btn btn-secondary btn-sm" style="margin-left:auto;" onclick="igCrearSistemaIA()">⚡ Crear las 2 reglas «Sistema IA»</button> <button class="btn btn-primary btn-sm" onclick="igNuevaRegla()">+ Nueva regla</button>
           </div>
           <div id="igReglasLista"></div>
           <div id="igFormWrap" class="ig-box" style="display:none;">
@@ -1526,6 +1595,131 @@
 </div>
 
 <!-- Modal editar colaborador -->
+<div id="proFichaModal" class="modal-overlay hidden">
+  <div class="modal" style="max-width:760px;">
+    <div class="modal-header"><h3 id="proFichaTitulo">Negocio</h3><button class="modal-close" onclick="proCerrarFicha()">×</button></div>
+    <div class="modal-body">
+      <p id="proFichaLinks" style="font-size:12px;margin:0 0 10px;"></p>
+      <div class="pro-sec">Negocio</div>
+      <div class="pro-grid"><label class="pro-f"><span>Negocio *</span><input id="pf_negocio" class="form-control" ></label><label class="pro-f"><span>Rubro</span><input id="pf_rubro" class="form-control" ></label><label class="pro-f"><span>Ciudad</span><input id="pf_ciudad" class="form-control" ></label><label class="pro-f"><span>País (AR, ES, CO, MX…)</span><input id="pf_pais" class="form-control" maxlength="4"></label><label class="pro-f"><span>Vertical COSMART</span><input id="pf_vertical" class="form-control" list="proVertList"></label><label class="pro-f"><span>Prioridad</span><select id="pf_prioridad" class="form-control"></select></label></div>
+      <datalist id="proVertList"><option>Euforia</option><option>Training</option><option>Desing</option><option>Hub</option><option>Apps</option></datalist>
+      <div class="pro-sec">Sitio, redes y contacto comercial</div>
+      <div class="pro-grid"><label class="pro-f"><span>Sitio web</span><input id="pf_sitio" class="form-control" ></label><label class="pro-f"><span>Instagram (@usuario o link)</span><input id="pf_instagram" class="form-control" ></label><label class="pro-f"><span>Facebook</span><input id="pf_facebook" class="form-control" ></label><label class="pro-f"><span>TikTok</span><input id="pf_tiktok" class="form-control" ></label><label class="pro-f"><span>Otras redes</span><input id="pf_otrasRedes" class="form-control" ></label><label class="pro-f"><span>WhatsApp (número o link)</span><input id="pf_whatsapp" class="form-control" ></label><label class="pro-f"><span>Email comercial</span><input id="pf_emailComercial" class="form-control" ></label><label class="pro-f"><span>Fuente</span><input id="pf_fuente" class="form-control" ></label><label class="pro-f"><span>Fecha de la fuente</span><input id="pf_fuenteFecha" type="date" class="form-control"></label></div>
+      <div class="pro-grid" style="margin-top:6px;"><label class="pro-f pro-chk"><input type="checkbox" id="pf_whatsappVerificado"><span>WhatsApp verificado</span></label><label class="pro-f pro-chk"><input type="checkbox" id="pf_emailVerificado"><span>Email verificado</span></label></div>
+      <div class="pro-sec">Análisis y propuesta</div>
+      <div class="pro-grid"><label class="pro-f pro-full"><span>Lo que ya tiene</span><textarea id="pf_tiene" class="form-control" rows="2"></textarea></label><label class="pro-f pro-full"><span>Oportunidad observada</span><textarea id="pf_oportunidad" class="form-control" rows="2"></textarea></label><label class="pro-f pro-full"><span>Evidencia (links, capturas, notas)</span><textarea id="pf_evidencia" class="form-control" rows="2"></textarea></label><label class="pro-f pro-full"><span>Oferta</span><textarea id="pf_oferta" class="form-control" rows="2"></textarea></label></div>
+      <div class="pro-sec">Estado y preparación</div>
+      <div class="pro-grid"><label class="pro-f"><span>Estado</span><select id="pf_estado" class="form-control"></select></label><label class="pro-f"><span>Preparación de la propuesta</span><select id="pf_preparacion" class="form-control"></select></label><label class="pro-f"><span>Demo privada</span><select id="pf_demoEstado" class="form-control"></select></label><label class="pro-f"><span>Link de la demo (https, privado)</span><input id="pf_demoUrl" class="form-control" ></label><label class="pro-f pro-chk"><input type="checkbox" id="pf_demoVerificada"><span>Demo verificada (la vi y funciona)</span></label></div>
+      <div class="pro-sec">Envío y respuesta <span class="text-muted" style="font-weight:400;">(se anotan a mano: cambiar el estado no envía nada)</span></div>
+      <div class="pro-grid"><label class="pro-f"><span>Fecha de envío</span><input id="pf_envioFecha" type="date" class="form-control"></label><label class="pro-f"><span>Canal de envío</span><select id="pf_envioCanal" class="form-control"></select></label><label class="pro-f"><span>Fecha de respuesta</span><input id="pf_respuestaFecha" type="date" class="form-control"></label><label class="pro-f"><span>Última fecha de contacto</span><input id="pf_ultimaFecha" type="date" class="form-control"></label><label class="pro-f pro-full"><span>Respuesta recibida</span><textarea id="pf_respuestaTexto" class="form-control" rows="2"></textarea></label></div>
+      <div class="pro-sec">Próxima acción</div>
+      <div class="pro-grid"><label class="pro-f"><span>Próxima acción</span><input id="pf_proximaAccion" class="form-control" ></label><label class="pro-f"><span>Fecha</span><input id="pf_proximaAccionFecha" type="date" class="form-control"></label><label class="pro-f pro-full"><span>Notas</span><textarea id="pf_notas" class="form-control" rows="2"></textarea></label></div>
+      <p id="proFichaErr" style="color:#ef4444;font-size:12px;margin:8px 0 0;min-height:16px;"></p>
+      <div style="display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;margin:6px 0 14px;"><button class="btn btn-secondary btn-sm" id="proBorrarBtn" style="margin-right:auto;" onclick="proBorrar()">Borrar ficha</button><button class="btn btn-secondary btn-sm" onclick="proCerrarFicha()">Cerrar</button><button class="btn btn-primary btn-sm" id="proGuardarBtn" onclick="proGuardar()">Guardar ficha</button></div>
+      <div id="proConvBox" class="pro-box"><div class="pro-sec" style="margin-top:0;">Convertir a cliente</div><p id="proConvEstado" style="font-size:13px;margin:0 0 8px;"></p><button class="btn btn-primary btn-sm" id="proConvBtn" onclick="proConvertir()">Convertir a cliente</button></div>
+      <div class="pro-sec">Notas e historial</div>
+      <div style="display:flex;gap:6px;margin-bottom:8px;"><input id="proNotaTxt" class="form-control" placeholder="Agregar una nota al historial…" style="flex:1;min-width:0;"><button class="btn btn-secondary btn-sm" onclick="proNota()">Agregar</button></div>
+      <div id="proHistorial" style="max-height:220px;overflow:auto;border:1px solid var(--border);border-radius:8px;"></div>
+    </div>
+  </div>
+</div>
+<div id="proConvModal" class="modal-overlay hidden" style="z-index:110;">
+  <div class="modal" style="max-width:480px;">
+    <div class="modal-header"><h3>Convertir a cliente</h3><button class="modal-close" onclick="proConvCerrar()">×</button></div>
+    <div class="modal-body">
+      <p style="font-size:13px;margin:0 0 10px;">Usá esto solo cuando el cierre esté confirmado. La ficha queda en <b>Ganado</b> y vinculada al cliente, con todo su historial.</p>
+      <div class="pro-sec" style="margin-top:0;">Vincular un cliente que ya existe</div>
+      <select id="proConvSel" class="form-control" style="width:100%;margin-bottom:8px;"></select>
+      <button class="btn btn-secondary btn-sm" onclick="proConvVincular()">Vincular</button>
+      <div class="pro-sec">O crear un cliente nuevo en el Hub</div>
+      <input id="proConvEmail" class="form-control" type="email" placeholder="Email del cliente" style="width:100%;margin-bottom:6px;box-sizing:border-box;">
+      <input id="proConvPass" class="form-control" type="text" placeholder="Contraseña inicial (mín. 6)" autocomplete="off" style="width:100%;margin-bottom:6px;box-sizing:border-box;">
+      <p style="font-size:11px;color:var(--text-muted);margin:0 0 8px;">Es el alta normal del Hub: le llega el mail de bienvenida con su acceso. Si ya hay un cliente parecido, te pide vincularlo para no duplicar.</p>
+      <button class="btn btn-primary btn-sm" onclick="proConvCrear()">Crear cliente</button>
+      <p id="proConvErr" style="color:#ef4444;font-size:12px;margin:8px 0 0;min-height:16px;"></p>
+    </div>
+  </div>
+</div>
+<div id="sigImpModal" class="modal-overlay hidden">
+  <div class="modal" style="max-width:680px;">
+    <div class="modal-header"><h3>Importar seguidores (exportación de Meta)</h3><button class="modal-close" onclick="sigImpCerrar()">×</button></div>
+    <div class="modal-body">
+      <p style="font-size:13px;margin:0 0 10px;">Elegí <b>todos</b> los <code>followers_1.json</code>, <code>followers_2.json</code>… (y, si querés, <code>following.json</code>) de la carpeta que bajaste de Meta (descomprimida). Se leen en tu navegador; <b>no se abre ningún otro archivo</b> y nada se manda a Instagram. Se puede repetir sin duplicar.</p>
+      <input id="sigImpFile" type="file" accept=".json,application/json" multiple onchange="sigImpArchivos(this)" style="max-width:100%;font-size:12px;margin-bottom:10px;">
+      <div id="sigImpPrev"></div>
+      <div id="sigImpOpc" style="display:none;margin-top:10px;" class="pro-box">
+        <label class="pro-f"><span>Fecha de la exportación (cuándo la bajaste de Meta)</span><input type="date" id="sigImpFecha" class="form-control"></label>
+        <label class="pro-f pro-chk" style="margin-top:8px;"><input type="checkbox" id="sigImpCompleta"><span>Confirmo que elegí <b>todos</b> los archivos de esa exportación (si no, la foto queda parcial y nadie se marca como «no presente»).</span></label>
+        <label class="pro-f" id="sigImpTotalRow" style="margin-top:8px;"><span>Opcional: seguidores que mostraba Instagram ese día (para controlar que no falte nada)</span><input type="number" id="sigImpTotal" class="form-control" min="0" inputmode="numeric" placeholder="Ej.: 31000"></label>
+        <label class="pro-f pro-chk" style="margin-top:8px;"><input type="checkbox" id="sigImpForzar"><span>Si salen muchas bajas de golpe, confirmo que es real (forzar).</span></label>
+      </div>
+      <p id="sigImpErr" style="color:#ef4444;font-size:12px;margin:8px 0 0;min-height:16px;"></p>
+      <div style="display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;"><button class="btn btn-secondary btn-sm" onclick="sigImpCerrar()">Cerrar</button><button class="btn btn-primary btn-sm" id="sigImpAplicar" style="display:none;" onclick="sigImpAplicar()">Importar ahora</button></div>
+    </div>
+  </div>
+</div>
+<div id="sigEdModal" class="modal-overlay hidden">
+  <div class="modal" style="max-width:720px;max-height:94vh;overflow-y:auto;">
+    <div class="modal-header"><h3 id="sigEdTitulo"></h3><button class="modal-close" onclick="sigEdCerrar()">×</button></div>
+    <div class="modal-body">
+      <p id="sigEdInfo" class="text-muted" style="font-size:12px;margin:0 0 8px;"></p>
+      <p style="font-size:12px;margin:0 0 6px;">El <b>tema</b> sale de las <b>conversaciones con Vaneh</b>, no de lo que muestra el perfil: mientras nadie lo clasifique queda «Sin clasificar» (pendiente). Elegí la evidencia «Conversación con Vaneh» al clasificar. No se copian mensajes.</p>
+      <div class="pro-sec">Identidad</div>
+      <div class="pro-grid">
+        <label class="pro-f"><span>@ (corregido) <i data-fd="usuario"></i></span><input id="sigE_usuario" class="form-control" autocomplete="off"></label>
+        <label class="pro-f"><span>URL del perfil <i data-fd="url"></i></span><input id="sigE_url" class="form-control" inputmode="url" autocomplete="off"></label>
+        <label class="pro-f"><span>Relación <i data-fd="relacion"></i></span><select id="sigE_relacion" class="form-control"></select></label>
+      </div>
+      <div class="pro-sec">Perfil</div>
+      <div class="pro-grid">
+        <label class="pro-f"><span>Visibilidad <i data-fd="visibilidad"></i></span><select id="sigE_visibilidad" class="form-control"></select></label>
+        <label class="pro-f"><span>Actividad <i data-fd="actividad"></i></span><select id="sigE_actividad" class="form-control"></select></label>
+        <label class="pro-f"><span>Fecha del último post (solo si es visible) <i data-fd="ultimoPost"></i></span><input type="date" id="sigE_ultimoPost" class="form-control"></label>
+        <label class="pro-f"><span>Ocupación / rubro declarado <i data-fd="ocupacion"></i></span><input id="sigE_ocupacion" class="form-control" maxlength="120" autocomplete="off"></label>
+        <label class="pro-f"><span>Tipo de cuenta <i data-fd="tipoCuenta"></i></span><select id="sigE_tipoCuenta" class="form-control"></select></label>
+      </div>
+      <div class="pro-sec">Tema, revisión y evidencia</div>
+      <div class="pro-grid">
+        <label class="pro-f"><span>Tema <i data-fd="tema"></i></span><select id="sigE_tema" class="form-control"></select></label>
+        <label class="pro-f"><span>Nivel de evidencia (obligatorio para clasificar) <i data-fd="evidencia"></i></span><select id="sigE_evidencia" class="form-control"></select></label>
+        <label class="pro-f"><span>Revisión <i data-fd="revision"></i></span><select id="sigE_revision" class="form-control"></select></label>
+        <label class="pro-f"><span>Vínculo (solo si Vaneh lo confirmó; fuente «Confirmada por Vaneh») <i data-fd="vinculo"></i></span><select id="sigE_vinculo" class="form-control"></select></label>
+      </div>
+      <div class="pro-sec">Interacción registrada <small class="text-muted" style="text-transform:none;">(solo tema comercial; sin copiar mensajes)</small></div>
+      <div class="pro-grid">
+        <label class="pro-f"><span>Interacción <i data-fd="interaccion"></i></span><select id="sigE_interaccion" class="form-control"></select></label>
+        <label class="pro-f"><span>Fecha <i data-fd="interFecha"></i></span><input type="date" id="sigE_interFecha" class="form-control"></label>
+        <label class="pro-f"><span>Tipo <i data-fd="interTipo"></i></span><select id="sigE_interTipo" class="form-control"></select></label>
+        <label class="pro-f"><span>Tema breve (comercial) <i data-fd="interTema"></i></span><input id="sigE_interTema" class="form-control" maxlength="120" autocomplete="off"></label>
+        <label class="pro-f"><span>Enlace al hilo (instagram.com) <i data-fd="interEnlace"></i></span><input id="sigE_interEnlace" class="form-control" inputmode="url" autocomplete="off"></label>
+        <label class="pro-f pro-chk"><input type="checkbox" id="sigE_interEnlaceAutorizado"><span>Está autorizado guardar este enlace</span></label>
+      </div>
+      <div class="pro-sec">Esta carga</div>
+      <div class="pro-grid">
+        <label class="pro-f"><span>Fuente de lo que estás guardando</span><select id="sigE_fuente" class="form-control"></select></label>
+        <label class="pro-f"><span>Fecha de la verificación</span><input type="date" id="sigE_fecha" class="form-control"></label>
+      </div>
+      <p id="sigEdErr" style="color:#ef4444;font-size:12px;margin:8px 0 0;min-height:16px;"></p>
+      <div style="display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;"><button class="btn btn-secondary btn-sm" onclick="sigEdCerrar()">Cancelar</button><button class="btn btn-primary btn-sm" id="sigEdBtn" onclick="sigEdGuardar()">Guardar</button></div>
+    </div>
+  </div>
+</div>
+<div id="proImpModal" class="modal-overlay hidden">
+  <div class="modal" style="max-width:640px;">
+    <div class="modal-header"><h3>Importar negocios</h3><button class="modal-close" onclick="proImpCerrar()">×</button></div>
+    <div class="modal-body">
+      <p style="font-size:13px;margin:0 0 10px;">Se puede repetir sin duplicar: si el negocio ya existe (mismo WhatsApp, email, Instagram, sitio o nombre+ciudad) solo se completan datos y <b>se respetan tus ediciones, el estado, la demo, el envío y las notas</b>. Primero ves la vista previa.</p>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;align-items:center;">
+        <input id="proImpFile" type="file" accept=".json,.csv" onchange="proImpArchivo(this)" style="max-width:100%;font-size:12px;">
+        <button class="btn btn-secondary btn-sm" onclick="proImpSemilla()">Ver la lista inicial (22 negocios)</button>
+      </div>
+      <div id="proImpPrev"></div>
+      <p id="proImpErr" style="color:#ef4444;font-size:12px;margin:8px 0 0;min-height:16px;"></p>
+      <div style="display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;"><button class="btn btn-secondary btn-sm" onclick="proImpCerrar()">Cancelar</button><button class="btn btn-primary btn-sm" id="proImpAplicar" style="display:none;" onclick="proImpAplicar()">Importar ahora</button></div>
+    </div>
+  </div>
+</div>
+
 <div id="potChatModal" class="modal-overlay hidden">
   <div class="modal" style="max-width:480px;">
     <div class="modal-header"><h3 id="potChatTitulo">Escribir</h3><button class="modal-close" onclick="potChatCerrar()">×</button></div>
@@ -2695,6 +2889,7 @@
       <button class="modal-close" onclick="closeLeadModal()">×</button>
     </div>
     <div class="modal-body">
+      <div id="lead-inicio" style="display:none;font-size:12px;color:var(--text-muted);margin:0 0 10px;font-weight:600;"></div>
       <div class="form-grid">
         <div class="form-group">
           <label>Nombre</label>
@@ -2752,7 +2947,7 @@
 <script type="module">
   import { requireAuth, logoutUser, getSessionToken, changePassword } from '../js/auth.js';
   import { montarConectorClaude } from '../js/claude-conector.js?v=1';
-  import { getAllClients, transcribirReel, traducirTexto, reorderClients, createClient, createColaborador, getClientData, saveClientData, getTareas, saveTarea, saveTareasList, deleteTarea, getContenidos, saveContenido, deleteContenido, getCampanas, getColaboradores, getEquipo, updateColaborador, deleteColaborador, getInformes, aprobarInforme, desaprobarInforme, eliminarInforme, generarInformesManual, enviarResumenEquipoManual, previewResumenEquipo, getEmailStats, getProcesos, saveProcesos, getAgencias, updateAgencia, getPrecioMP, setPrecioMP, getIdeas, saveIdea, deleteIdea, migrarIdeasContenidoPropias, getClaudeConfig, setClaudeApiKey, preguntarClaude, getIntegracionesChatGPT, crearIntegracionChatGPT, revocarIntegracionChatGPT, getCuentasPubAgencia, setCuentasPubAgencia, getWebhookConfig, setWebhookConfig, getLeads, saveLead, deleteLead, getRecursos, saveRecursos, getVerticalesAgencia, setVerticalesAgencia, getNotificaciones, actualizarNotificacion, marcarTodasNotifsLeidasApi, suscribirPush, desuscribirPush, probarPush, getChatMensajes, enviarMensajeChat, getChatNoLeidos, getEmkConfig, setEmkConfig, getAgenteEstado, agenteClaude, getVentasPanel, getNewsletterMetricas, getVentasPanelMeses, getVentasPanelConfig, setVentasPanelConfig, getAdsConexiones, conectarMetaAds, quitarConexionAds, getVisitas, getListaTipo, saveListaTipo } from '../js/data.js?v=41';
+  import { getAllClients, transcribirReel, traducirTexto, reorderClients, createClient, createColaborador, getClientData, saveClientData, getTareas, saveTarea, saveTareasList, deleteTarea, getContenidos, saveContenido, deleteContenido, getCampanas, getColaboradores, getEquipo, updateColaborador, deleteColaborador, getInformes, aprobarInforme, desaprobarInforme, eliminarInforme, generarInformesManual, enviarResumenEquipoManual, previewResumenEquipo, getEmailStats, getProcesos, saveProcesos, getAgencias, updateAgencia, getPrecioMP, setPrecioMP, getIdeas, saveIdea, deleteIdea, migrarIdeasContenidoPropias, getClaudeConfig, setClaudeApiKey, preguntarClaude, getIntegracionesChatGPT, crearIntegracionChatGPT, revocarIntegracionChatGPT, getCuentasPubAgencia, setCuentasPubAgencia, getWebhookConfig, setWebhookConfig, getLeads, saveLead, deleteLead, getRecursos, saveRecursos, getVerticalesAgencia, setVerticalesAgencia, getNotificaciones, actualizarNotificacion, marcarTodasNotifsLeidasApi, suscribirPush, desuscribirPush, probarPush, getChatMensajes, enviarMensajeChat, getChatNoLeidos, getEmkConfig, setEmkConfig, getAgenteEstado, agenteClaude, getVentasPanel, getNewsletterMetricas, getVentasPanelMeses, getVentasPanelConfig, setVentasPanelConfig, getAdsConexiones, conectarMetaAds, quitarConexionAds, getVisitas, getListaTipo, saveListaTipo } from '../js/data.js?v=44';
   import { DEMO_MODE, WORKER_URL } from '../js/firebase.js';
   import { ESTADOS_CONT, ESTADOS_EN_CURSO, tipoDe, estadosPara, normEstado, opcionesEstado, estadoColor } from '../js/estados.js?v=1';
 
@@ -3006,7 +3201,7 @@
     if (_cpPromise) return _cpPromise;
     _cpPromise = (async () => {
       const host = document.getElementById('cp-app');
-      const res = await fetch('../app/index.html?hv=80');
+      const res = await fetch('../app/index.html?hv=81');
       if (!res.ok) throw new Error('No se pudo cargar el panel (' + res.status + ')');
       const doc = new DOMParser().parseFromString(await res.text(), 'text/html');
       host.innerHTML = '<div class="cp-head"><div class="cp-head-txt"><div class="cp-title" id="topbar-title"></div><div class="cp-sub" id="topbar-sub"></div></div><div class="topbar-right cp-actions" id="topbar-actions"></div></div><div id="main-content"></div>';
@@ -3022,7 +3217,7 @@
       });
       window.__HUB_HOSTED__ = true;
       const listo = new Promise(r => { window.addEventListener('hub-cp-ready', r, { once: true }); setTimeout(r, 10000); });
-      await import('../js/app.js?v=123');
+      await import('../js/app.js?v=124');
       await listo;
       mostrarContenidosPropiosListo();
     })().catch(err => {
@@ -9227,6 +9422,12 @@
     }
   }
 
+  // Fecha en la que arrancó el recorrido del lead: la más antigua entre su alta y el primer movimiento de su historial (hora de Argentina).
+  function fechaInicioLead(l) {
+    const ts = [l && l.creadoEn, ...((l && l.historial) || []).map(h => h && h.fecha)].map(x => Date.parse(x)).filter(n => !isNaN(n));
+    if (!ts.length) return '';
+    return new Date(Math.min(...ts)).toLocaleDateString('es-AR', { timeZone: 'America/Argentina/Buenos_Aires', day: '2-digit', month: '2-digit', year: 'numeric' });
+  }
   function renderLeadsBoard() {
     const board = document.getElementById('leadsBoard');
     actualizarFiltroEtiquetas();
@@ -9258,6 +9459,7 @@
                 ${l.email ? `<div style="font-size:11px;margin-top:4px;color:var(--text-muted);">✉️ ${escapeHtml(l.email)}</div>` : ''}
                 ${l.telefono ? `<div style="font-size:11px;margin-top:2px;color:var(--text-muted);">📱 ${l.telefono}</div>` : ''}
                 ${l.origen ? `<div style="font-size:10.5px;margin-top:4px;color:var(--text-muted);font-style:italic;">${l.origen}</div>` : ''}
+                ${fechaInicioLead(l) ? `<div style="font-size:11px;margin-top:4px;color:var(--text-muted);">📅 Inició el recorrido: <b>${fechaInicioLead(l)}</b></div>` : ''}
               </div>
             `).join('')}
           </div>
@@ -9296,6 +9498,7 @@
     _editingLeadId = id || null;
     const l = id ? _leadsCache.find(x => x.id === id) : null;
     document.getElementById('lead-modal-title').textContent = l ? 'Editar lead' : 'Nuevo lead';
+    const ini = document.getElementById('lead-inicio'); if (ini) { const f = l ? fechaInicioLead(l) : ''; ini.textContent = f ? '📅 Inició el recorrido: ' + f : ''; ini.style.display = f ? '' : 'none'; }
     document.getElementById('lead-nombre').value = l?.nombre || '';
     document.getElementById('lead-apellido').value = l?.apellido || '';
     document.getElementById('lead-email').value = l?.email || '';
@@ -10330,9 +10533,11 @@
 <script src="../js/theme.js?v=3"></script>
 <script type="module" src="../js/kanban-movil.js?v=1"></script>
 <script src="../js/heal.js?v=1"></script>
-<script type="module" src="../js/potenciales.js?v=5"></script>
+<script type="module" src="../js/potenciales.js?v=8"></script>
+<script type="module" src="../js/prospeccion.js?v=3"></script>
+<script type="module" src="../js/seguidores-ig.js?v=1"></script>
 <script src="../js/refresh.js?v=1"></script>
-<script type="module" src="../js/instagram.js?v=36"></script>
-<script type="module" src="../js/estadisticas.js?v=1"></script>
+<script type="module" src="../js/instagram.js?v=38"></script>
+<script type="module" src="../js/estadisticas.js?v=2"></script>
 </body>
 </html>

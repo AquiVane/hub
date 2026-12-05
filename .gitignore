@@ -1,0 +1,6 @@
+
+# Seguidores IG: nunca versionar exportaciones reales de Meta (datos personales)
+followers_*.json
+following*.json
+**/followers_and_following/
+exports-ig/

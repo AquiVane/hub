@@ -1122,8 +1122,17 @@ export async function getPotenciales() { if (DEMO_MODE) return { total: 0, items
 export async function getPotencialSemana(id) { return api('GET', `/admin/potenciales/semanas/${encodeURIComponent(id)}`); }
 export async function sincronizarPotenciales() { return api('POST', '/admin/potenciales/sincronizar'); }
 export async function actualizarPotencial(body) { return api('POST', '/admin/potenciales/contacto', body); }
+export async function completarEtapasPotenciales() { return api('POST', '/admin/potenciales/etapas'); }
 export async function conversacionPotencial(usuario) { return api('GET', '/admin/potenciales/conversacion?usuario=' + encodeURIComponent(usuario)); }
 export async function mensajePotencial(usuario, texto) { return api('POST', '/admin/potenciales/mensaje', { usuario, texto }); }
+// ── Prospección (CRM): negocios a los que se les va a proponer algo. Ninguna de estas llamadas contacta a nadie. ──
+export async function getProspectos(q = {}) { if (DEMO_MODE) return { total: 0, items: [], resumen: {}, estados: [] }; const p = new URLSearchParams(); Object.entries(q).forEach(([k, v]) => { if (v) p.set(k, v); }); return api('GET', '/admin/prospeccion' + (p.toString() ? '?' + p : '')); }
+export async function crearProspecto(body) { return api('POST', '/admin/prospeccion', body); }
+export async function guardarProspecto(id, body) { return api('PUT', `/admin/prospeccion/${encodeURIComponent(id)}`, body); }
+export async function borrarProspecto(id) { return api('DELETE', `/admin/prospeccion/${encodeURIComponent(id)}`); }
+export async function notaProspecto(id, texto) { return api('POST', `/admin/prospeccion/${encodeURIComponent(id)}/nota`, { texto }); }
+export async function importarProspectos(items, aplicar) { return api('POST', '/admin/prospeccion/importar', { items, aplicar: aplicar === true }); }
+export async function convertirProspecto(id, body) { return api('POST', `/admin/prospeccion/${encodeURIComponent(id)}/convertir`, body); }
 export async function potencialAlCrm(usuario) { return api('POST', '/admin/potenciales/crm', { usuario }); }
 export async function descargarContactosInstagram() {
   if (DEMO_MODE) throw new Error('En modo demo no hay contactos.');
@@ -1175,4 +1184,10 @@ export async function getMapasCalor(params = {}) {
   const qs = new URLSearchParams();
   Object.entries(params).forEach(([k, v]) => { if (v !== '' && v != null) qs.set(k, v); });
   return api('GET', '/admin/hm/datos?' + qs.toString());
+}
+
+// ── Seguidores IG (CRM, solo admin): se llama SIN la caché sin conexión, para que 31.000 filas de personas no queden guardadas en el dispositivo ──
+export async function segIg(method, path, body) {
+  if (DEMO_MODE) return { items: [], total: 0, totalRegistros: 0, fotos: [], cohortes: [], totales: {}, cobertura: {} };
+  return rawApi(method, '/admin/seguidores-ig' + path, body === undefined ? null : body);
 }

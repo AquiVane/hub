@@ -1,6 +1,6 @@
 // "Potenciales redes sociales" dentro del CRM: lista de quienes comentaron o escribieron por privado (Instagram/Facebook),
 // con etiqueta "Potencial cliente", seguimiento, Excel y los Excel semanales que genera el sistema solo.
-import { getPotenciales, getPotencialSemana, sincronizarPotenciales, actualizarPotencial, potencialAlCrm, conversacionPotencial, mensajePotencial } from './data.js?v=41';
+import { getPotenciales, getPotencialSemana, sincronizarPotenciales, actualizarPotencial, potencialAlCrm, conversacionPotencial, mensajePotencial, completarEtapasPotenciales } from './data.js?v=44';
 
 const esc = t => String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const $ = id => document.getElementById(id);
@@ -79,17 +79,28 @@ function pintarSemanas() {
 window.cargarPotenciales = async function (forzar) {
   if (cargado && !forzar) { pintar(); return; }
   $('potTabla').innerHTML = '<p class="text-muted text-sm">Cargando…</p>';
-  try { const d = await getPotenciales(); items = d.items || []; semanas = d.semanas || []; cargado = true; pag = 1; pintar(); pintarSemanas(); const n = $('crmRedesConteo'); if (n) n.textContent = ` (${d.total || items.length})`; }
+  try { const d = await getPotenciales(); items = d.items || []; semanas = d.semanas || []; cargado = true; pag = 1; pintar(); pintarSemanas(); const n = $('crmRedesConteo'); if (n) n.textContent = ` (${d.total || items.length})`; if (d.sinEtapa > 0) completarEnSegundoPlano(); }
   catch (e) { $('potTabla').innerHTML = `<p style="color:#ef4444;">${esc(e.message || 'No se pudo cargar.')}</p>`; }
 };
 
-// Pestañas arriba del CRM: tablero principal (email marketing y demás) | Potenciales redes sociales
+// Los contactos viejos todavía sin etapa se completan de a tandas, sin frenar la lista; al terminar se refresca sola.
+let completando = false;
+async function completarEnSegundoPlano() {
+  if (completando) return; completando = true;
+  try {
+    for (let i = 0; i < 8; i++) { const r = await completarEtapasPotenciales(); if (!r.hechos || !r.quedan) break; }
+    const d = await getPotenciales(); items = d.items || items; pintar();
+  } catch { /* si falla, se reintenta la próxima vez que se abra */ }
+  completando = false;
+}
+
+// Pestañas arriba del CRM: tablero principal (email marketing y demás) | Potenciales redes sociales | Prospección
 window.crmVista = function (v) {
-  const redes = v === 'redes';
-  $('crmPrincipal').classList.toggle('hidden', redes);
-  $('crmRedes').classList.toggle('hidden', !redes);
-  $('crmTabPrincipal').classList.toggle('active', !redes); $('crmTabRedes').classList.toggle('active', redes);
-  if (redes) window.cargarPotenciales();
+  const vistas = { principal: 'crmPrincipal', redes: 'crmRedes', prospeccion: 'crmProspeccion', seguidores: 'crmSeguidores' }, tabs = { principal: 'crmTabPrincipal', redes: 'crmTabRedes', prospeccion: 'crmTabProsp', seguidores: 'crmTabSeg' };
+  Object.keys(vistas).forEach(k => { $(vistas[k]).classList.toggle('hidden', k !== v); $(tabs[k]).classList.toggle('active', k === v); });
+  if (v === 'redes') window.cargarPotenciales();
+  if (v === 'prospeccion' && window.cargarProspeccion) window.cargarProspeccion();
+  if (v === 'seguidores' && window.cargarSeguidores) window.cargarSeguidores();
 };
 
 // ── Chat: escribirle a la persona desde el Hub (le llega por DM de Instagram) ─────────────────────
@@ -106,7 +117,7 @@ window.potChat = async function (usuario) {
   $('potChatTexto').value = ''; $('potChatErr').textContent = '';
   $('potChatHilo').innerHTML = '<p class="text-muted text-sm" style="margin:0;">Cargando la conversación…</p>';
   $('potChatModal').classList.remove('hidden');
-  try { const r = await conversacionPotencial(usuario); $('potChatHilo').innerHTML = r.sinId ? '<p class="text-muted text-sm" style="margin:0;">No figura en las conversaciones recientes de Instagram (solo comentó y nunca se abrió un chat), así que todavía no puedo mostrar ni mandar mensajes. Se habilita apenas escriba o toque un botón.</p>' : burbujas(r.mensajes || []); }
+  try { const r = await conversacionPotencial(usuario); $('potChatHilo').innerHTML = (r.sinId || r.sinConversacion) ? '<p class="text-muted text-sm" style="margin:0;">Todavía no hay una conversación con esta persona (solo comentó y nunca se abrió un chat). Se habilita apenas escriba o toque un botón.</p>' : burbujas(r.mensajes || []); }
   catch (e) { $('potChatHilo').innerHTML = `<p style="color:#ef4444;font-size:13px;margin:0;">${esc(e.message || 'No se pudo cargar.')}</p>`; }
   const h = $('potChatHilo'); h.scrollTop = h.scrollHeight;
 };
