@@ -1,6 +1,6 @@
 // «Prospección» dentro del CRM: negocios a los que se les va a proponer algo (separado de Potenciales redes sociales y del email marketing).
 // REGLA: nada de acá contacta a nadie. «Enviado» es un dato que se anota a mano; el envío real lo hace una persona por fuera del Hub.
-import { getProspectos, crearProspecto, guardarProspecto, borrarProspecto, notaProspecto, importarProspectos, convertirProspecto, getAllClients } from './data.js?v=44';
+import { getProspectos, crearProspecto, guardarProspecto, borrarProspecto, notaProspecto, importarProspectos, convertirProspecto, getAllClients } from './data.js?v=45';
 
 const esc = t => String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const $ = id => document.getElementById(id);
