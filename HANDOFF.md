@@ -1,5 +1,8 @@
 # HANDOFF — hub (frontend, Marketing Hub de COSMART)
 
+## 05/12/2026 — «Inventario COSMART» y «Mapa de productos» al día (sin cambios de código en este repo)
+- Ambos documentos viven en el KV del worker y se publican desde `cosmart-workers` (`clientes/cosmart/inventario` y `mapa-productos`, workflows `publicar-inventario.yml` y `publicar-mapa.yml`). El 05/12 se actualizaron con lo hecho de octubre a diciembre (mentorías, ebook de apps, Bitácora, Emprendedores/Profesionales, Estrategia por perfil, módulos nuevos del Hub, etc.) y se publicaron. Detalle y límites (embudos y canvas sin rehacer) en el HANDOFF de `cosmart-workers`, misma fecha.
+
 ## 05/12/2026 — Seguidores IG: filtro «Solo nuevos de la última importación» (rama `claude/seguidores-ig-nuevos`, SIN desplegar)
 - Pedido de Vaneh: sin ManyChat (no se reconecta: rompe las automatizaciones del Hub, ver HANDOFF de `cosmart-workers` 09/11) y sin señal de «nuevo seguidor» en la API pública de Meta, lo posible es: (1) este filtro (+ CSV que lo respeta): cuentas vistas por primera vez en la última foto cerrada de seguidores, con aviso si todavía no hay foto anterior; (2) PENDIENTE: bienvenida cuando alguien escribe/comenta por primera vez usando las automatizaciones de Instagram del Hub. Falta el texto de Vaneh (requiere su aprobación). Si en Meta for Developers aparece un campo de webhook de seguidores, se arma el alta automática.
 - Backend: `fotoDeNuevos()` y parámetro `nuevos=1` en `/admin/seguidores-ig` y `/exportar`. Front: `seguidores-ig.js?v=2`.
