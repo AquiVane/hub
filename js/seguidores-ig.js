@@ -1,13 +1,28 @@
 // «Seguidores IG» dentro del CRM (solo admin): inventario privado de los seguidores de @aqui.vaneh a partir de los archivos
 // OFICIALES de exportación de Meta. NO se conecta a Instagram, no da likes, no comenta, no manda DMs, no hace campañas.
 // Los archivos se leen en este navegador; solo viajan @, ID oficial (si existe) y fecha de seguimiento. Nada se guarda en el dispositivo.
-import { segIg } from './data.js?v=44';
+import { segIg } from './data.js?v=45';
 import { parsearArchivo, agrupar, enLotes, tipoPorNombre, base } from './seguidores-ig-parse.js';
 
 const esc = t => String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const $ = id => document.getElementById(id);
 const CUENTA = 'aqui.vaneh';
-const LOTE = 5000;
+// Lotes chicos: cada pedido tiene que terminar bien antes de los 20 s del navegador (con 5.000 se cortaba en el lote 4 de 7).
+const LOTE = 1000;
+const ESPERA_MS = [0, 4000, 10000, 20000, 30000];
+const dormir = (ms) => new Promise(r => setTimeout(r, ms));
+// Huella del contenido (cuenta + usuarios): sirve para saber que, al retomar, son LOS MISMOS archivos.
+function huellaDe(items) { let h = 0x811c9dc5; for (const it of items) { const t = String(it.u); for (let i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; } } return 'h' + items.length + 'x' + h.toString(36); }
+// Un lote se reintenta solo si el corte fue de red/tiempo o si el servidor todavía estaba guardando el anterior (es idempotente: repetirlo no duplica).
+async function enviarLote(cuerpo, avisar) {
+  let ultimo;
+  for (let n = 0; n < ESPERA_MS.length; n++) {
+    if (ESPERA_MS[n]) { avisar(`Se cortó la conexión: reintentando en ${Math.round(ESPERA_MS[n] / 1000)} s (intento ${n + 1} de ${ESPERA_MS.length})…`); await dormir(ESPERA_MS[n]); }
+    try { return await segIg('POST', '/importar', cuerpo); }
+    catch (e) { ultimo = e; if (!(e.isNet || /anterior|reintent/i.test(e.message || ''))) throw e; }
+  }
+  throw ultimo;
+}
 const L = {
   relacion: [['', '—'], ['nos_sigue', 'Nos sigue'], ['lo_seguimos', 'Lo seguimos'], ['mutua', 'Mutua']],
   visibilidad: [['', 'Sin dato'], ['publico', 'Público'], ['privado', 'Privado'], ['no_verificable', 'No verificable']],
@@ -140,7 +155,7 @@ async function cargarFotos() {
     const d = await segIg('GET', '/fotos' + q({}));
     c.innerHTML = d.fotos.length ? `<table class="data-table sig-tabla"><thead><tr><th>Fecha de la foto</th><th>Lista</th><th>Cuentas</th><th>Nuevas</th><th>Reaparecen</th><th>Marcadas «no presente»</th><th>Estado</th></tr></thead><tbody>${d.fotos.map(f => `<tr>
       <td data-l="Fecha">${fecha(f.fecha)}</td><td data-l="Lista">${f.tipo === 'followers' ? 'Seguidores' : 'Seguidos'}</td><td data-l="Cuentas">${num(f.recibidos)}</td><td data-l="Nuevas">${num(f.nuevos)}</td><td data-l="Reaparecen">${num(f.reaparecidos)}</td><td data-l="No presentes">${f.completa ? num(f.ausentes) : '—'}</td>
-      <td data-l="Estado">${!f.cerrada ? '<span style="color:#ef4444;font-weight:700;">Sin cerrar (se cortó)</span>' : f.completa ? '<span style="color:#22c55e;font-weight:700;">Completa</span>' : `<span style="color:#f59e0b;font-weight:700;">Parcial</span><small>No se marcaron bajas: ${esc(f.motivoIncompleta)}</small>`}</td></tr>`).join('')}</tbody></table>` : '<div class="empty-state"><p>Todavía no hay importaciones.</p></div>';
+      <td data-l="Estado">${!f.cerrada ? '<span style="color:#ef4444;font-weight:700;">Sin cerrar (se cortó)</span>' + (f.totalLotes ? `<small>${(f.lotes || []).length} de ${f.totalLotes} lotes · se retoma desde Importar</small>` : '<small>se retoma desde Importar</small>') : f.completa ? '<span style="color:#22c55e;font-weight:700;">Completa</span>' : `<span style="color:#f59e0b;font-weight:700;">Parcial</span><small>No se marcaron bajas: ${esc(f.motivoIncompleta)}</small>`}</td></tr>`).join('')}</tbody></table>` : '<div class="empty-state"><p>Todavía no hay importaciones.</p></div>';
   } catch (e) { c.innerHTML = `<p style="color:#ef4444;padding:14px;">${esc(e.message || 'No se pudo cargar.')}</p>`; }
 }
 
@@ -198,7 +213,12 @@ window.sigImpArchivos = async function (inp) {
     if (grupos.ignorados.length) html += `<p class="text-muted" style="font-size:12px;">Se ignoraron (no se abrieron): ${grupos.ignorados.map(esc).join(', ')}</p>`;
     for (const t of tipos) {
       const g = grupos[t]; g.prev = await segIg('POST', '/importar', { cuenta: CUENTA, accion: 'previsualizar', tipo: t, archivos: g.archivos, items: g.items });
-      const p = g.prev;
+      const p = g.prev; g.huella = huellaDe(g.items);
+      try { g.sinCerrar = (await segIg('POST', '/importar', { cuenta: CUENTA, accion: 'estado', tipo: t })).sinCerrar || null; } catch (e) { g.sinCerrar = null; }
+      const sc = g.sinCerrar; g.retoma = !!sc && sc.recibidos <= p.validos && (!sc.huella || sc.huella === g.huella);
+      const avisoRetoma = !sc ? '' : g.retoma
+        ? `<p style="color:#38bdf8;font-size:13px;margin:6px 0 0;">↻ Hay una importación sin cerrar del ${esc(fecha(sc.fecha))} con <b>${num(sc.recibidos)}</b> cuentas ya guardadas. Al importar se <b>retoma desde ahí</b>: no duplica, no borra, no marca bajas y mantiene tus ediciones.</p>`
+        : `<p style="color:#f59e0b;font-size:12px;margin:6px 0 0;">Hay una importación sin cerrar del ${esc(fecha(sc.fecha))}, pero es de otros archivos: no se mezcla (queda como «Sin cerrar»).</p>`;
       html += `<div class="pro-box" style="margin-bottom:10px;"><div class="sig-h">${t === 'followers' ? 'Seguidores' : 'Seguidos'} · ${g.archivos.length} archivo(s)</div>
         <div class="text-muted" style="font-size:12px;margin-bottom:6px;">${g.archivos.map(esc).join(', ')}</div>
         <ul class="sig-lista"><li>Filas leídas: <b>${num(g.filas)}</b> · cuentas válidas únicas: <b>${num(p.validos)}</b></li>
@@ -206,6 +226,7 @@ window.sigImpArchivos = async function (inp) {
         <li>Con fecha de seguimiento: <b>${num(p.conFechaDeSeguimiento)}</b> · sin fecha: <b>${num(p.validos - p.conFechaDeSeguimiento)}</b></li>
         <li>Repetidas dentro de los archivos: <b>${num(p.repetidosEnArchivos)}</b> · inválidas: <b style="color:${p.invalidos ? '#ef4444' : 'inherit'}">${num(p.invalidos)}</b></li>
         <li>Hoy figuran ${num(p.presentesAntes)} presentes; <b>${num(p.presentesQueFaltan)}</b> no vienen en esta foto${p.presentesAntes ? '' : ' (es la primera)'}.</li></ul>
+        ${avisoRetoma}
         ${p.archivosCompletos ? '' : `<p style="color:#f59e0b;font-size:12px;margin:6px 0 0;">⚠ ${p.archivosFaltantes.length ? 'Faltan archivos followers_' + p.archivosFaltantes.join(', followers_') : 'Los nombres de archivo no son consecutivos'}: sería una importación PARCIAL (se suman cuentas pero no se marca a nadie como «no presente»).</p>`}
         ${grupos.errores.filter(e => g.archivos.includes(e.archivo)).concat(p.muestraErrores?.length ? [{ archivo: '', detalle: `Ejemplos de filas inválidas: ${p.muestraErrores.slice(0, 5).map(m => 'fila ' + m.fila).join(', ')}` }] : []).map(e => `<p style="color:#ef4444;font-size:12px;margin:4px 0 0;">${esc(e.archivo)} ${esc(e.detalle)}</p>`).join('')}</div>`;
     }
@@ -221,12 +242,20 @@ window.sigImpAplicar = async function () {
   try {
     for (const t of ['followers', 'following']) {
       const g = grupos[t]; if (!g.archivos.length) continue;
-      const fotoId = 'ft_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8); const lotes = enLotes(g.items, LOTE);
-      for (let i = 0; i < lotes.length; i++) { aviso(`Importando ${t === 'followers' ? 'seguidores' : 'seguidos'}: lote ${i + 1} de ${lotes.length}…`); await segIg('POST', '/importar', { cuenta: CUENTA, accion: 'lote', tipo: t, fotoId, fecha: fechaF, items: lotes[i] }); }
-      const r = await segIg('POST', '/importar', { cuenta: CUENTA, accion: 'cerrar', tipo: t, fotoId, fecha: fechaF, archivos: g.archivos, completaConfirmada: $('sigImpCompleta').checked, totalEsperado: t === 'followers' ? $('sigImpTotal').value : '', forzarAusentes: $('sigImpForzar').checked });
+      const retoma = g.retoma && g.sinCerrar; const fotoId = retoma ? g.sinCerrar.fotoId : 'ft_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+      const fechaFoto = retoma ? g.sinCerrar.fecha : fechaF; const lotes = enLotes(g.items, LOTE);
+      const hechos = retoma && g.sinCerrar.huella === g.huella && g.sinCerrar.loteTam === LOTE ? new Set(g.sinCerrar.lotes) : new Set();
+      for (let i = 0; i < lotes.length; i++) {
+        if (hechos.has(i)) continue;
+        const etiqueta = t === 'followers' ? 'seguidores' : 'seguidos'; const aviso1 = (m) => aviso(`${m}`);
+        aviso(`Importando ${etiqueta}: lote ${i + 1} de ${lotes.length}${retoma ? ' (retomando)' : ''}…`);
+        await enviarLote({ cuenta: CUENTA, accion: 'lote', tipo: t, fotoId, fecha: fechaFoto, items: lotes[i], lote: i, totalLotes: lotes.length, loteTam: LOTE, huella: g.huella, validosTotales: g.prev.validos }, aviso1);
+      }
+      aviso('Cerrando la foto…');
+      const r = await segIg('POST', '/importar', { cuenta: CUENTA, accion: 'cerrar', tipo: t, fotoId, fecha: fechaFoto, archivos: g.archivos, completaConfirmada: $('sigImpCompleta').checked, totalEsperado: t === 'followers' ? $('sigImpTotal').value : '', forzarAusentes: $('sigImpForzar').checked, validosEsperados: g.prev.validos });
       resumenHtml += `<p style="font-size:13px;margin:0 0 6px;"><b>${t === 'followers' ? 'Seguidores' : 'Seguidos'}:</b> ${num(r.foto.nuevos)} nuevas, ${num(r.foto.reaparecidos)} reaparecen. ${r.completa ? `Foto <b style="color:#22c55e;">completa</b>: ${num(r.ausentes)} marcadas «no presente» (siguen en el historial).` : `Foto <b style="color:#f59e0b;">parcial</b>: no se marcó ninguna baja (${esc(r.motivo)}).`}</p>`;
     }
     grupos = null; prev.innerHTML = resumenHtml; btn.style.display = 'none'; $('sigImpOpc').style.display = 'none'; aviso('Importación terminada.'); cargadoPanel = false;
-  } catch (e) { err.textContent = (e.message || 'Se cortó la importación.') + ' Podés repetirla: no duplica nada.'; }
+  } catch (e) { err.textContent = (e.message || 'Se cortó la importación.') + ' Quedó guardado lo ya confirmado y la foto sigue «Sin cerrar» (sin bajas). Volvé a elegir los MISMOS archivos: se retoma desde el último lote confirmado, sin duplicar.'; cargadoPanel = false; }
   btn.disabled = false;
 };

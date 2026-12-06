@@ -1779,7 +1779,7 @@
 
 <!-- Modal tarea interna COSMART -->
 <div id="internaModal" class="modal-overlay hidden">
-  <div class="modal" style="max-width:440px;">
+  <div class="modal" style="max-width:760px;">
     <div class="modal-header">
       <h3 id="interna-modal-title" style="flex:1;">Nueva tarea interna</h3>
       <button class="btn btn-secondary btn-sm hidden" id="copyLinkInternaBtn" title="Copiar link directo a esta tarea">🔗 Copiar link</button>
@@ -1947,7 +1947,7 @@
 </div>
 
 <div id="misTareaModal" class="modal-overlay hidden">
-  <div class="modal" style="max-width:460px;">
+  <div class="modal" style="max-width:760px;">
     <div class="modal-header">
       <h3 style="flex:1;">Tarea</h3>
       <button class="btn btn-secondary btn-sm" id="copyLinkMisTareaBtn" title="Copiar link directo a esta tarea">🔗 Copiar link</button>
@@ -2115,7 +2115,7 @@
 </div>
 
 <div id="nuevaMiTareaModal" class="modal-overlay hidden">
-  <div class="modal" style="max-width:460px;">
+  <div class="modal" style="max-width:760px;">
     <div class="modal-header">
       <h3>Nueva tarea</h3>
       <button class="modal-close" onclick="closeNuevaMiTareaModal()">×</button>
@@ -2952,7 +2952,7 @@
 <script type="module">
   import { requireAuth, logoutUser, getSessionToken, changePassword } from '../js/auth.js';
   import { montarConectorClaude } from '../js/claude-conector.js?v=1';
-  import { getAllClients, transcribirReel, traducirTexto, reorderClients, createClient, createColaborador, getClientData, saveClientData, getTareas, saveTarea, saveTareasList, deleteTarea, getContenidos, saveContenido, deleteContenido, getCampanas, getColaboradores, getEquipo, updateColaborador, deleteColaborador, getInformes, aprobarInforme, desaprobarInforme, eliminarInforme, generarInformesManual, enviarResumenEquipoManual, previewResumenEquipo, getEmailStats, getProcesos, saveProcesos, getAgencias, updateAgencia, getPrecioMP, setPrecioMP, getIdeas, saveIdea, deleteIdea, migrarIdeasContenidoPropias, getClaudeConfig, setClaudeApiKey, preguntarClaude, getIntegracionesChatGPT, crearIntegracionChatGPT, revocarIntegracionChatGPT, getCuentasPubAgencia, setCuentasPubAgencia, getWebhookConfig, setWebhookConfig, getLeads, saveLead, deleteLead, getRecursos, saveRecursos, getVerticalesAgencia, setVerticalesAgencia, getNotificaciones, actualizarNotificacion, marcarTodasNotifsLeidasApi, suscribirPush, desuscribirPush, probarPush, getChatMensajes, enviarMensajeChat, getChatNoLeidos, getEmkConfig, setEmkConfig, getAgenteEstado, agenteClaude, getVentasPanel, getNewsletterMetricas, getVentasPanelMeses, getVentasPanelConfig, setVentasPanelConfig, getAdsConexiones, conectarMetaAds, quitarConexionAds, getVisitas, getListaTipo, saveListaTipo } from '../js/data.js?v=44';
+  import { getAllClients, transcribirReel, traducirTexto, reorderClients, createClient, createColaborador, getClientData, saveClientData, getTareas, saveTarea, saveTareasList, deleteTarea, getContenidos, saveContenido, deleteContenido, getCampanas, getColaboradores, getEquipo, updateColaborador, deleteColaborador, getInformes, aprobarInforme, desaprobarInforme, eliminarInforme, generarInformesManual, enviarResumenEquipoManual, previewResumenEquipo, getEmailStats, getProcesos, saveProcesos, getAgencias, updateAgencia, getPrecioMP, setPrecioMP, getIdeas, saveIdea, deleteIdea, migrarIdeasContenidoPropias, getClaudeConfig, setClaudeApiKey, preguntarClaude, getIntegracionesChatGPT, crearIntegracionChatGPT, revocarIntegracionChatGPT, getCuentasPubAgencia, setCuentasPubAgencia, getWebhookConfig, setWebhookConfig, getLeads, saveLead, deleteLead, getRecursos, saveRecursos, getVerticalesAgencia, setVerticalesAgencia, getNotificaciones, actualizarNotificacion, marcarTodasNotifsLeidasApi, suscribirPush, desuscribirPush, probarPush, getChatMensajes, enviarMensajeChat, getChatNoLeidos, getEmkConfig, setEmkConfig, getAgenteEstado, agenteClaude, getVentasPanel, getNewsletterMetricas, getVentasPanelMeses, getVentasPanelConfig, setVentasPanelConfig, getAdsConexiones, conectarMetaAds, quitarConexionAds, getVisitas, getListaTipo, saveListaTipo } from '../js/data.js?v=45';
   import { DEMO_MODE, WORKER_URL } from '../js/firebase.js';
   import { ESTADOS_CONT, ESTADOS_EN_CURSO, tipoDe, estadosPara, normEstado, opcionesEstado, estadoColor } from '../js/estados.js?v=1';
 
@@ -5239,10 +5239,10 @@
   async function renderInSubtareas() {
     const list = document.getElementById('in-subtareas-list');
     const filas = await Promise.all(_inSubtareas.map(async (s, i) => `
-      <div style="display:flex;align-items:flex-start;gap:8px;padding:6px 10px;background:${s.done ? '#f0fdf4' : '#f8fafc'};border-radius:6px;border:1px solid ${s.done ? '#bbf7d0' : 'var(--border)'};">
+      <div style="display:flex;flex-wrap:wrap;align-items:flex-start;gap:8px;padding:6px 10px;background:${s.done ? '#f0fdf4' : '#f8fafc'};border-radius:6px;border:1px solid ${s.done ? '#bbf7d0' : 'var(--border)'};">
         <input type="checkbox" ${s.done ? 'checked' : ''} onchange="toggleInSubtarea(${i})" style="flex-shrink:0;margin-top:3px;">
         <textarea rows="1" class="subtarea-titulo-ta" oninput="autoGrowTextarea(this)" onchange="renombrarInSubtarea(${i}, this.value)" style="flex:1;min-width:0;font-size:13px;word-break:break-word;border:none;background:transparent;padding:2px 0;font-family:inherit;resize:none;overflow:hidden;line-height:1.4;${s.done ? 'text-decoration:line-through;color:var(--text-muted);' : ''}">${escapeHtml(s.titulo)}</textarea>
-        <select onchange="reasignarInSubtarea(${i}, this)" style="font-size:10px;color:var(--primary);font-weight:600;max-width:120px;border:none;background:transparent;cursor:pointer;flex-shrink:0;">${escapeHtml(await opcionesYoYColaboradoresHtml(s.asignado?.email || ''))}</select>
+        <select onchange="reasignarInSubtarea(${i}, this)" class="st-asignado" style="font-size:12px;color:var(--primary);font-weight:600;max-width:170px;border:1px solid var(--border);border-radius:6px;background:var(--surface);padding:3px 4px;cursor:pointer;flex-shrink:0;">${await opcionesYoYColaboradoresHtml(s.asignado?.email || '')}</select>
         <button type="button" onclick="eliminarInSubtarea(${i})" style="background:none;border:none;color:#cbd5e1;cursor:pointer;font-size:16px;padding:0 2px;flex-shrink:0;" title="Eliminar">×</button>
       </div>
     `));
@@ -6991,10 +6991,10 @@
     const list = document.getElementById('mt-subtareas-list');
     const clientIdActual = _misTareaModalIdx !== null ? _misTareasCache[_misTareaModalIdx]?.clientId : null;
     const filas = await Promise.all(_mtSubtareas.map(async (s, i) => `
-      <div style="display:flex;align-items:flex-start;gap:8px;padding:6px 10px;background:${s.done ? '#f0fdf4' : '#f8fafc'};border-radius:6px;border:1px solid ${s.done ? '#bbf7d0' : 'var(--border)'};">
+      <div style="display:flex;flex-wrap:wrap;align-items:flex-start;gap:8px;padding:6px 10px;background:${s.done ? '#f0fdf4' : '#f8fafc'};border-radius:6px;border:1px solid ${s.done ? '#bbf7d0' : 'var(--border)'};">
         <input type="checkbox" ${s.done ? 'checked' : ''} onchange="toggleMiSubtarea(${i})" style="flex-shrink:0;margin-top:3px;">
         <textarea rows="1" class="subtarea-titulo-ta" oninput="autoGrowTextarea(this)" onchange="renombrarMiSubtarea(${i}, this.value)" style="flex:1;min-width:0;font-size:13px;word-break:break-word;border:none;background:transparent;padding:2px 0;font-family:inherit;resize:none;overflow:hidden;line-height:1.4;${s.done ? 'text-decoration:line-through;color:var(--text-muted);' : ''}">${escapeHtml(s.titulo)}</textarea>
-        <select onchange="reasignarMiSubtarea(${i}, this)" style="font-size:10px;color:var(--primary);font-weight:600;max-width:120px;border:none;background:transparent;cursor:pointer;flex-shrink:0;">${escapeHtml(await opcionesYoYColaboradoresHtml(s.asignado?.email || '', clientIdActual))}</select>
+        <select onchange="reasignarMiSubtarea(${i}, this)" class="st-asignado" style="font-size:12px;color:var(--primary);font-weight:600;max-width:170px;border:1px solid var(--border);border-radius:6px;background:var(--surface);padding:3px 4px;cursor:pointer;flex-shrink:0;">${await opcionesYoYColaboradoresHtml(s.asignado?.email || '', clientIdActual)}</select>
         <button type="button" onclick="eliminarMiSubtarea(${i})" style="background:none;border:none;color:#cbd5e1;cursor:pointer;font-size:16px;padding:0 2px;flex-shrink:0;" title="Eliminar">×</button>
       </div>
     `));
@@ -7198,10 +7198,10 @@
     const list = document.getElementById('nmt-subtareas-list');
     const clientIdActual = document.getElementById('nmt-cliente').value;
     const filas = await Promise.all(_nmtSubtareas.map(async (s, i) => `
-      <div style="display:flex;align-items:flex-start;gap:8px;padding:6px 10px;background:${s.done ? '#f0fdf4' : '#f8fafc'};border-radius:6px;border:1px solid ${s.done ? '#bbf7d0' : 'var(--border)'};">
+      <div style="display:flex;flex-wrap:wrap;align-items:flex-start;gap:8px;padding:6px 10px;background:${s.done ? '#f0fdf4' : '#f8fafc'};border-radius:6px;border:1px solid ${s.done ? '#bbf7d0' : 'var(--border)'};">
         <input type="checkbox" ${s.done ? 'checked' : ''} onchange="toggleNmtSubtarea(${i})" style="flex-shrink:0;margin-top:3px;">
         <textarea rows="1" class="subtarea-titulo-ta" oninput="autoGrowTextarea(this)" onchange="renombrarNmtSubtarea(${i}, this.value)" style="flex:1;min-width:0;font-size:13px;word-break:break-word;border:none;background:transparent;padding:2px 0;font-family:inherit;resize:none;overflow:hidden;line-height:1.4;${s.done ? 'text-decoration:line-through;color:var(--text-muted);' : ''}">${escapeHtml(s.titulo)}</textarea>
-        <select onchange="reasignarNmtSubtarea(${i}, this)" style="font-size:10px;color:var(--primary);font-weight:600;max-width:120px;border:none;background:transparent;cursor:pointer;flex-shrink:0;">${escapeHtml(await opcionesYoYColaboradoresHtml(s.asignado?.email || '', clientIdActual))}</select>
+        <select onchange="reasignarNmtSubtarea(${i}, this)" class="st-asignado" style="font-size:12px;color:var(--primary);font-weight:600;max-width:170px;border:1px solid var(--border);border-radius:6px;background:var(--surface);padding:3px 4px;cursor:pointer;flex-shrink:0;">${await opcionesYoYColaboradoresHtml(s.asignado?.email || '', clientIdActual)}</select>
         <button type="button" onclick="eliminarNmtSubtarea(${i})" style="background:none;border:none;color:#cbd5e1;cursor:pointer;font-size:16px;padding:0 2px;flex-shrink:0;" title="Eliminar">×</button>
       </div>
     `));
@@ -10540,7 +10540,7 @@
 <script src="../js/heal.js?v=1"></script>
 <script type="module" src="../js/potenciales.js?v=8"></script>
 <script type="module" src="../js/prospeccion.js?v=3"></script>
-<script type="module" src="../js/seguidores-ig.js?v=4"></script>
+<script type="module" src="../js/seguidores-ig.js?v=5"></script>
 <script src="../js/refresh.js?v=1"></script>
 <script type="module" src="../js/instagram.js?v=38"></script>
 <script type="module" src="../js/estadisticas.js?v=2"></script>
