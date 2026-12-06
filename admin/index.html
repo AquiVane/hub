@@ -1776,7 +1776,7 @@
 
 <!-- Modal tarea interna COSMART -->
 <div id="internaModal" class="modal-overlay hidden">
-  <div class="modal" style="max-width:440px;">
+  <div class="modal" style="max-width:760px;">
     <div class="modal-header">
       <h3 id="interna-modal-title" style="flex:1;">Nueva tarea interna</h3>
       <button class="btn btn-secondary btn-sm hidden" id="copyLinkInternaBtn" title="Copiar link directo a esta tarea">🔗 Copiar link</button>
@@ -1944,7 +1944,7 @@
 </div>
 
 <div id="misTareaModal" class="modal-overlay hidden">
-  <div class="modal" style="max-width:460px;">
+  <div class="modal" style="max-width:760px;">
     <div class="modal-header">
       <h3 style="flex:1;">Tarea</h3>
       <button class="btn btn-secondary btn-sm" id="copyLinkMisTareaBtn" title="Copiar link directo a esta tarea">🔗 Copiar link</button>
@@ -2112,7 +2112,7 @@
 </div>
 
 <div id="nuevaMiTareaModal" class="modal-overlay hidden">
-  <div class="modal" style="max-width:460px;">
+  <div class="modal" style="max-width:760px;">
     <div class="modal-header">
       <h3>Nueva tarea</h3>
       <button class="modal-close" onclick="closeNuevaMiTareaModal()">×</button>
@@ -5236,10 +5236,10 @@
   async function renderInSubtareas() {
     const list = document.getElementById('in-subtareas-list');
     const filas = await Promise.all(_inSubtareas.map(async (s, i) => `
-      <div style="display:flex;align-items:flex-start;gap:8px;padding:6px 10px;background:${s.done ? '#f0fdf4' : '#f8fafc'};border-radius:6px;border:1px solid ${s.done ? '#bbf7d0' : 'var(--border)'};">
+      <div style="display:flex;flex-wrap:wrap;align-items:flex-start;gap:8px;padding:6px 10px;background:${s.done ? '#f0fdf4' : '#f8fafc'};border-radius:6px;border:1px solid ${s.done ? '#bbf7d0' : 'var(--border)'};">
         <input type="checkbox" ${s.done ? 'checked' : ''} onchange="toggleInSubtarea(${i})" style="flex-shrink:0;margin-top:3px;">
         <textarea rows="1" class="subtarea-titulo-ta" oninput="autoGrowTextarea(this)" onchange="renombrarInSubtarea(${i}, this.value)" style="flex:1;min-width:0;font-size:13px;word-break:break-word;border:none;background:transparent;padding:2px 0;font-family:inherit;resize:none;overflow:hidden;line-height:1.4;${s.done ? 'text-decoration:line-through;color:var(--text-muted);' : ''}">${escapeHtml(s.titulo)}</textarea>
-        <select onchange="reasignarInSubtarea(${i}, this)" style="font-size:10px;color:var(--primary);font-weight:600;max-width:120px;border:none;background:transparent;cursor:pointer;flex-shrink:0;">${escapeHtml(await opcionesYoYColaboradoresHtml(s.asignado?.email || ''))}</select>
+        <select onchange="reasignarInSubtarea(${i}, this)" class="st-asignado" style="font-size:12px;color:var(--primary);font-weight:600;max-width:170px;border:1px solid var(--border);border-radius:6px;background:var(--surface);padding:3px 4px;cursor:pointer;flex-shrink:0;">${await opcionesYoYColaboradoresHtml(s.asignado?.email || '')}</select>
         <button type="button" onclick="eliminarInSubtarea(${i})" style="background:none;border:none;color:#cbd5e1;cursor:pointer;font-size:16px;padding:0 2px;flex-shrink:0;" title="Eliminar">×</button>
       </div>
     `));
@@ -6988,10 +6988,10 @@
     const list = document.getElementById('mt-subtareas-list');
     const clientIdActual = _misTareaModalIdx !== null ? _misTareasCache[_misTareaModalIdx]?.clientId : null;
     const filas = await Promise.all(_mtSubtareas.map(async (s, i) => `
-      <div style="display:flex;align-items:flex-start;gap:8px;padding:6px 10px;background:${s.done ? '#f0fdf4' : '#f8fafc'};border-radius:6px;border:1px solid ${s.done ? '#bbf7d0' : 'var(--border)'};">
+      <div style="display:flex;flex-wrap:wrap;align-items:flex-start;gap:8px;padding:6px 10px;background:${s.done ? '#f0fdf4' : '#f8fafc'};border-radius:6px;border:1px solid ${s.done ? '#bbf7d0' : 'var(--border)'};">
         <input type="checkbox" ${s.done ? 'checked' : ''} onchange="toggleMiSubtarea(${i})" style="flex-shrink:0;margin-top:3px;">
         <textarea rows="1" class="subtarea-titulo-ta" oninput="autoGrowTextarea(this)" onchange="renombrarMiSubtarea(${i}, this.value)" style="flex:1;min-width:0;font-size:13px;word-break:break-word;border:none;background:transparent;padding:2px 0;font-family:inherit;resize:none;overflow:hidden;line-height:1.4;${s.done ? 'text-decoration:line-through;color:var(--text-muted);' : ''}">${escapeHtml(s.titulo)}</textarea>
-        <select onchange="reasignarMiSubtarea(${i}, this)" style="font-size:10px;color:var(--primary);font-weight:600;max-width:120px;border:none;background:transparent;cursor:pointer;flex-shrink:0;">${escapeHtml(await opcionesYoYColaboradoresHtml(s.asignado?.email || '', clientIdActual))}</select>
+        <select onchange="reasignarMiSubtarea(${i}, this)" class="st-asignado" style="font-size:12px;color:var(--primary);font-weight:600;max-width:170px;border:1px solid var(--border);border-radius:6px;background:var(--surface);padding:3px 4px;cursor:pointer;flex-shrink:0;">${await opcionesYoYColaboradoresHtml(s.asignado?.email || '', clientIdActual)}</select>
         <button type="button" onclick="eliminarMiSubtarea(${i})" style="background:none;border:none;color:#cbd5e1;cursor:pointer;font-size:16px;padding:0 2px;flex-shrink:0;" title="Eliminar">×</button>
       </div>
     `));
@@ -7195,10 +7195,10 @@
     const list = document.getElementById('nmt-subtareas-list');
     const clientIdActual = document.getElementById('nmt-cliente').value;
     const filas = await Promise.all(_nmtSubtareas.map(async (s, i) => `
-      <div style="display:flex;align-items:flex-start;gap:8px;padding:6px 10px;background:${s.done ? '#f0fdf4' : '#f8fafc'};border-radius:6px;border:1px solid ${s.done ? '#bbf7d0' : 'var(--border)'};">
+      <div style="display:flex;flex-wrap:wrap;align-items:flex-start;gap:8px;padding:6px 10px;background:${s.done ? '#f0fdf4' : '#f8fafc'};border-radius:6px;border:1px solid ${s.done ? '#bbf7d0' : 'var(--border)'};">
         <input type="checkbox" ${s.done ? 'checked' : ''} onchange="toggleNmtSubtarea(${i})" style="flex-shrink:0;margin-top:3px;">
         <textarea rows="1" class="subtarea-titulo-ta" oninput="autoGrowTextarea(this)" onchange="renombrarNmtSubtarea(${i}, this.value)" style="flex:1;min-width:0;font-size:13px;word-break:break-word;border:none;background:transparent;padding:2px 0;font-family:inherit;resize:none;overflow:hidden;line-height:1.4;${s.done ? 'text-decoration:line-through;color:var(--text-muted);' : ''}">${escapeHtml(s.titulo)}</textarea>
-        <select onchange="reasignarNmtSubtarea(${i}, this)" style="font-size:10px;color:var(--primary);font-weight:600;max-width:120px;border:none;background:transparent;cursor:pointer;flex-shrink:0;">${escapeHtml(await opcionesYoYColaboradoresHtml(s.asignado?.email || '', clientIdActual))}</select>
+        <select onchange="reasignarNmtSubtarea(${i}, this)" class="st-asignado" style="font-size:12px;color:var(--primary);font-weight:600;max-width:170px;border:1px solid var(--border);border-radius:6px;background:var(--surface);padding:3px 4px;cursor:pointer;flex-shrink:0;">${await opcionesYoYColaboradoresHtml(s.asignado?.email || '', clientIdActual)}</select>
         <button type="button" onclick="eliminarNmtSubtarea(${i})" style="background:none;border:none;color:#cbd5e1;cursor:pointer;font-size:16px;padding:0 2px;flex-shrink:0;" title="Eliminar">×</button>
       </div>
     `));

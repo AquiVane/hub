@@ -1883,3 +1883,11 @@ body.embed #embed-tabs .tab-btn { flex: 1 1 0; min-width: 0; text-align: center;
   #crmSeguidores .pro-chips { flex-wrap:wrap; overflow:visible; margin:0 0 12px; padding:0; }
   #crmSeguidores .pro-filtros input[type="date"] { width:100% !important; }
 }
+
+/* Subtareas en los modales de tareas del admin: asignación visible y sin encimarse (v68) */
+#misTareaModal .st-asignado, #nuevaMiTareaModal .st-asignado, #internaModal .st-asignado { min-width:120px; }
+#misTareaModal .modal-footer, #nuevaMiTareaModal .modal-footer, #internaModal .modal-footer { flex-wrap:wrap; }
+@media (max-width:600px) {
+  #misTareaModal .subtarea-titulo-ta, #nuevaMiTareaModal .subtarea-titulo-ta, #internaModal .subtarea-titulo-ta { flex:1 1 60% !important; }
+  #misTareaModal .st-asignado, #nuevaMiTareaModal .st-asignado, #internaModal .st-asignado { flex:1 1 100% !important; max-width:100% !important; order:5; }
+}
