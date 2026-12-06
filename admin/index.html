@@ -27,7 +27,7 @@
   <script>if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('/sw.js'));}</script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="../css/style.css?v=68">
+  <link rel="stylesheet" href="../css/style.css?v=70">
   <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
 <style>
   .cp-skeleton { display:flex; flex-direction:column; gap:12px; padding:4px 0; pointer-events:none; }
@@ -401,16 +401,18 @@
               <select id="sigPres" class="form-control" style="width:auto;font-size:12px;padding:4px 8px;" onchange="sigFiltrar(true)"><option value="">Presentes y no</option><option value="1">Siguen hoy</option><option value="0">No presentes</option></select>
               <select id="sigRev" class="form-control" style="width:auto;font-size:12px;padding:4px 8px;" onchange="sigFiltrar(true)"><option value="">Toda revisión</option><option value="pendiente">Pendiente</option><option value="revisado">Revisado</option><option value="dudoso">Dudoso</option></select>
               <select id="sigTema" class="form-control" style="width:auto;font-size:12px;padding:4px 8px;" onchange="sigFiltrar(true)"><option value="">Todo tema</option><option value="sin">Sin clasificar</option><option value="dinero_negocios_marketing_ia">Dinero/negocios/marketing/IA</option><option value="salud_bienestar">Salud/bienestar</option><option value="ambos">Ambos</option><option value="otro">Otro</option><option value="no_clasificable">No clasificable</option></select>
+              <select id="sigBien" class="form-control" style="width:auto;font-size:12px;padding:4px 8px;" onchange="sigFiltrar(true)"><option value="">Toda bienvenida</option><option value="pendiente">Bienvenida pendiente</option><option value="enviada">Bienvenida enviada</option><option value="no_enviar">No enviar</option><option value="sin_dato">Sin estado</option></select>
               <select id="sigVis" class="form-control" style="width:auto;font-size:12px;padding:4px 8px;" onchange="sigFiltrar(true)"><option value="">Toda visibilidad</option><option value="publico">Público</option><option value="privado">Privado</option><option value="no_verificable">No verificable</option><option value="sin_dato">Sin dato</option></select>
               <select id="sigAct" class="form-control" style="width:auto;font-size:12px;padding:4px 8px;" onchange="sigFiltrar(true)"><option value="">Toda actividad</option><option value="publica">Publica</option><option value="sin_publicaciones_visibles">Sin publicaciones visibles</option><option value="no_verificable">No verificable</option><option value="sin_dato">Sin dato</option></select>
               <select id="sigInt" class="form-control" style="width:auto;font-size:12px;padding:4px 8px;" onchange="sigFiltrar(true)"><option value="">Toda interacción</option><option value="si">Sí</option><option value="no_encontrada">No encontrada</option><option value="no_verificable">No verificable</option><option value="sin_dato">Sin dato</option></select>
               <label style="font-size:12px;color:var(--text-muted);">Siguen desde</label><input type="date" id="sigDesde" class="form-control" style="width:auto;font-size:12px;padding:4px 8px;" onchange="sigFiltrar(true)">
               <label style="font-size:12px;color:var(--text-muted);">hasta</label><input type="date" id="sigHasta" class="form-control" style="width:auto;font-size:12px;padding:4px 8px;" onchange="sigFiltrar(true)">
               <label style="font-size:12px;display:flex;align-items:center;gap:6px;"><input type="checkbox" id="sigSinFecha" onchange="sigFiltrar(true)"> Sin fecha</label>
-              <label style="font-size:12px;display:flex;align-items:center;gap:6px;"><input type="checkbox" id="sigNuevos" onchange="sigFiltrar(true)"> Solo nuevos de la última importación</label>
+              <label style="font-size:12px;display:flex;align-items:center;gap:6px;"><input type="checkbox" id="sigNuevos" onchange="sigFiltrar(true)"> Solo nuevos</label>
+              <label style="font-size:12px;color:var(--text-muted);">Nuevos = siguen desde</label><input type="date" id="sigNuevosDesde" class="form-control" style="width:auto;font-size:12px;padding:4px 8px;" onchange="sigConfigNuevos(this.value)">
               <select id="sigOrden" class="form-control" style="width:auto;font-size:12px;padding:4px 8px;" onchange="sigFiltrar(true)"><option value="">Más nuevos primero</option><option value="antiguos">Más antiguos primero</option><option value="usuario">Por @</option></select>
               <span id="sigConteo" style="font-size:12px;font-weight:700;"></span>
-              <span id="sigNuevosInfo" style="font-size:12px;color:var(--text-muted);"></span>
+              <span id="sigNuevosInfo" style="font-size:12px;color:var(--text-muted);flex-basis:100%;"></span>
             </div>
             <div class="card pro-card" style="padding:0;overflow-x:auto;"><div id="sigTabla"></div></div>
             <div class="sig-pag"><button class="btn btn-secondary btn-sm" id="sigPrev" onclick="sigPag(-1)">← Anterior</button><span id="sigPagInfo" style="font-size:12px;"></span><button class="btn btn-secondary btn-sm" id="sigNext" onclick="sigPag(1)">Siguiente →</button></div>
@@ -1685,6 +1687,7 @@
         <label class="pro-f"><span>Tema <i data-fd="tema"></i></span><select id="sigE_tema" class="form-control"></select></label>
         <label class="pro-f"><span>Nivel de evidencia (obligatorio para clasificar) <i data-fd="evidencia"></i></span><select id="sigE_evidencia" class="form-control"></select></label>
         <label class="pro-f"><span>Revisión <i data-fd="revision"></i></span><select id="sigE_revision" class="form-control"></select></label>
+        <label class="pro-f"><span>Bienvenida <i data-fd="bienvenida"></i></span><select id="sigE_bienvenida" class="form-control"></select></label>
         <label class="pro-f"><span>Vínculo (solo si Vaneh lo confirmó; fuente «Confirmada por Vaneh») <i data-fd="vinculo"></i></span><select id="sigE_vinculo" class="form-control"></select></label>
       </div>
       <div class="pro-sec">Interacción registrada <small class="text-muted" style="text-transform:none;">(solo tema comercial; sin copiar mensajes)</small></div>
@@ -1776,7 +1779,7 @@
 
 <!-- Modal tarea interna COSMART -->
 <div id="internaModal" class="modal-overlay hidden">
-  <div class="modal" style="max-width:440px;">
+  <div class="modal" style="max-width:760px;">
     <div class="modal-header">
       <h3 id="interna-modal-title" style="flex:1;">Nueva tarea interna</h3>
       <button class="btn btn-secondary btn-sm hidden" id="copyLinkInternaBtn" title="Copiar link directo a esta tarea">🔗 Copiar link</button>
@@ -1944,7 +1947,7 @@
 </div>
 
 <div id="misTareaModal" class="modal-overlay hidden">
-  <div class="modal" style="max-width:460px;">
+  <div class="modal" style="max-width:760px;">
     <div class="modal-header">
       <h3 style="flex:1;">Tarea</h3>
       <button class="btn btn-secondary btn-sm" id="copyLinkMisTareaBtn" title="Copiar link directo a esta tarea">🔗 Copiar link</button>
@@ -2112,7 +2115,7 @@
 </div>
 
 <div id="nuevaMiTareaModal" class="modal-overlay hidden">
-  <div class="modal" style="max-width:460px;">
+  <div class="modal" style="max-width:760px;">
     <div class="modal-header">
       <h3>Nueva tarea</h3>
       <button class="modal-close" onclick="closeNuevaMiTareaModal()">×</button>
@@ -5236,10 +5239,10 @@
   async function renderInSubtareas() {
     const list = document.getElementById('in-subtareas-list');
     const filas = await Promise.all(_inSubtareas.map(async (s, i) => `
-      <div style="display:flex;align-items:flex-start;gap:8px;padding:6px 10px;background:${s.done ? '#f0fdf4' : '#f8fafc'};border-radius:6px;border:1px solid ${s.done ? '#bbf7d0' : 'var(--border)'};">
+      <div style="display:flex;flex-wrap:wrap;align-items:flex-start;gap:8px;padding:6px 10px;background:${s.done ? '#f0fdf4' : '#f8fafc'};border-radius:6px;border:1px solid ${s.done ? '#bbf7d0' : 'var(--border)'};">
         <input type="checkbox" ${s.done ? 'checked' : ''} onchange="toggleInSubtarea(${i})" style="flex-shrink:0;margin-top:3px;">
         <textarea rows="1" class="subtarea-titulo-ta" oninput="autoGrowTextarea(this)" onchange="renombrarInSubtarea(${i}, this.value)" style="flex:1;min-width:0;font-size:13px;word-break:break-word;border:none;background:transparent;padding:2px 0;font-family:inherit;resize:none;overflow:hidden;line-height:1.4;${s.done ? 'text-decoration:line-through;color:var(--text-muted);' : ''}">${escapeHtml(s.titulo)}</textarea>
-        <select onchange="reasignarInSubtarea(${i}, this)" style="font-size:10px;color:var(--primary);font-weight:600;max-width:120px;border:none;background:transparent;cursor:pointer;flex-shrink:0;">${escapeHtml(await opcionesYoYColaboradoresHtml(s.asignado?.email || ''))}</select>
+        <select onchange="reasignarInSubtarea(${i}, this)" class="st-asignado" style="font-size:12px;color:var(--primary);font-weight:600;max-width:170px;border:1px solid var(--border);border-radius:6px;background:var(--surface);padding:3px 4px;cursor:pointer;flex-shrink:0;">${await opcionesYoYColaboradoresHtml(s.asignado?.email || '')}</select>
         <button type="button" onclick="eliminarInSubtarea(${i})" style="background:none;border:none;color:#cbd5e1;cursor:pointer;font-size:16px;padding:0 2px;flex-shrink:0;" title="Eliminar">×</button>
       </div>
     `));
@@ -6988,10 +6991,10 @@
     const list = document.getElementById('mt-subtareas-list');
     const clientIdActual = _misTareaModalIdx !== null ? _misTareasCache[_misTareaModalIdx]?.clientId : null;
     const filas = await Promise.all(_mtSubtareas.map(async (s, i) => `
-      <div style="display:flex;align-items:flex-start;gap:8px;padding:6px 10px;background:${s.done ? '#f0fdf4' : '#f8fafc'};border-radius:6px;border:1px solid ${s.done ? '#bbf7d0' : 'var(--border)'};">
+      <div style="display:flex;flex-wrap:wrap;align-items:flex-start;gap:8px;padding:6px 10px;background:${s.done ? '#f0fdf4' : '#f8fafc'};border-radius:6px;border:1px solid ${s.done ? '#bbf7d0' : 'var(--border)'};">
         <input type="checkbox" ${s.done ? 'checked' : ''} onchange="toggleMiSubtarea(${i})" style="flex-shrink:0;margin-top:3px;">
         <textarea rows="1" class="subtarea-titulo-ta" oninput="autoGrowTextarea(this)" onchange="renombrarMiSubtarea(${i}, this.value)" style="flex:1;min-width:0;font-size:13px;word-break:break-word;border:none;background:transparent;padding:2px 0;font-family:inherit;resize:none;overflow:hidden;line-height:1.4;${s.done ? 'text-decoration:line-through;color:var(--text-muted);' : ''}">${escapeHtml(s.titulo)}</textarea>
-        <select onchange="reasignarMiSubtarea(${i}, this)" style="font-size:10px;color:var(--primary);font-weight:600;max-width:120px;border:none;background:transparent;cursor:pointer;flex-shrink:0;">${escapeHtml(await opcionesYoYColaboradoresHtml(s.asignado?.email || '', clientIdActual))}</select>
+        <select onchange="reasignarMiSubtarea(${i}, this)" class="st-asignado" style="font-size:12px;color:var(--primary);font-weight:600;max-width:170px;border:1px solid var(--border);border-radius:6px;background:var(--surface);padding:3px 4px;cursor:pointer;flex-shrink:0;">${await opcionesYoYColaboradoresHtml(s.asignado?.email || '', clientIdActual)}</select>
         <button type="button" onclick="eliminarMiSubtarea(${i})" style="background:none;border:none;color:#cbd5e1;cursor:pointer;font-size:16px;padding:0 2px;flex-shrink:0;" title="Eliminar">×</button>
       </div>
     `));
@@ -7195,10 +7198,10 @@
     const list = document.getElementById('nmt-subtareas-list');
     const clientIdActual = document.getElementById('nmt-cliente').value;
     const filas = await Promise.all(_nmtSubtareas.map(async (s, i) => `
-      <div style="display:flex;align-items:flex-start;gap:8px;padding:6px 10px;background:${s.done ? '#f0fdf4' : '#f8fafc'};border-radius:6px;border:1px solid ${s.done ? '#bbf7d0' : 'var(--border)'};">
+      <div style="display:flex;flex-wrap:wrap;align-items:flex-start;gap:8px;padding:6px 10px;background:${s.done ? '#f0fdf4' : '#f8fafc'};border-radius:6px;border:1px solid ${s.done ? '#bbf7d0' : 'var(--border)'};">
         <input type="checkbox" ${s.done ? 'checked' : ''} onchange="toggleNmtSubtarea(${i})" style="flex-shrink:0;margin-top:3px;">
         <textarea rows="1" class="subtarea-titulo-ta" oninput="autoGrowTextarea(this)" onchange="renombrarNmtSubtarea(${i}, this.value)" style="flex:1;min-width:0;font-size:13px;word-break:break-word;border:none;background:transparent;padding:2px 0;font-family:inherit;resize:none;overflow:hidden;line-height:1.4;${s.done ? 'text-decoration:line-through;color:var(--text-muted);' : ''}">${escapeHtml(s.titulo)}</textarea>
-        <select onchange="reasignarNmtSubtarea(${i}, this)" style="font-size:10px;color:var(--primary);font-weight:600;max-width:120px;border:none;background:transparent;cursor:pointer;flex-shrink:0;">${escapeHtml(await opcionesYoYColaboradoresHtml(s.asignado?.email || '', clientIdActual))}</select>
+        <select onchange="reasignarNmtSubtarea(${i}, this)" class="st-asignado" style="font-size:12px;color:var(--primary);font-weight:600;max-width:170px;border:1px solid var(--border);border-radius:6px;background:var(--surface);padding:3px 4px;cursor:pointer;flex-shrink:0;">${await opcionesYoYColaboradoresHtml(s.asignado?.email || '', clientIdActual)}</select>
         <button type="button" onclick="eliminarNmtSubtarea(${i})" style="background:none;border:none;color:#cbd5e1;cursor:pointer;font-size:16px;padding:0 2px;flex-shrink:0;" title="Eliminar">×</button>
       </div>
     `));
@@ -10537,7 +10540,7 @@
 <script src="../js/heal.js?v=1"></script>
 <script type="module" src="../js/potenciales.js?v=8"></script>
 <script type="module" src="../js/prospeccion.js?v=3"></script>
-<script type="module" src="../js/seguidores-ig.js?v=3"></script>
+<script type="module" src="../js/seguidores-ig.js?v=5"></script>
 <script src="../js/refresh.js?v=1"></script>
 <script type="module" src="../js/instagram.js?v=38"></script>
 <script type="module" src="../js/estadisticas.js?v=2"></script>
