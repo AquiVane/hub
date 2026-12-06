@@ -1,5 +1,13 @@
 # HANDOFF — hub (frontend, Marketing Hub de COSMART)
 
+## 05/12/2026 (2) — Seguidores IG: etiqueta NUEVO + botón «Enviar mensaje» (rama `claude/seguidores-ig-bienvenida`, SIN desplegar hasta OK de Vaneh)
+- Pedido de Vaneh: el mensaje de bienvenida lo redacta **ChatGPT, personalizado** (el Hub no escribe texto ni integra GPT); en la lista cada seguidor nuevo lleva una **etiqueta verde «NUEVO»** y un botón **«Enviar mensaje»**.
+- **NUEVO** = vista por primera vez en la última foto, comparada con la foto anterior **completa**. Si la anterior fue parcial (o es la primera carga) no se etiqueta a nadie y se explica el motivo (antes el filtro mostraba una avalancha de falsos «nuevos»). `fotoDeNuevos` devuelve `motivo`; `proyectar` suma `nuevo`.
+- Campo nuevo `bienvenida` (pendiente/enviada/no_enviar, editable con fuente y fecha): al cerrar una foto con anterior completa, los nuevos quedan «pendiente». Filtro «Toda bienvenida» y contador en el panel.
+- **«Enviar mensaje» NO envía por la API de Instagram** (no hay ID de conversación, Meta solo deja escribir a quien interactuó, y ninguna integración con GPT está autorizada): abre un modal donde Vaneh pega el texto de ChatGPT (no se guarda), lo copia, abre `https://ig.me/m/<usuario>` y marca «Ya lo envié» / «No enviar». No reutiliza el envío de Potenciales ni lee mensajes del Hub.
+- Archivos: `js/seguidores-ig.js?v=3`, `style.css?v=69`, modal `#sigMsgModal` (ids `sigM_*`, `sigBien`, `sigE_bienvenida`). Backend en `cosmart-workers` (misma rama). E2E Playwright desktop+mobile OK.
+- Recursos gratuitos verificados online (HTTP 200, 05/12): Autodiagnóstico (página + PDF), «Tu primera ruta de marketing gratis» (PDF) y clase gratis. Sin confirmar: guías gratuitas de iaprincipiantes/contenidosrrss y de BienSmart.
+
 ## 05/12/2026 — Seguidores IG: filtro «Solo nuevos de la última importación» (rama `claude/seguidores-ig-nuevos`, SIN desplegar)
 - Pedido de Vaneh: sin ManyChat (no se reconecta: rompe las automatizaciones del Hub, ver HANDOFF de `cosmart-workers` 09/11) y sin señal de «nuevo seguidor» en la API pública de Meta, lo posible es: (1) este filtro (+ CSV que lo respeta): cuentas vistas por primera vez en la última foto cerrada de seguidores, con aviso si todavía no hay foto anterior; (2) PENDIENTE: bienvenida cuando alguien escribe/comenta por primera vez usando las automatizaciones de Instagram del Hub. Falta el texto de Vaneh (requiere su aprobación). Si en Meta for Developers aparece un campo de webhook de seguidores, se arma el alta automática.
 - Backend: `fotoDeNuevos()` y parámetro `nuevos=1` en `/admin/seguidores-ig` y `/exportar`. Front: `seguidores-ig.js?v=2`.
