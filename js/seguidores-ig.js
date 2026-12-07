@@ -1,7 +1,7 @@
 // «Seguidores IG» dentro del CRM (solo admin): inventario privado de los seguidores de @aqui.vaneh a partir de los archivos
 // OFICIALES de exportación de Meta. NO se conecta a Instagram, no da likes, no comenta, no manda DMs, no hace campañas.
 // Los archivos se leen en este navegador; solo viajan @, ID oficial (si existe) y fecha de seguimiento. Nada se guarda en el dispositivo.
-import { segIg } from './data.js?v=45';
+import { segIg } from './data.js?v=46';
 import { parsearArchivo, agrupar, enLotes, tipoPorNombre, base } from './seguidores-ig-parse.js';
 
 const esc = t => String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
