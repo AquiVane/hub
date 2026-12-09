@@ -1,5 +1,8 @@
 # HANDOFF — hub (frontend, Marketing Hub de COSMART)
 
+## 09/12/2026 — Presupuestos (Clientes → Presupuestos) (rama `claude/presupuestos`, NO mergear antes de desplegar `marketing-hub`)
+`js/presupuestos.js` + sección `sec-presupuestos` + pestaña en Clientes (solo admin, no emprendedor) + `presupuesto.html` (visor público sin login, iframe aislado) + CSS v71. Potenciales clientes uno bajo otro con desplegable Pendiente/Enviado/Aprobado (guarda con confirmación y vuelve al valor anterior si falla), planes al tocar el nombre, cargar HTML, «Abrir en otra pestaña» y «Copiar link (solo lectura)». Estados y planes funcionan con la lista genérica; HTML y link necesitan las rutas nuevas del worker (ver HANDOFF de cosmart-workers). Prueba: `cosmart-workers/workers/marketing-hub/e2e/presupuestos.e2e.cjs`.
+
 ## 05/12/2026 (2) — Seguidores IG: etiqueta NUEVO + botón «Enviar mensaje» (rama `claude/seguidores-ig-bienvenida`, SIN desplegar hasta OK de Vaneh)
 - Pedido de Vaneh: el mensaje de bienvenida lo redacta **ChatGPT, personalizado** (el Hub no escribe texto ni integra GPT); en la lista cada seguidor nuevo lleva una **etiqueta verde «NUEVO»** y un botón **«Enviar mensaje»**.
 - **NUEVO** = vista por primera vez en la última foto, comparada con la foto anterior **completa**. Si la anterior fue parcial (o es la primera carga) no se etiqueta a nadie y se explica el motivo (antes el filtro mostraba una avalancha de falsos «nuevos»). `fotoDeNuevos` devuelve `motivo`; `proyectar` suma `nuevo`.
