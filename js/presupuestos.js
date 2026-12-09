@@ -1,7 +1,7 @@
 // «Presupuestos» (Clientes → Presupuestos, 09/12/2026, pedido de Vaneh): potenciales clientes uno bajo otro, cada uno con su estado
 // (Pendiente / Enviado / Aprobado) y, al tocar el nombre, los planes que se le cargan. Los datos viven en `/data/_cosmart/presupuestos`
 // (mismo mecanismo que Proveedores y Administración): no hace falta tocar el backend.
-import { getListaTipo, saveListaTipo } from './data.js?v=46';
+import { getListaTipo, saveListaTipo } from './data.js?v=47';
 import { WORKER_URL } from './firebase.js';
 import { getSessionToken } from './auth.js';
 

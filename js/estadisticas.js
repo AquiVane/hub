@@ -3,7 +3,7 @@
 // cliente) y en el panel del cliente (con el botón "Conectar mi Instagram"). Backend: marketing-hub (instagram-estadisticas.js,
 // instagram-clientes.js). Solo lectura. Aviso: Instagram no entrega la curva de retención, orígenes de visualizaciones ni vistas
 // de Facebook, por eso no están. Porcentaje de omisiones: menos de 50 % verde, 50 % o más rojo (pedido de Vaneh).
-import { getIgEstadisticas, getIgPublicaciones, getIgClientes, getIgClienteEstado, conectarIgCliente, desconectarIgCliente, getIgAppClientes, setIgAppClientes, getAdsConexiones, getAdsInsights, getAdsConfig } from './data.js?v=46';
+import { getIgEstadisticas, getIgPublicaciones, getIgClientes, getIgClienteEstado, conectarIgCliente, desconectarIgCliente, getIgAppClientes, setIgAppClientes, getAdsConexiones, getAdsInsights, getAdsConfig } from './data.js?v=47';
 
 const esc = s => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const fmt = n => (n == null || isNaN(n) ? '-' : Math.round(n).toLocaleString('es-AR'));
