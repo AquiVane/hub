@@ -1,5 +1,11 @@
 # HANDOFF — hub (frontend, Marketing Hub de COSMART)
 
+## 09/12/2026 — Pestaña «Registro de mails» (Métricas, solo admin COSMART) — SIN desplegar el worker
+- Pedido de Vaneh: ver en el Hub el detalle de los mails que salen: a quién, asunto y hora. Vive en **Métricas → Registro de mails** (`sec-email-registro`, junto a «Métricas de mails»; `esCosmart && esAdminRol`, porque la cuenta de Brevo es compartida entre verticales).
+- Un mail por fila: hora (Buenos Aires), destinatario, asunto, vertical (por tag) y estado (Enviado/Entregado/Abierto/Clic/Demorado/Rebotó/Bloqueado…). Buscador, filtros por estado/vertical/días (1-30), «Ver más» de a 50, tarjetas en celular.
+- Backend (`cosmart-workers`): `GET /admin/email-registro?dias=` (`email-registro.js`, tests en `test/email-registro.test.js`); lee los eventos de Brevo, sin guardar nada. Brevo retiene ~30 días. `data.js?v=46`, `offline.js?v=21` (la ruta se excluye del refresco en vivo, `LIVE_EXCLUIR`).
+- **Pendiente:** desplegar `marketing-hub` (manual, con aviso a Vaneh) para que la pestaña tenga datos.
+
 ## 05/12/2026 (2) — Seguidores IG: etiqueta NUEVO + botón «Enviar mensaje» (rama `claude/seguidores-ig-bienvenida`, SIN desplegar hasta OK de Vaneh)
 - Pedido de Vaneh: el mensaje de bienvenida lo redacta **ChatGPT, personalizado** (el Hub no escribe texto ni integra GPT); en la lista cada seguidor nuevo lleva una **etiqueta verde «NUEVO»** y un botón **«Enviar mensaje»**.
 - **NUEVO** = vista por primera vez en la última foto, comparada con la foto anterior **completa**. Si la anterior fue parcial (o es la primera carga) no se etiqueta a nadie y se explica el motivo (antes el filtro mostraba una avalancha de falsos «nuevos»). `fotoDeNuevos` devuelve `motivo`; `proyectar` suma `nuevo`.

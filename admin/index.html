@@ -1355,6 +1355,40 @@
         <div id="emailStatsDemografia" style="margin-top:24px;"></div>
       </div>
 
+      <!-- Registro de mails enviados (solo agencia COSMART) -->
+      <div id="sec-email-registro" class="hidden">
+        <style>
+          .erg-fila{display:grid;grid-template-columns:130px minmax(0,1.3fr) minmax(0,1.6fr) 110px 100px;gap:10px;align-items:center;padding:9px 12px;border-bottom:1px solid var(--border);font-size:12.5px;}
+          .erg-fila.erg-head{font-size:11px;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:.04em;}
+          .erg-fila > div{min-width:0;overflow-wrap:anywhere;}
+          .erg-est{display:inline-block;padding:2px 8px;border-radius:10px;font-size:11px;font-weight:600;background:#e8eefb;color:#1A4DAA;}
+          .erg-est.ok{background:#dcfce7;color:#166534;} .erg-est.mal{background:#fee2e2;color:#991b1b;} .erg-est.dem{background:#fef3c7;color:#92400e;}
+          @media(max-width:760px){
+            .erg-fila.erg-head{display:none;}
+            .erg-fila{grid-template-columns:1fr auto;gap:3px 10px;padding:10px 12px;}
+            .erg-fila > .erg-hora{grid-column:1;font-size:11px;color:var(--text-muted);}
+            .erg-fila > .erg-estado{grid-column:2;grid-row:1;justify-self:end;}
+            .erg-fila > .erg-para{grid-column:1 / -1;font-weight:600;}
+            .erg-fila > .erg-asunto{grid-column:1 / -1;}
+            .erg-fila > .erg-vert{grid-column:1 / -1;font-size:11px;color:var(--text-muted);}
+          }
+        </style>
+        <div class="mb-20" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
+          <h2 style="font-size:18px;font-weight:700;margin-right:auto;">Registro de mails</h2>
+          <input type="search" id="ergBuscar" class="form-control" placeholder="Buscar por mail, asunto o etiqueta…" style="flex:1 1 220px;min-width:0;max-width:340px;font-size:12px;padding:5px 9px;" oninput="pintarEmailRegistro(true)">
+          <select id="ergEstado" class="form-control" style="width:auto;font-size:12px;padding:4px 8px;" onchange="pintarEmailRegistro(true)">
+            <option value="">Todos los estados</option><option>Enviado</option><option>Entregado</option><option>Abierto</option><option>Clic</option><option>Demorado</option><option>Rebotó</option><option>Bloqueado</option><option>Falló</option><option>Spam</option>
+          </select>
+          <select id="ergVertical" class="form-control" style="width:auto;font-size:12px;padding:4px 8px;" onchange="pintarEmailRegistro(true)"><option value="">Todas las verticales</option></select>
+          <select id="ergDias" class="form-control" style="width:auto;font-size:12px;padding:4px 8px;" onchange="loadEmailRegistro()">
+            <option value="1">Último día</option><option value="3">Últimos 3 días</option><option value="7" selected>Últimos 7 días</option><option value="30">Últimos 30 días</option>
+          </select>
+        </div>
+        <p style="font-size:12px;color:var(--text-muted);margin:0 0 12px;" id="ergAviso">Cargando…</p>
+        <div class="card"><div id="ergLista"></div></div>
+        <div style="text-align:center;margin-top:12px;"><button type="button" class="btn btn-secondary btn-sm hidden" id="ergMas" onclick="pintarEmailRegistro(false)">Ver más</button></div>
+      </div>
+
       <div id="sec-config" class="hidden">
         <h2 style="font-size:18px;font-weight:700;margin-bottom:20px;">Configuración</h2>
         <div class="card" style="max-width:600px;margin-bottom:20px;">
@@ -2952,7 +2986,7 @@
 <script type="module">
   import { requireAuth, logoutUser, getSessionToken, changePassword } from '../js/auth.js';
   import { montarConectorClaude } from '../js/claude-conector.js?v=1';
-  import { getAllClients, transcribirReel, traducirTexto, reorderClients, createClient, createColaborador, getClientData, saveClientData, getTareas, saveTarea, saveTareasList, deleteTarea, getContenidos, saveContenido, deleteContenido, getCampanas, getColaboradores, getEquipo, updateColaborador, deleteColaborador, getInformes, aprobarInforme, desaprobarInforme, eliminarInforme, generarInformesManual, enviarResumenEquipoManual, previewResumenEquipo, getEmailStats, getProcesos, saveProcesos, getAgencias, updateAgencia, getPrecioMP, setPrecioMP, getIdeas, saveIdea, deleteIdea, migrarIdeasContenidoPropias, getClaudeConfig, setClaudeApiKey, preguntarClaude, getIntegracionesChatGPT, crearIntegracionChatGPT, revocarIntegracionChatGPT, getCuentasPubAgencia, setCuentasPubAgencia, getWebhookConfig, setWebhookConfig, getLeads, saveLead, deleteLead, getRecursos, saveRecursos, getVerticalesAgencia, setVerticalesAgencia, getNotificaciones, actualizarNotificacion, marcarTodasNotifsLeidasApi, suscribirPush, desuscribirPush, probarPush, getChatMensajes, enviarMensajeChat, getChatNoLeidos, getEmkConfig, setEmkConfig, getAgenteEstado, agenteClaude, getVentasPanel, getNewsletterMetricas, getVentasPanelMeses, getVentasPanelConfig, setVentasPanelConfig, getAdsConexiones, conectarMetaAds, quitarConexionAds, getVisitas, getListaTipo, saveListaTipo } from '../js/data.js?v=45';
+  import { getAllClients, transcribirReel, traducirTexto, reorderClients, createClient, createColaborador, getClientData, saveClientData, getTareas, saveTarea, saveTareasList, deleteTarea, getContenidos, saveContenido, deleteContenido, getCampanas, getColaboradores, getEquipo, updateColaborador, deleteColaborador, getInformes, aprobarInforme, desaprobarInforme, eliminarInforme, generarInformesManual, enviarResumenEquipoManual, previewResumenEquipo, getEmailStats, getEmailRegistro, getProcesos, saveProcesos, getAgencias, updateAgencia, getPrecioMP, setPrecioMP, getIdeas, saveIdea, deleteIdea, migrarIdeasContenidoPropias, getClaudeConfig, setClaudeApiKey, preguntarClaude, getIntegracionesChatGPT, crearIntegracionChatGPT, revocarIntegracionChatGPT, getCuentasPubAgencia, setCuentasPubAgencia, getWebhookConfig, setWebhookConfig, getLeads, saveLead, deleteLead, getRecursos, saveRecursos, getVerticalesAgencia, setVerticalesAgencia, getNotificaciones, actualizarNotificacion, marcarTodasNotifsLeidasApi, suscribirPush, desuscribirPush, probarPush, getChatMensajes, enviarMensajeChat, getChatNoLeidos, getEmkConfig, setEmkConfig, getAgenteEstado, agenteClaude, getVentasPanel, getNewsletterMetricas, getVentasPanelMeses, getVentasPanelConfig, setVentasPanelConfig, getAdsConexiones, conectarMetaAds, quitarConexionAds, getVisitas, getListaTipo, saveListaTipo } from '../js/data.js?v=46';
   import { DEMO_MODE, WORKER_URL } from '../js/firebase.js';
   import { ESTADOS_CONT, ESTADOS_EN_CURSO, tipoDe, estadosPara, normEstado, opcionesEstado, estadoColor } from '../js/estados.js?v=1';
 
@@ -3324,7 +3358,7 @@
 
   window.showSection = function(sec) {
     try { localStorage.setItem('mh_admin_sec', sec); } catch (e) {}
-    ['clientes','mistareas','colaboradores','internas','procesos','informes','email-stats','actividad','config','agencias','recursos','instrucciones','ideas','proyectos','crm','contenidospropios','ventas-panel','visitas','mapas-calor','transcribir','newsletter','mapa','inventario','productos','proveedores','administracion','instagram','estadisticas'].forEach(s => {
+    ['clientes','mistareas','colaboradores','internas','procesos','informes','email-stats','email-registro','actividad','config','agencias','recursos','instrucciones','ideas','proyectos','crm','contenidospropios','ventas-panel','visitas','mapas-calor','transcribir','newsletter','mapa','inventario','productos','proveedores','administracion','instagram','estadisticas'].forEach(s => {
       document.getElementById(`sec-${s}`)?.classList.toggle('hidden', s !== sec);
     });
     if (sec === 'productos') window.cargarProductos?.();
@@ -3337,6 +3371,7 @@
     if (sec === 'procesos') loadProcesosSection();
     if (sec === 'informes') loadInformes();
     if (sec === 'email-stats') { loadEmailStats(); renderMetricasGenerales(); }
+    if (sec === 'email-registro') loadEmailRegistro();
     if (sec === 'mapas-calor') window.loadMapasCalor && window.loadMapasCalor();
     if (sec === 'actividad') loadActividadFiltros();
     if (sec === 'agencias') loadAgencias();
@@ -3590,6 +3625,7 @@
       { id: 'actividad', label: 'Actividad', sec: 'actividad' },
       { id: 'informes', label: 'Informes clientes', sec: 'informes', si: esAdminRol },
       { id: 'email-stats', label: 'Métricas de mails', sec: 'email-stats', si: esAdminRol },
+      { id: 'email-registro', label: 'Registro de mails', sec: 'email-registro', si: esCosmart && esAdminRol },
       { id: 'ventas-panel', label: 'Panel de ventas', sec: 'ventas-panel', si: esCosmart && esAdminRol },
       { id: 'visitas', label: 'Visitas', sec: 'visitas', si: esCosmart && esAdminRol },
       { id: 'mapas-calor', label: 'Mapas de calor', sec: 'mapas-calor', si: esCosmart && esAdminRol },
@@ -4216,6 +4252,61 @@
     } else if (d.demografiaEuforia && d.demografiaEuforia.error) {
       seguimientoEl.innerHTML += `<p style="font-size:12px;color:var(--text-muted);margin-top:8px;">${d.demografiaEuforia.error}</p>`;
     }
+  };
+
+  // ── Registro de mails enviados (uno por mail: hora, a quién, asunto, estado) ──
+  let _ergTodos = [], _ergFiltrados = [], _ergMostrados = 0;
+  const ERG_PAGINA = 50;
+  function ergHora(iso) {
+    const d = new Date(iso);
+    if (isNaN(d)) return '';
+    return d.toLocaleString('es-AR', { timeZone: 'America/Argentina/Buenos_Aires', day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false });
+  }
+  window.loadEmailRegistro = async function() {
+    const aviso = document.getElementById('ergAviso');
+    const lista = document.getElementById('ergLista');
+    aviso.textContent = 'Cargando datos reales de Brevo…';
+    lista.innerHTML = '';
+    document.getElementById('ergMas').classList.add('hidden');
+    let d;
+    try { d = await getEmailRegistro(document.getElementById('ergDias').value); }
+    catch (e) { aviso.textContent = 'No pudimos traer el registro: ' + e.message; return; }
+    _ergTodos = d.envios || [];
+    const sel = document.getElementById('ergVertical');
+    const previo = sel.value;
+    const verts = [...new Set(_ergTodos.map(x => x.vertical || 'Sin clasificar'))].sort();
+    sel.innerHTML = '<option value="">Todas las verticales</option>' + verts.map(v => `<option value="${escapeHtml(v)}">${escapeHtml(v)}</option>`).join('');
+    if (verts.includes(previo)) sel.value = previo;
+    aviso.textContent = `Del ${d.rangoDesde} al ${d.rangoHasta}: ${d.total} mails${d.total > _ergTodos.length ? ` (se muestran los ${_ergTodos.length} más recientes)` : ''}. Horario de Buenos Aires. Brevo guarda el detalle hasta 30 días.`;
+    pintarEmailRegistro(true);
+  };
+  window.pintarEmailRegistro = function(reiniciar) {
+    const lista = document.getElementById('ergLista');
+    if (reiniciar) {
+      const q = (document.getElementById('ergBuscar').value || '').trim().toLowerCase();
+      const est = document.getElementById('ergEstado').value;
+      const vert = document.getElementById('ergVertical').value;
+      _ergFiltrados = _ergTodos.filter(x =>
+        (!est || x.estado === est) && (!vert || (x.vertical || 'Sin clasificar') === vert) &&
+        (!q || x.email.includes(q) || (x.asunto || '').toLowerCase().includes(q) || (x.tag || '').toLowerCase().includes(q)));
+      _ergMostrados = 0;
+      lista.innerHTML = _ergFiltrados.length
+        ? '<div class="erg-fila erg-head"><div>Hora</div><div>Para</div><div>Asunto</div><div>Vertical</div><div>Estado</div></div>'
+        : '<div class="empty-state"><p>No hay mails con ese filtro.</p></div>';
+    }
+    const trozo = _ergFiltrados.slice(_ergMostrados, _ergMostrados + ERG_PAGINA);
+    _ergMostrados += trozo.length;
+    lista.insertAdjacentHTML('beforeend', trozo.map(x => {
+      const cls = ['Entregado', 'Abierto', 'Clic'].includes(x.estado) ? 'ok' : (['Rebotó', 'Bloqueado', 'Falló', 'Spam', 'Se dio de baja'].includes(x.estado) ? 'mal' : (x.estado === 'Demorado' ? 'dem' : ''));
+      return `<div class="erg-fila">
+        <div class="erg-hora">${escapeHtml(ergHora(x.fecha))}</div>
+        <div class="erg-para">${escapeHtml(x.email)}</div>
+        <div class="erg-asunto">${escapeHtml(x.asunto || '(sin asunto)')}</div>
+        <div class="erg-vert" title="${escapeHtml(x.tag || '')}">${escapeHtml(x.vertical || '')}</div>
+        <div class="erg-estado"><span class="erg-est ${cls}">${escapeHtml(x.estado)}</span></div>
+      </div>`;
+    }).join(''));
+    document.getElementById('ergMas').classList.toggle('hidden', _ergMostrados >= _ergFiltrados.length);
   };
 
   window.aplicarFiltroVerticalEmailStats = function() {
