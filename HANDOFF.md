@@ -1,5 +1,8 @@
 # HANDOFF — hub (frontend, Marketing Hub de COSMART)
 
+## 09/12/2026 — CRM Leads: columna «Meet/presupuesto» (rama `claude/crm-meet-presupuesto`, NO mergear antes de desplegar `marketing-hub`)
+`LEADS_COLS` (admin/index.html) suma `meet-presupuesto` («Meet/presupuesto», ámbar) entre WhatsApp y Nuevo Cliente; el resumen y el tablero salen de esa lista. Probado en local: aparece, se puede arrastrar y se guarda.
+
 ## 05/12/2026 (2) — Seguidores IG: etiqueta NUEVO + botón «Enviar mensaje» (rama `claude/seguidores-ig-bienvenida`, SIN desplegar hasta OK de Vaneh)
 - Pedido de Vaneh: el mensaje de bienvenida lo redacta **ChatGPT, personalizado** (el Hub no escribe texto ni integra GPT); en la lista cada seguidor nuevo lleva una **etiqueta verde «NUEVO»** y un botón **«Enviar mensaje»**.
 - **NUEVO** = vista por primera vez en la última foto, comparada con la foto anterior **completa**. Si la anterior fue parcial (o es la primera carga) no se etiqueta a nadie y se explica el motivo (antes el filtro mostraba una avalancha de falsos «nuevos»). `fotoDeNuevos` devuelve `motivo`; `proyectar` suma `nuevo`.
