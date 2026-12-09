@@ -1,10 +1,15 @@
 // "Potenciales redes sociales" dentro del CRM: lista de quienes comentaron o escribieron por privado (Instagram/Facebook),
 // con etiqueta "Potencial cliente", seguimiento, Excel y los Excel semanales que genera el sistema solo.
-import { getPotenciales, getPotencialSemana, sincronizarPotenciales, actualizarPotencial, potencialAlCrm, conversacionPotencial, mensajePotencial, completarEtapasPotenciales } from './data.js?v=45';
+import { getPotenciales, getPotencialSemana, sincronizarPotenciales, actualizarPotencial, potencialAlCrm, conversacionPotencial, mensajePotencial, completarEtapasPotenciales } from './data.js?v=46';
 
 const esc = t => String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const $ = id => document.getElementById(id);
 let items = [], semanas = [], pag = 1, cargado = false;
+// Cambios en vuelo o que fallaron, por persona y campo ('usuario|es'). Un cambio solo cuenta como GUARDADO cuando el servidor lo confirma:
+// hasta entonces la fila dice «sin confirmar» y, si falla, vuelve al valor confirmado con un botón para reintentar.
+const ops = new Map(); let seq = 0;
+const opDe = (u, c) => ops.get(u + '|' + c);
+const opsDe = u => [...ops].filter(([k]) => k.startsWith(u + '|')).map(([, v]) => v);
 const POR_PAG = 100;
 const SEGUIMIENTO = [['nuevo', 'Nuevo'], ['contactado', 'Contactado'], ['interesado', 'Interesado'], ['cliente', 'Ya es cliente'], ['descartado', 'Descartado']];
 
@@ -43,7 +48,32 @@ window.potGenerarSemana = async function () {
 
 function filtrados() {
   const q = ($('potQ')?.value || '').toLowerCase().trim(), canal = $('potCanal')?.value || '', auto = $('potAuto')?.value || '', seg = $('potSeg')?.value || '', et = $('potEtapa')?.value || '';
-  return items.filter(f => (!q || [f.usuario, f.nombre, f.automatizacion, f.nota, f.email].join(' ').toLowerCase().includes(q)) && (!canal || (f.canal || '').includes(canal)) && (!auto || f.automatizacion === auto) && (!seg || f.seguimiento === seg) && (!et || (et === 'mitad' ? f.cortada : et === 'termino' ? f.termino === 'Sí' : et === 'sinchat' ? f.sinChat : et === 'sinmsg' ? (f.primerDm || '').startsWith('No') || f.etapa === 'Sin mensaje automático' : true)));
+  return items.filter(f => (!q || [f.usuario, ...(f.claves || []), f.nombre, f.automatizacion, f.nota, f.email].join(' ').toLowerCase().includes(q)) && (!canal || (f.canal || '').includes(canal)) && (!auto || f.automatizacion === auto) && (!seg || f.seguimiento === seg) && (!et || (et === 'mitad' ? f.cortada : et === 'termino' ? f.termino === 'Sí' : et === 'sinchat' ? f.sinChat : et === 'sinmsg' ? (f.primerDm || '').startsWith('No') || f.etapa === 'Sin mensaje automático' : true)));
+}
+const valorMostrado = (f, campo) => { const o = opDe(f.usuario, campo); if (o) return o.valor; return campo === 'es' ? f.seguimiento : f.nota; };
+const NOMBRE_CAMPO = { es: 'seguimiento', nt: 'nota' };
+function origenesHtml(f) {
+  const o = f.origenes || [];
+  if (o.length < 2) return '';
+  return `<div class="pot-orig" title="La misma persona aparece por más de un origen: el seguimiento es uno solo para todos.">↔ Misma persona: ${o.map(x => `@${esc(x.usuario)} (${esc(x.canal || '—')})`).join(' · ')}</div>`;
+}
+function estadoHtml(f) {
+  const l = opsDe(f.usuario), pend = l.find(x => x.estado === 'pend'), fallo = l.find(x => x.estado === 'fallo');
+  const rotulo = o => o.campo === 'es' ? '«' + segTxt(o.valor) + '»' : 'la nota';
+  const partes = [];
+  if (pend) partes.push(`<span class="pot-est pot-est-pend">⏳ Guardando ${esc(rotulo(pend))}… sin confirmar</span>`);
+  if (fallo) partes.push(`<span class="pot-est pot-est-fallo">✗ No se guardó ${esc(rotulo(fallo))}: ${esc(fallo.error)}</span> <button class="btn btn-secondary btn-sm" onclick="potReintentar('${esc(f.usuario)}','${fallo.campo}')">Reintentar</button>`);
+  if (!partes.length && f.confirmadoEn) partes.push(`<span class="pot-est pot-est-ok">✓ Confirmado ${esc(hora(f.confirmadoEn))}</span>`);
+  if (f.dmHub) partes.push(`<span class="pot-est pot-est-dm">✉ DM enviado desde el Hub ${esc(hora(f.dmHub))}</span>`);
+  return partes.join('<br>');
+}
+// Repinta SOLO el estado de una fila (no toca el resto, así no se pierde lo que se está escribiendo en otra).
+function pintarFila(usuario) {
+  const f = items.find(x => x.usuario === usuario); if (!f) return;
+  const td = document.querySelector(`#potTabla td[data-pu="${CSS.escape(usuario)}"]`); if (!td) return;
+  const sel = td.querySelector('select'); if (sel) sel.value = valorMostrado(f, 'es');
+  const inp = td.parentElement.querySelector('input'); if (inp && document.activeElement !== inp) inp.value = valorMostrado(f, 'nt');
+  td.querySelector('.pot-est-caja').innerHTML = estadoHtml(f);
 }
 function pintar() {
   const l = filtrados();
@@ -51,21 +81,40 @@ function pintar() {
   const selA = $('potAuto'); if (selA && selA.options.length <= 1) autos.forEach(a => selA.add(new Option(a, a)));
   $('potConteo').textContent = `${l.length} de ${items.length} personas`;
   $('potTabla').innerHTML = l.length ? `<table class="data-table pot-tabla"><thead><tr><th>Usuario</th><th>Nombre</th><th>Canal</th><th>Automatización</th><th>¿Hasta dónde llegó?</th><th>Último contacto</th><th>Seguimiento</th><th>Nota</th><th></th></tr></thead><tbody>
-    ${l.slice(0, pag * POR_PAG).map(f => `<tr><td data-l="Usuario"><a href="${esc(f.instagram)}" target="_blank" rel="noopener" style="font-weight:600;">@${esc(f.usuario)}</a><div><span class="pot-chip">${esc(f.etiqueta)}</span></div></td>
+    ${l.slice(0, pag * POR_PAG).map(f => `<tr><td data-l="Usuario"><a href="${esc(f.instagram)}" target="_blank" rel="noopener" style="font-weight:600;">@${esc(f.usuario)}</a><div><span class="pot-chip">${esc(f.etiqueta)}</span></div>${origenesHtml(f)}</td>
       <td data-l="Nombre">${esc(f.nombre) || '<span class="text-muted">—</span>'}</td><td data-l="Canal" style="font-size:12px;">${esc(f.canal)}</td><td data-l="Automatización" style="font-size:12px;">${esc(f.automatizacion) || '—'}${f.publicacion ? `<div class="text-muted" style="font-size:11px;">${esc(f.publicacion)}</div>` : ''}</td>
       <td data-l="Etapa" style="font-size:12px;"><span style="font-weight:700;color:${f.cortada ? '#f59e0b' : f.termino === 'Sí' ? '#22c55e' : 'inherit'};">${esc(f.etapa) || '—'}</span><div class="text-muted" style="font-size:11px;">1er mensaje: ${esc(f.primerDm) || '—'} · Contestó: ${esc(f.contesto) || '—'} · Chat abierto: ${esc(f.chatAbierto) || '—'}</div>${f.sinChat ? `<div style="font-size:11px;font-weight:700;color:#ef4444;">⚠ ${esc(f.motivoSinChat)}</div>` : ''}</td>
       <td data-l="Último contacto" style="font-size:12px;white-space:nowrap;">${esc(f.ultimoContacto)}</td>
-      <td data-l="Seguimiento"><select class="form-control" style="font-size:12px;padding:4px 6px;" onchange="potCambiar('${esc(f.usuario)}','es',this.value)">${SEGUIMIENTO.map(([v, t]) => `<option value="${v}"${f.seguimiento === v ? ' selected' : ''}>${t}</option>`).join('')}</select></td>
-      <td data-l="Nota"><input class="form-control" style="font-size:12px;padding:4px 6px;min-width:150px;" value="${esc(f.nota)}" placeholder="Nota…" onchange="potCambiar('${esc(f.usuario)}','nt',this.value)"></td>
+      <td data-l="Seguimiento" data-pu="${esc(f.usuario)}"><select class="form-control" style="font-size:12px;padding:4px 6px;" onchange="potCambiar('${esc(f.usuario)}','es',this.value)">${SEGUIMIENTO.map(([v, t]) => `<option value="${v}"${valorMostrado(f, 'es') === v ? ' selected' : ''}>${t}</option>`).join('')}</select><div class="pot-est-caja">${estadoHtml(f)}</div></td>
+      <td data-l="Nota"><input class="form-control" style="font-size:12px;padding:4px 6px;min-width:150px;" value="${esc(valorMostrado(f, 'nt'))}" placeholder="Nota…" onchange="potCambiar('${esc(f.usuario)}','nt',this.value)"></td>
       <td data-l=""><button class="btn btn-primary btn-sm" style="margin-bottom:4px;" onclick="potChat('${esc(f.usuario)}')">💬 Escribir</button><br>${f.alCrm ? '<span class="text-muted" style="font-size:12px;">✓ En el CRM</span>' : `<button class="btn btn-secondary btn-sm" onclick="potAlCrm('${esc(f.usuario)}', this)">Pasar al CRM</button>`}</td></tr>`).join('')}</tbody></table>` : '<div class="empty-state"><p>No hay personas con estos filtros.</p></div>';
   $('potMas').style.display = l.length > pag * POR_PAG ? '' : 'none';
 }
 window.potFiltrar = function () { pag = 1; pintar(); };
 window.potMas = function () { pag++; pintar(); };
-window.potCambiar = async function (usuario, campo, valor) {
-  const f = items.find(x => x.usuario === usuario); if (f) { if (campo === 'es') f.seguimiento = valor; else f.nota = valor; }
-  try { await actualizarPotencial({ usuario, [campo]: valor }); aviso('Guardado.'); } catch (e) { aviso(e.message || 'No se pudo guardar.', true); }
+async function guardarOp(usuario, campo) {
+  const o = opDe(usuario, campo); if (!o) return;
+  const mi = o.seq = ++seq; o.estado = 'pend'; o.error = ''; pintarFila(usuario);
+  try {
+    const r = await actualizarPotencial({ usuario, [campo]: o.valor });
+    if (opDe(usuario, campo)?.seq !== mi) return;                   // llegó una respuesta vieja: ya hay un cambio más nuevo en curso
+    ops.delete(usuario + '|' + campo);
+    const i = items.findIndex(x => x.usuario === usuario);
+    if (i >= 0 && r?.item) items[i] = { ...items[i], ...r.item };   // lo que vale es lo que confirmó el servidor (aplica a TODOS los orígenes de la persona)
+    pintarFila(usuario); aviso('Guardado y confirmado.');
+  } catch (e) {
+    if (opDe(usuario, campo)?.seq !== mi) return;
+    o.estado = 'fallo'; o.error = (e && e.message) || 'sin conexión';
+    pintarFila(usuario); aviso('No se pudo guardar: ese cambio NO quedó registrado. Usá «Reintentar» en la fila.', true);
+  }
+}
+window.potCambiar = function (usuario, campo, valor) {
+  const f = items.find(x => x.usuario === usuario); if (!f) return;
+  const previo = campo === 'es' ? f.seguimiento : f.nota;
+  ops.set(usuario + '|' + campo, { campo, valor, previo, estado: 'pend', error: '', seq: 0 });
+  guardarOp(usuario, campo);
 };
+window.potReintentar = function (usuario, campo) { guardarOp(usuario, campo); };
 window.potAlCrm = async function (usuario, btn) {
   btn.disabled = true;
   try { const r = await potencialAlCrm(usuario); const f = items.find(x => x.usuario === usuario); if (f) f.alCrm = true; aviso(r.yaEstaba ? 'Ya estaba en el CRM.' : 'Listo: quedó en el tablero principal del CRM (columna "potencial") con la etiqueta Potencial cliente.'); pintar(); }
@@ -78,9 +127,13 @@ function pintarSemanas() {
 
 window.cargarPotenciales = async function (forzar) {
   if (cargado && !forzar) { pintar(); return; }
-  $('potTabla').innerHTML = '<p class="text-muted text-sm">Cargando…</p>';
-  try { const d = await getPotenciales(); items = d.items || []; semanas = d.semanas || []; cargado = true; pag = 1; pintar(); pintarSemanas(); const n = $('crmRedesConteo'); if (n) n.textContent = ` (${d.total || items.length})`; if (d.sinEtapa > 0) completarEnSegundoPlano(); }
-  catch (e) { $('potTabla').innerHTML = `<p style="color:#ef4444;">${esc(e.message || 'No se pudo cargar.')}</p>`; }
+  if (!cargado) $('potTabla').innerHTML = '<p class="text-muted text-sm">Cargando…</p>';
+  try { const d = await getPotenciales(); items = d.items || []; semanas = d.semanas || []; cargado = true; if (!forzar) pag = 1; pintar(); pintarSemanas(); aviso(''); const n = $('crmRedesConteo'); if (n) n.textContent = ` (${d.personas || items.length})`; if (d.sinEtapa > 0) completarEnSegundoPlano(); }
+  catch (e) {
+    // Sin conexión (o error): NO se muestra una copia vieja como si estuviera al día. Si ya había una lista en pantalla, se la deja marcada como no confirmada.
+    if (cargado) aviso('Sin conexión: lo que ves puede estar desactualizado y los cambios sin confirmar no se guardaron. Se actualiza solo al volver la conexión.', true);
+    else $('potTabla').innerHTML = `<p style="color:#ef4444;">${esc(e.message || 'No se pudo cargar.')}</p>`;
+  }
 };
 
 // Los contactos viejos todavía sin etapa se completan de a tandas, sin frenar la lista; al terminar se refresca sola.
@@ -89,7 +142,7 @@ async function completarEnSegundoPlano() {
   if (completando) return; completando = true;
   try {
     for (let i = 0; i < 8; i++) { const r = await completarEtapasPotenciales(); if (!r.hechos || !r.quedan) break; }
-    const d = await getPotenciales(); items = d.items || items; pintar();
+    const d = await getPotenciales(); items = d.items || items; pintar();   // lectura en vivo; los cambios en vuelo siguen marcados (ops)
   } catch { /* si falla, se reintenta la próxima vez que se abra */ }
   completando = false;
 }
@@ -104,16 +157,24 @@ window.crmVista = function (v) {
 };
 
 // ── Chat: escribirle a la persona desde el Hub (le llega por DM de Instagram) ─────────────────────
-let chatUsuario = '';
+let chatUsuario = '', chatReenviar = false;
 const hora = t => { try { return new Date(t).toLocaleString('es-AR', { timeZone: 'America/Argentina/Buenos_Aires', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }); } catch { return ''; } };
 function burbujas(lista) {
   return lista.length ? lista.map(m => `<div style="display:flex;justify-content:${m.yo ? 'flex-end' : 'flex-start'};"><div style="max-width:82%;padding:8px 11px;border-radius:12px;font-size:13px;white-space:pre-wrap;word-break:break-word;${m.yo ? 'background:#1A4DAA;color:#fff;' : 'background:rgba(127,127,127,.22);'}">${esc(m.texto)}<div style="font-size:10px;opacity:.7;margin-top:3px;text-align:right;">${esc(hora(m.t))}</div></div></div>`).join('') : '<p class="text-muted text-sm" style="margin:0;text-align:center;">Todavía no hay mensajes en esta conversación.</p>';
+}
+// Si la persona ya figura como contactada (por CUALQUIERA de sus orígenes: Comentario o Mensaje privado) se avisa ANTES de escribir.
+function avisoYaContactado(f) {
+  const ya = ['contactado', 'interesado', 'cliente'].includes(f.seguimiento) || f.dmHub;
+  if (!ya) return '';
+  const o = (f.origenes || []).length > 1 ? ` Aparece por ${f.origenes.map(x => esc(x.canal || x.usuario)).join(' y ')}: es la misma persona.` : '';
+  return `<div class="pot-aviso-ya">⚠ Ya figura como «${esc(segTxt(f.seguimiento))}»${f.dmHub ? ' y se le mandó un DM desde el Hub el ' + esc(hora(f.dmHub)) : ''}.${o} Revisá la conversación antes de mandar la misma propuesta otra vez.</div>`;
 }
 window.potChat = async function (usuario) {
   chatUsuario = usuario;
   const f = items.find(x => x.usuario === usuario) || {};
   $('potChatTitulo').textContent = '@' + usuario + (f.nombre ? ' · ' + f.nombre : '');
-  $('potChatInfo').textContent = f.etapa ? 'Etapa: ' + f.etapa : '';
+  chatReenviar = false; $('potChatBtn').textContent = 'Enviar mensaje';
+  $('potChatInfo').innerHTML = (f.etapa ? 'Etapa: ' + esc(f.etapa) : '') + avisoYaContactado(f);
   $('potChatTexto').value = ''; $('potChatErr').textContent = '';
   $('potChatHilo').innerHTML = '<p class="text-muted text-sm" style="margin:0;">Cargando la conversación…</p>';
   $('potChatModal').classList.remove('hidden');
@@ -127,12 +188,24 @@ window.potChatEnviar = async function () {
   if (!texto) { $('potChatErr').textContent = 'Escribí el mensaje.'; return; }
   btn.disabled = true; $('potChatErr').textContent = '';
   try {
-    const r = await mensajePotencial(chatUsuario, texto);
+    const r = await mensajePotencial(chatUsuario, texto, chatReenviar);
+    if (r.yaEnviado) {   // el servidor frenó el envío: ya se le escribió / ya figura contactada
+      const f = items.find(x => x.usuario === chatUsuario); if (f && r.item) { Object.assign(f, r.item); pintarFila(f.usuario); }
+      chatReenviar = true; btn.textContent = 'Enviar igual';
+      $('potChatInfo').innerHTML = avisoYaContactado(r.item || f || {}) || '';
+      $('potChatErr').textContent = 'No se envió: ya figura como contactada' + (r.cuando ? ' (' + hora(r.cuando) + ')' : '') + '. Si querés mandarle otro mensaje igual, tocá «Enviar igual».';
+      btn.disabled = false; return;
+    }
+    chatReenviar = false; btn.textContent = 'Enviar mensaje';
     const h = $('potChatHilo'); if (h.querySelector('p')) h.innerHTML = '';
     h.insertAdjacentHTML('beforeend', burbujas([r.mensaje])); h.scrollTop = h.scrollHeight;
     $('potChatTexto').value = '';
-    const f = items.find(x => x.usuario === chatUsuario); if (f && (!f.seguimiento || f.seguimiento === 'nuevo')) { f.seguimiento = 'contactado'; pintar(); }
+    const f = items.find(x => x.usuario === chatUsuario); if (f && r.item) { Object.assign(f, r.item); pintarFila(f.usuario); }   // el estado sale de lo que confirmó el servidor
+    $('potChatInfo').innerHTML = avisoYaContactado(f || {});
     aviso('Mensaje enviado: le llegó por Instagram.');
-  } catch (e) { $('potChatErr').textContent = e.message || 'No se pudo enviar.'; }
+  } catch (e) { $('potChatErr').textContent = (e.message || 'No se pudo enviar.') + ' Si no estás seguro de que haya salido, reintentá: el sistema te avisa si ya se le mandó, no lo duplica.'; }
   btn.disabled = false;
 };
+
+// Al volver la conexión se vuelve a leer la lista real (nada de lo no confirmado se da por guardado).
+window.addEventListener('online', () => { if (cargado) window.cargarPotenciales(true); });

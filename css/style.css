@@ -1893,3 +1893,22 @@ body.embed #embed-tabs .tab-btn { flex: 1 1 0; min-width: 0; text-align: center;
   #misTareaModal .subtarea-titulo-ta, #nuevaMiTareaModal .subtarea-titulo-ta, #internaModal .subtarea-titulo-ta { flex:1 1 60% !important; }
   #misTareaModal .st-asignado, #nuevaMiTareaModal .st-asignado, #internaModal .st-asignado { flex:1 1 100% !important; max-width:100% !important; order:5; }
 }
+
+/* Presupuestos (Clientes): potenciales clientes uno bajo otro con su estado, y la propuesta en HTML */
+.pres-lista { display:flex; flex-direction:column; gap:8px; }
+.pres-fila { display:flex; align-items:center; gap:10px; padding:10px 14px; border:1px solid var(--border); border-radius:12px; background:var(--card-bg, transparent); flex-wrap:wrap; }
+.pres-nombre { flex:1 1 180px; min-width:0; display:flex; flex-direction:column; align-items:flex-start; gap:2px; text-align:left; background:none; border:0; padding:0; color:inherit; font:inherit; cursor:pointer; }
+.pres-nombre strong { font-size:15px; word-break:break-word; } .pres-nombre:hover strong { text-decoration:underline; }
+.pres-sel { width:auto; min-width:130px; font-weight:700; border-width:2px; }
+.pres-estado { font-size:11px; font-weight:700; padding:2px 8px; border-radius:10px; }
+.pres-plan { display:grid; grid-template-columns:1fr 1fr auto; gap:6px; margin-bottom:8px; padding:8px; border:1px solid var(--border); border-radius:10px; }
+.pres-plan .pp-detalle { grid-column:1 / 3; } .pres-plan .pp-quitar { grid-row:1 / 3; grid-column:3; align-self:start; }
+.pres-doc { display:flex; gap:8px; flex-wrap:wrap; align-items:center; } .pres-doc-ok { font-size:12px; font-weight:700; color:#22c55e; }
+@media (max-width:600px) { .pres-fila { padding:10px 12px; } .pres-sel { flex:1 1 100%; } .pres-plan { grid-template-columns:1fr auto; } .pres-plan .pp-detalle { grid-column:1 / 2; } .pres-plan .pp-nombre, .pres-plan .pp-precio { grid-column:1 / 2; } .pres-plan .pp-quitar { grid-row:1 / 4; grid-column:2; } .pres-cab { grid-template-columns:1fr !important; } }
+
+/* Potenciales: estado confirmado / sin confirmar de cada cambio y aviso de «ya contactada» */
+.pot-est-caja { margin-top:4px; font-size:11px; line-height:1.4; }
+.pot-est { display:inline-block; font-weight:600; }
+.pot-est-pend { color:#f59e0b; } .pot-est-fallo { color:#ef4444; } .pot-est-ok { color:#22c55e; } .pot-est-dm { color:var(--text-muted); }
+.pot-orig { margin-top:4px; font-size:11px; color:var(--text-muted); max-width:240px; word-break:break-word; }
+.pot-aviso-ya { margin-top:6px; padding:7px 10px; border-radius:8px; background:rgba(245,158,11,.16); color:#f59e0b; font-size:12px; font-weight:600; }
