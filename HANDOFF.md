@@ -1,5 +1,8 @@
 # HANDOFF — hub (frontend, Marketing Hub de COSMART)
 
+## 09/12/2026 — CRM Leads: columna «Meet/presupuesto» (rama `claude/crm-meet-presupuesto`, NO mergear antes de desplegar `marketing-hub`)
+`LEADS_COLS` (admin/index.html) suma `meet-presupuesto` («Meet/presupuesto», ámbar) entre WhatsApp y Nuevo Cliente; el resumen y el tablero salen de esa lista. Probado en local: aparece, se puede arrastrar y se guarda.
+
 ## 09/12/2026 — Presupuestos (Clientes → Presupuestos) (rama `claude/presupuestos`, NO mergear antes de desplegar `marketing-hub`)
 `js/presupuestos.js` + sección `sec-presupuestos` + pestaña en Clientes (solo admin, no emprendedor) + `presupuesto.html` (visor público sin login, iframe aislado) + CSS v71. Potenciales clientes uno bajo otro con desplegable Pendiente/Enviado/Aprobado (guarda con confirmación y vuelve al valor anterior si falla), planes al tocar el nombre, cargar HTML, «Abrir en otra pestaña» y «Copiar link (solo lectura)». Estados y planes funcionan con la lista genérica; HTML y link necesitan las rutas nuevas del worker (ver HANDOFF de cosmart-workers). Prueba: `cosmart-workers/workers/marketing-hub/e2e/presupuestos.e2e.cjs`.
 
