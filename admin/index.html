@@ -929,6 +929,7 @@
 
       <div id="sec-proveedores" class="hidden"></div>
       <div id="sec-administracion" class="hidden"></div>
+      <div id="sec-presupuestos" class="hidden"></div>
 
       <!-- Recursos -->
       <div id="sec-recursos" class="hidden">
@@ -3324,11 +3325,12 @@
 
   window.showSection = function(sec) {
     try { localStorage.setItem('mh_admin_sec', sec); } catch (e) {}
-    ['clientes','mistareas','colaboradores','internas','procesos','informes','email-stats','actividad','config','agencias','recursos','instrucciones','ideas','proyectos','crm','contenidospropios','ventas-panel','visitas','mapas-calor','transcribir','newsletter','mapa','inventario','productos','proveedores','administracion','instagram','estadisticas'].forEach(s => {
+    ['clientes','mistareas','colaboradores','internas','procesos','informes','email-stats','actividad','config','agencias','recursos','instrucciones','ideas','proyectos','crm','contenidospropios','ventas-panel','visitas','mapas-calor','transcribir','newsletter','mapa','inventario','productos','proveedores','administracion','presupuestos','instagram','estadisticas'].forEach(s => {
       document.getElementById(`sec-${s}`)?.classList.toggle('hidden', s !== sec);
     });
     if (sec === 'productos') window.cargarProductos?.();
     if (sec === 'proveedores' || sec === 'administracion') window.cargarLista?.(sec);
+    if (sec === 'presupuestos') window.cargarPresupuestos?.();
     if (sec === 'mapa') cargarMapaAdmin();
     if (sec === 'inventario') cargarInventarioAdmin();
     if (sec === 'mistareas') loadMisTareas();
@@ -3566,6 +3568,7 @@
       { id: 'colaboradores', label: 'Colaboradores', sec: 'colaboradores', si: esAdminRol },
       { id: 'proveedores', label: 'Proveedores', sec: 'proveedores', si: esAdminRol },
       { id: 'administracion', label: 'Administración', sec: 'administracion', si: esAdminRol },
+      { id: 'presupuestos', label: 'Presupuestos', sec: 'presupuestos', si: esAdminRol && !esPerfilEmp },
       { id: 'procesos', label: 'Procesos', sec: 'procesos' } ] },
     { id: 'tareas', tabs: [
       { id: 'mistareas', label: 'Únicas', sec: 'mistareas', modo: 'unicas' },
@@ -10539,6 +10542,7 @@
 <script type="module" src="../js/kanban-movil.js?v=1"></script>
 <script src="../js/heal.js?v=1"></script>
 <script type="module" src="../js/potenciales.js?v=9"></script>
+<script type="module" src="../js/presupuestos.js?v=1"></script>
 <script type="module" src="../js/prospeccion.js?v=3"></script>
 <script type="module" src="../js/seguidores-ig.js?v=5"></script>
 <script src="../js/refresh.js?v=1"></script>
