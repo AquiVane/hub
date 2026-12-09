@@ -1893,3 +1893,10 @@ body.embed #embed-tabs .tab-btn { flex: 1 1 0; min-width: 0; text-align: center;
   #misTareaModal .subtarea-titulo-ta, #nuevaMiTareaModal .subtarea-titulo-ta, #internaModal .subtarea-titulo-ta { flex:1 1 60% !important; }
   #misTareaModal .st-asignado, #nuevaMiTareaModal .st-asignado, #internaModal .st-asignado { flex:1 1 100% !important; max-width:100% !important; order:5; }
 }
+
+/* Potenciales: estado confirmado / sin confirmar de cada cambio y aviso de «ya contactada» */
+.pot-est-caja { margin-top:4px; font-size:11px; line-height:1.4; }
+.pot-est { display:inline-block; font-weight:600; }
+.pot-est-pend { color:#f59e0b; } .pot-est-fallo { color:#ef4444; } .pot-est-ok { color:#22c55e; } .pot-est-dm { color:var(--text-muted); }
+.pot-orig { margin-top:4px; font-size:11px; color:var(--text-muted); max-width:240px; word-break:break-word; }
+.pot-aviso-ya { margin-top:6px; padding:7px 10px; border-radius:8px; background:rgba(245,158,11,.16); color:#f59e0b; font-size:12px; font-weight:600; }
