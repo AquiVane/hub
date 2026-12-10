@@ -1247,3 +1247,10 @@ Bug (desde el 18/11, commit a586a6a): en los modales de tarea del admin (Mis Tar
 - «Guardar ficha» cierra el modal y muestra cartel verde (rojo si falla). Antes el aviso quedaba detrás del modal.
 - `data.js` convertía TODO 409 en «Los contenidos cambiaron…»; ahora `/admin/prospeccion` muestra el motivo real (ej. «Esos datos coinciden con otra ficha: X», duplicado por sitio/redes/mail). data.js sube a `?v=48`.
 - Lista de verticales de la ficha (`proVertList`) ampliada (Brújula, Rumbo Voraz, ComuniCOS, Talent, Shows, MPG, Home COSMART, BienSmart, VAMA Academy). Sigue siendo texto libre.
+
+## 10/12 — Prospección para clientes artistas (panel de cliente)
+- Nuevo campo **Categoría del cliente** (Empresa / Emprendimiento / Artista / Profesional) en «Nuevo cliente» y «Editar cliente» (admin). Define qué módulos extra se habilitan; hoy solo `artista`.
+- Si `STATE.client.categoria === 'artista'`, el CRM del panel de cliente muestra pestañas **Contactos | Prospección** (`renderCrmSeccion` en `js/app.js`). La Prospección es `js/busquedas.js`: lista de «búsquedas artísticas» (lugar/productora/festival/casting, qué buscan, fecha, cachet, estado, contacto/respuesta, próxima acción, historial). Igual que la de admin pero SIN demo, SIN vertical COSMART, SIN «convertir a cliente». Nada envía mensajes.
+- Datos: `/data/<clientId>/busquedas` (lista completa, endpoint genérico → aislamiento por cliente y capa offline ya resueltos). `data.js` sube a `?v=49`, `app.js` a `?v=126`.
+- Para habilitar a otro artista: Editar cliente → Categoría = Artista. Para sumar otro módulo por categoría, colgarlo del mismo chequeo en `renderCrmSeccion`.
+- Pendiente: Germán Aquino debe tener `categoria = artista` (se carga desde Editar cliente). Requiere deploy de `marketing-hub` (rama `claude/cliente-categoria`) para que el ALTA nueva guarde la categoría; la edición ya funciona sin deploy.

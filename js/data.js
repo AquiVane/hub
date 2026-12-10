@@ -298,6 +298,15 @@ export async function getLeadsCliente(clientId) {
   if (DEMO_MODE) return getDemoData(clientId).leads || [];
   return api('GET', `/data/${clientId}/leads`);
 }
+// ── Prospección del cliente (módulo por categoría: artista). Lista de «búsquedas» propia de cada cliente ──
+export async function getBusquedasCliente(clientId) {
+  if (DEMO_MODE) return getDemoData(clientId).busquedas || [];
+  return api('GET', `/data/${clientId}/busquedas`);
+}
+export async function saveBusquedasCliente(clientId, lista) {
+  if (DEMO_MODE) { const d = getDemoData(clientId); d.busquedas = lista; saveDemoData(clientId, d); return; }
+  await api('POST', `/data/${clientId}/busquedas`, lista);
+}
 export async function saveLeadsCliente(clientId, lista) {
   if (DEMO_MODE) { const d = getDemoData(clientId); d.leads = lista; saveDemoData(clientId, d); return; }
   await api('POST', `/data/${clientId}/leads`, lista);

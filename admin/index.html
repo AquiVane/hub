@@ -2438,6 +2438,11 @@
           <label>Contraseña inicial *</label>
           <input type="text" id="nc-pass" class="form-control" placeholder="min. 6 caracteres">
         </div>
+        <div class="form-group">
+          <label>Categoría del cliente</label>
+          <select id="nc-categoria" class="form-control"><option value="empresa">Empresa</option><option value="emprendimiento">Emprendimiento</option><option value="artista">Artista</option><option value="profesional">Profesional</option></select>
+          <span style="font-size:11px;color:var(--text-muted);display:block;margin-top:3px;">Define qué módulos extra se habilitan (Artista: «Prospección» dentro de su CRM).</span>
+        </div>
       </div>
 
       <p style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--text-muted);margin:16px 0 8px;">Redes sociales</p>
@@ -2863,6 +2868,11 @@
           </select>
         </div>
         <div class="form-group">
+          <label>Categoría del cliente</label>
+          <select id="ecl-categoria" class="form-control"><option value="">Sin definir</option><option value="empresa">Empresa</option><option value="emprendimiento">Emprendimiento</option><option value="artista">Artista</option><option value="profesional">Profesional</option></select>
+          <span style="font-size:11px;color:var(--text-muted);display:block;margin-top:3px;">Define qué módulos extra se habilitan (Artista: «Prospección» dentro de su CRM).</span>
+        </div>
+        <div class="form-group">
           <label>Responsable de proyecto</label>
           <select id="ecl-responsable" class="form-control"></select>
         </div>
@@ -3045,7 +3055,7 @@
 <script type="module">
   import { requireAuth, logoutUser, getSessionToken, changePassword } from '../js/auth.js';
   import { montarConectorClaude } from '../js/claude-conector.js?v=1';
-  import { getAllClients, transcribirReel, traducirTexto, reorderClients, createClient, createColaborador, getClientData, saveClientData, getTareas, saveTarea, saveTareasList, deleteTarea, getContenidos, saveContenido, deleteContenido, getCampanas, getColaboradores, getEquipo, updateColaborador, deleteColaborador, getInformes, aprobarInforme, desaprobarInforme, eliminarInforme, generarInformesManual, enviarResumenEquipoManual, previewResumenEquipo, getEmailStats, getEmailRegistro, getProcesos, saveProcesos, getAgencias, updateAgencia, getPrecioMP, setPrecioMP, getIdeas, saveIdea, deleteIdea, migrarIdeasContenidoPropias, getClaudeConfig, setClaudeApiKey, preguntarClaude, getIntegracionesChatGPT, crearIntegracionChatGPT, revocarIntegracionChatGPT, getCuentasPubAgencia, setCuentasPubAgencia, getWebhookConfig, setWebhookConfig, getLeads, saveLead, deleteLead, getRecursos, saveRecursos, getVerticalesAgencia, setVerticalesAgencia, getNotificaciones, actualizarNotificacion, marcarTodasNotifsLeidasApi, suscribirPush, desuscribirPush, probarPush, getChatMensajes, enviarMensajeChat, getChatNoLeidos, getEmkConfig, setEmkConfig, getAgenteEstado, agenteClaude, getVentasPanel, getNewsletterMetricas, getVentasPanelMeses, getVentasPanelConfig, setVentasPanelConfig, getAdsConexiones, conectarMetaAds, quitarConexionAds, getVisitas, getListaTipo, saveListaTipo } from '../js/data.js?v=48';
+  import { getAllClients, transcribirReel, traducirTexto, reorderClients, createClient, createColaborador, getClientData, saveClientData, getTareas, saveTarea, saveTareasList, deleteTarea, getContenidos, saveContenido, deleteContenido, getCampanas, getColaboradores, getEquipo, updateColaborador, deleteColaborador, getInformes, aprobarInforme, desaprobarInforme, eliminarInforme, generarInformesManual, enviarResumenEquipoManual, previewResumenEquipo, getEmailStats, getEmailRegistro, getProcesos, saveProcesos, getAgencias, updateAgencia, getPrecioMP, setPrecioMP, getIdeas, saveIdea, deleteIdea, migrarIdeasContenidoPropias, getClaudeConfig, setClaudeApiKey, preguntarClaude, getIntegracionesChatGPT, crearIntegracionChatGPT, revocarIntegracionChatGPT, getCuentasPubAgencia, setCuentasPubAgencia, getWebhookConfig, setWebhookConfig, getLeads, saveLead, deleteLead, getRecursos, saveRecursos, getVerticalesAgencia, setVerticalesAgencia, getNotificaciones, actualizarNotificacion, marcarTodasNotifsLeidasApi, suscribirPush, desuscribirPush, probarPush, getChatMensajes, enviarMensajeChat, getChatNoLeidos, getEmkConfig, setEmkConfig, getAgenteEstado, agenteClaude, getVentasPanel, getNewsletterMetricas, getVentasPanelMeses, getVentasPanelConfig, setVentasPanelConfig, getAdsConexiones, conectarMetaAds, quitarConexionAds, getVisitas, getListaTipo, saveListaTipo } from '../js/data.js?v=49';
   import { DEMO_MODE, WORKER_URL } from '../js/firebase.js';
   import { ESTADOS_CONT, ESTADOS_EN_CURSO, tipoDe, estadosPara, normEstado, opcionesEstado, estadoColor } from '../js/estados.js?v=1';
 
@@ -3315,7 +3325,7 @@
       });
       window.__HUB_HOSTED__ = true;
       const listo = new Promise(r => { window.addEventListener('hub-cp-ready', r, { once: true }); setTimeout(r, 10000); });
-      await import('../js/app.js?v=124');
+      await import('../js/app.js?v=126');
       await listo;
       mostrarContenidosPropiosListo();
     })().catch(err => {
@@ -8360,6 +8370,7 @@
     document.getElementById('ecl-nombre').value = client.nombre || client.name || '';
     document.getElementById('ecl-codigo').value = client.codigo || codigoDesdeNombre(client.nombre || client.name || clientId);
     document.getElementById('ecl-activo').value = client.activo === false ? 'false' : 'true';
+    document.getElementById('ecl-categoria').value = client.categoria || '';
     const eclEmail = document.getElementById('ecl-email');
     eclEmail.value = client.email || '';
     eclEmail.dataset.orig = (client.email || '').trim().toLowerCase();
@@ -8494,6 +8505,7 @@
         nombre,
         codigo: (document.getElementById('ecl-codigo').value.trim() || codigoDesdeNombre(nombre)).toUpperCase(),
         activo: document.getElementById('ecl-activo').value === 'true',
+        categoria: document.getElementById('ecl-categoria').value,
         responsable: responsableEmail ? { email: responsableEmail, nombre: responsableNombre } : null,
         instagram: ig1,
         instagrams,
@@ -8561,6 +8573,7 @@
         website2: document.getElementById('nc-website2').value.trim(),
         metaBusinessId: document.getElementById('nc-meta-bm').value.trim(),
         usuarios: _ncUsuarios,
+        categoria: document.getElementById('nc-categoria').value,
         responsable: responsableEmail ? { email: responsableEmail, nombre: responsableNombre } : null,
       });
       // Colaboradores tildados + responsable: una sola asignación por persona (y un solo aviso por mail).
