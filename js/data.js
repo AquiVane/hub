@@ -1139,6 +1139,13 @@ export async function guardarProspecto(id, body) { return api('PUT', `/admin/pro
 export async function borrarProspecto(id) { return api('DELETE', `/admin/prospeccion/${encodeURIComponent(id)}`); }
 export async function notaProspecto(id, texto) { return api('POST', `/admin/prospeccion/${encodeURIComponent(id)}/nota`, { texto }); }
 export async function importarProspectos(items, aplicar) { return api('POST', '/admin/prospeccion/importar', { items, aplicar: aplicar === true }); }
+// «Interesados Apps» (10/12/2026): personas a las que se les va a escribir a mano; privado, solo admin, sin caché en el dispositivo.
+export async function getInteresados(q = {}) { if (DEMO_MODE) return { total: 0, coinciden: 0, items: [], resumen: {}, paises: [], hayMas: false }; const p = new URLSearchParams(); Object.entries(q).forEach(([k, v]) => { if (v) p.set(k, v); }); return api('GET', '/admin/interesados' + (p.toString() ? '?' + p : '')); }
+export async function crearInteresado(body) { return api('POST', '/admin/interesados', body); }
+export async function guardarInteresado(id, body) { return api('PUT', `/admin/interesados/${encodeURIComponent(id)}`, body); }
+export async function borrarInteresado(id) { return api('DELETE', `/admin/interesados/${encodeURIComponent(id)}`); }
+export async function notaInteresado(id, texto) { return api('POST', `/admin/interesados/${encodeURIComponent(id)}/nota`, { texto }); }
+export async function importarInteresados(items, aplicar) { return api('POST', '/admin/interesados/importar', { items, aplicar: aplicar === true }); }
 export async function convertirProspecto(id, body) { return api('POST', `/admin/prospeccion/${encodeURIComponent(id)}/convertir`, body); }
 export async function potencialAlCrm(usuario) { return api('POST', '/admin/potenciales/crm', { usuario }); }
 export async function descargarContactosInstagram() {
