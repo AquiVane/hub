@@ -47,7 +47,7 @@ async function rawApi(method, path, body = null, base = undefined) {
   }
   const data = await res.json().catch(() => ({}));
   if (res.status === 401 && !/^\/auth\//.test(path)) avisarSesionVencida();
-  if (!res.ok) { const error = new Error(res.status === 409 && !/^\/admin\/seguidores-ig/.test(path) ? 'Los contenidos cambiaron. Tus cambios quedan pendientes; revisá el conflicto antes de guardar.' : data.error || 'Error del servidor'); error.status=res.status; error.code=data.code; throw error; }
+  if (!res.ok) { const error = new Error(res.status === 409 && !/^\/admin\/(seguidores-ig|prospeccion)/.test(path) ? 'Los contenidos cambiaron. Tus cambios quedan pendientes; revisá el conflicto antes de guardar.' : data.error || 'Error del servidor'); error.status=res.status; error.code=data.code; throw error; }
   return data;
 }
 

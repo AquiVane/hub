@@ -1234,3 +1234,8 @@ Cliente: `js/seguidores-ig.js` v2 — lotes de **1.000** (antes 5.000), huella d
 
 ## 06/12 — Subtareas: asignación otra vez visible y modales de tarea más anchos
 Bug (desde el 18/11, commit a586a6a): en los modales de tarea del admin (Mis Tareas, Nueva tarea, Gestión COSMART) el selector «asignado» de cada subtarea envolvía las opciones en `escapeHtml(...)`; dentro de un `<select>` eso deja el selector VACÍO (solo se veía la flechita). Se quitó el `escapeHtml` (la función `opcionesYoYColaboradoresHtml` ya escapa cada dato). Además: select legible (12 px, con borde, hasta 170 px), filas con `flex-wrap`, y los 3 modales pasan de 440/460 a 760 px (botones del pie con wrap). En celular el selector va en su propia línea. CSS al final de `style.css` (v68). El panel del cliente y la app Calendario no tenían el bug.
+
+## 10/12 — Prospección: guardar ficha
+- «Guardar ficha» cierra el modal y muestra cartel verde (rojo si falla). Antes el aviso quedaba detrás del modal.
+- `data.js` convertía TODO 409 en «Los contenidos cambiaron…»; ahora `/admin/prospeccion` muestra el motivo real (ej. «Esos datos coinciden con otra ficha: X», duplicado por sitio/redes/mail). data.js sube a `?v=48`.
+- Lista de verticales de la ficha (`proVertList`) ampliada (Brújula, Rumbo Voraz, ComuniCOS, Talent, Shows, MPG, Home COSMART, BienSmart, VAMA Academy). Sigue siendo texto libre.
