@@ -14,6 +14,7 @@ const CANAL = [['', '—'], ['whatsapp', 'WhatsApp'], ['email', 'Email'], ['inst
 const nom = (lista, v) => (lista.find(x => x[0] === v) || [0, v || '—'])[1];
 let items = [], resumen = {}, total = 0, cargado = false, actual = null, filtroEstado = '', timer = null, importPlan = null, importItems = null;
 
+function toast(t) { const d = document.createElement('div'); d.textContent = t; d.style.cssText = 'position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#16a34a;color:#fff;padding:12px 20px;border-radius:10px;font-size:14px;font-weight:600;z-index:100000;box-shadow:0 4px 16px rgba(0,0,0,.3);max-width:90vw;text-align:center;'; document.body.appendChild(d); setTimeout(() => d.remove(), 3000); }
 function aviso(t, err) { const el = $('proMsg'); if (!el) return; el.textContent = t || ''; el.style.color = err ? '#ef4444' : 'var(--text-muted)'; }
 const opciones = (lista, sel) => lista.map(([v, t]) => `<option value="${v}"${v === sel ? ' selected' : ''}>${t}</option>`).join('');
 
@@ -101,7 +102,8 @@ window.proGuardar = async function () {
   try {
     const r = actual && actual.id ? await guardarProspecto(actual.id, datos) : await crearProspecto(datos);
     aviso(r.ignorados && r.ignorados.length ? 'Guardado. Se ignoraron por inválidos: ' + r.ignorados.join(', ') : 'Ficha guardada. (No se envió nada a nadie.)');
-    actual = r.item; llenarFicha(r.item); await traer();
+    const msg = r.ignorados && r.ignorados.length ? 'Guardado. Se ignoraron por inválidos: ' + r.ignorados.join(', ') : '✓ Ficha guardada';
+    proCerrarFicha(); toast(msg); await traer();
   } catch (e) { $('proFichaErr').textContent = e.message || 'No se pudo guardar.'; }
   btn.disabled = false;
 };
