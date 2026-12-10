@@ -1,7 +1,7 @@
 // «Postulaciones» del panel de CLIENTE (módulo por categoría: artista). Búsquedas YA ACTIVAS (avisos, castings, convocatorias,
 // productoras que piden artista) a las que el cliente se postula. Nada de acá envía mensajes: «Postulada» es un dato que se anota a mano.
 // Datos de cada cliente: /data/<clientId>/postulaciones.
-import { getPostulacionesCliente, savePostulacionesCliente } from './data.js?v=50';
+import { getLeadsCliente, saveLeadsCliente, getPostulacionesCliente, savePostulacionesCliente } from './data.js?v=50';
 
 const esc = t => String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const $ = id => document.getElementById(id);
@@ -97,6 +97,7 @@ function crearModal() {
     <div class="pro-grid">${f('empresa', 'Empresa / productora / organizador *')}${f('oportunidad', 'Oportunidad (qué piden)')}<label class="pro-f"><span>Tipo</span><select id="po_tipo" class="form-control"><option value="">—</option>${TIPOS.map(t => `<option>${esc(t)}</option>`).join('')}</select></label>${f('modalidad', 'Modalidad / lugar / fecha')}${f('publicacion', 'Publicación (fecha del aviso)')}${f('cachet', 'Cachet / remuneración')}${f('aviso', 'Link del aviso (https)')}<label class="pro-f"><span>Prioridad</span><select id="po_prioridad" class="form-control">${opciones(PRIO, 'media')}</select></label></div>
     <div class="pro-sec">Postulación</div>
     <div class="pro-grid"><label class="pro-f"><span>Estado</span><select id="po_estado" class="form-control">${opciones(ESTADOS, 'para_evaluar')}</select></label>${f('material', 'Qué se envía (propuesta, press kit, video…)')}${f('canal', 'Canal (mail, formulario, WhatsApp…)')}${f('enviadaEl', 'Enviada el', 'type="date"')}<label class="pro-f pro-full"><span>Respuesta</span><textarea id="po_respuesta" class="form-control" rows="2"></textarea></label><label class="pro-f pro-full"><span>Próximo paso</span><textarea id="po_proximoPaso" class="form-control" rows="2"></textarea></label><label class="pro-f pro-full"><span>Notas</span><textarea id="po_notas" class="form-control" rows="2"></textarea></label></div>
+    <div id="poPasarBox" class="pro-box" style="margin-bottom:14px;"><div class="pro-sec" style="margin-top:0;">Contactos (CRM)</div><p id="poPasarTxt" style="font-size:13px;margin:0 0 8px;">Pasala a tus Contactos para seguirla por etapas (Nuevo, Contactado, En conversación…). Queda copiada en el CRM y esta ficha se mantiene.</p><button class="btn btn-primary btn-sm" id="poPasarBtn" onclick="poPasarCrm()">Pasar a Contactos (CRM)</button></div>
     <p id="poErr" style="color:#ef4444;font-size:12px;margin:8px 0 0;min-height:16px;"></p>
     <div style="display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;margin:6px 0 14px;"><button class="btn btn-secondary btn-sm" id="poBorrarBtn" style="margin-right:auto;" onclick="poBorrar()">Borrar</button><button class="btn btn-secondary btn-sm" onclick="poCerrar()">Cerrar</button><button class="btn btn-primary btn-sm" id="poGuardarBtn" onclick="poGuardar()">Guardar</button></div>
     <div class="pro-sec">Notas e historial</div>
@@ -113,7 +114,8 @@ function llenar(p) {
   $('poLinks').innerHTML = [sitio && `<a href="${esc(sitio)}" target="_blank" rel="noopener">Abrir aviso</a>`, wa && `<a href="${esc(wa)}" target="_blank" rel="noopener">Abrir WhatsApp</a>`].filter(Boolean).join(' · ');
   const h = (p.historial || []).slice().reverse();
   $('poHist').innerHTML = h.length ? h.map(x => `<div class="pro-h"><span>${esc(String(x.fecha || '').replace('T', ' ').slice(0, 16))}</span><div>${esc(x.texto)}</div></div>`).join('') : '<p class="text-muted text-sm" style="margin:0;padding:10px;">Sin movimientos todavía.</p>';
-  $('poBorrarBtn').style.display = p.id ? '' : 'none'; $('poErr').textContent = '';
+  $('poBorrarBtn').style.display = p.id ? '' : 'none';
+  { const en = !!p.crmId; $('poPasarBox').style.display = p.id ? '' : 'none'; $('poPasarBtn').style.display = en ? 'none' : ''; $('poPasarTxt').innerHTML = en ? '<b style="color:#16a34a;">✓ Ya está en tus Contactos</b> (pasada el ' + esc(String(p.crmEn || '').slice(0, 10)) + '). Seguila desde la pestaña Contactos.' : 'Pasala a tus Contactos para seguirla por etapas (Nuevo, Contactado, En conversación…). Queda copiada en el CRM y esta ficha se mantiene.'; } $('poErr').textContent = '';
 }
 window.poAbrir = id => { actual = lista.find(x => x.id === id) || null; if (!actual) return; llenar(actual); $('poModal').classList.remove('hidden'); };
 window.poNueva = () => { actual = null; llenar({}); $('poModal').classList.remove('hidden'); };
@@ -134,6 +136,22 @@ window.poGuardar = async function () {
     if (nueva) lista = lista.filter(x => x !== actual); else if (actual && previo) Object.assign(actual, previo);
     $('poErr').textContent = e.message || 'No se pudo guardar.'; toast('✗ No se guardó: ' + (e.message || 'error'), true);
   }
+  btn.disabled = false;
+};
+
+window.poPasarCrm = async function () {
+  const p = actual; if (!p || p.crmId) return;
+  const btn = $('poPasarBtn'); btn.disabled = true; $('poErr').textContent = '';
+  try {
+    const leads = await getLeadsCliente(cid); const arr = Array.isArray(leads) ? leads : [];
+    const ahora = new Date().toISOString();
+    const lead = { id: 'l' + Date.now() + Math.random().toString(36).slice(2, 6), creadoEn: ahora, actualizadoEn: ahora, nombre: p.empresa, empresa: p.oportunidad || '', email: (/@/.test(p.canal || '') ? p.canal : ''), telefono: '', origen: 'Postulación', etapa: 'Nuevo', monto: 0, proximoContacto: '', etiquetas: ['Postulación'], notas: [p.proximoPaso, p.notas, p.aviso].filter(Boolean).join(' · ') };
+    arr.push(lead); await saveLeadsCliente(cid, arr);
+    p.crmId = lead.id; p.crmEn = ahora; p.historial = [...(p.historial || []), ev('Pasada a Contactos (CRM)')].slice(-100);
+    try { await guardarLista(); } catch (e) { /* el contacto ya quedó creado; la marca se reintenta al guardar */ }
+    if (window.STATE) window.STATE.leads = null;
+    llenar(p); pintar(); toast('✓ Pasada a Contactos');
+  } catch (e) { $('poErr').textContent = e.message || 'No se pudo pasar a Contactos.'; toast('✗ No se pasó: ' + (e.message || 'error'), true); }
   btn.disabled = false;
 };
 window.poNota = async function () {

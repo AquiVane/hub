@@ -1,7 +1,7 @@
 // «Prospección» del panel de CLIENTE (módulo que se habilita por categoría: hoy «artista»).
 // Cada ficha es una búsqueda artística (lugar, productora, festival, casting…). Nada de acá contacta a nadie:
 // «Contactado» es un dato que se anota a mano. Los datos son de cada cliente: /data/<clientId>/busquedas.
-import { getBusquedasCliente, saveBusquedasCliente } from './data.js?v=50';
+import { getLeadsCliente, saveLeadsCliente, getBusquedasCliente, saveBusquedasCliente } from './data.js?v=50';
 
 const esc = t => String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const $ = id => document.getElementById(id);
@@ -104,6 +104,7 @@ function crearModal() {
     <div class="pro-grid">${f('envioFecha', 'Fecha de contacto', 'type="date"')}<label class="pro-f"><span>Canal</span><select id="bq_envioCanal" class="form-control">${opciones(CANAL, '')}</select></label>${f('respuestaFecha', 'Fecha de respuesta', 'type="date"')}<label class="pro-f pro-full"><span>Respuesta recibida</span><textarea id="bq_respuestaTexto" class="form-control" rows="2"></textarea></label></div>
     <div class="pro-sec">Próxima acción</div>
     <div class="pro-grid">${f('proximaAccion', 'Próxima acción')}${f('proximaAccionFecha', 'Fecha', 'type="date"')}<label class="pro-f pro-full"><span>Notas</span><textarea id="bq_notas" class="form-control" rows="2"></textarea></label></div>
+    <div id="bqPasarBox" class="pro-box" style="margin-bottom:14px;"><div class="pro-sec" style="margin-top:0;">Contactos (CRM)</div><p id="bqPasarTxt" style="font-size:13px;margin:0 0 8px;">Pasala a tus Contactos para seguirla por etapas (Nuevo, Contactado, En conversación…). Queda copiada en el CRM y esta ficha se mantiene.</p><button class="btn btn-primary btn-sm" id="bqPasarBtn" onclick="bqPasarCrm()">Pasar a Contactos (CRM)</button></div>
     <p id="bqErr" style="color:#ef4444;font-size:12px;margin:8px 0 0;min-height:16px;"></p>
     <div style="display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;margin:6px 0 14px;"><button class="btn btn-secondary btn-sm" id="bqBorrarBtn" style="margin-right:auto;" onclick="bqBorrar()">Borrar</button><button class="btn btn-secondary btn-sm" onclick="bqCerrar()">Cerrar</button><button class="btn btn-primary btn-sm" id="bqGuardarBtn" onclick="bqGuardar()">Guardar</button></div>
     <div class="pro-sec">Notas e historial</div>
@@ -120,7 +121,8 @@ function llenar(p) {
   $('bqLinks').innerHTML = [sitio && `<a href="${esc(sitio)}" target="_blank" rel="noopener">Abrir sitio</a>`, wa && `<a href="${esc(wa)}" target="_blank" rel="noopener">Abrir WhatsApp</a>`].filter(Boolean).join(' · ');
   const h = (p.historial || []).slice().reverse();
   $('bqHist').innerHTML = h.length ? h.map(x => `<div class="pro-h"><span>${esc(String(x.fecha || '').replace('T', ' ').slice(0, 16))}</span><div>${esc(x.texto)}</div></div>`).join('') : '<p class="text-muted text-sm" style="margin:0;padding:10px;">Sin movimientos todavía.</p>';
-  $('bqBorrarBtn').style.display = p.id ? '' : 'none'; $('bqErr').textContent = '';
+  $('bqBorrarBtn').style.display = p.id ? '' : 'none';
+  { const en = !!p.crmId; $('bqPasarBox').style.display = p.id ? '' : 'none'; $('bqPasarBtn').style.display = en ? 'none' : ''; $('bqPasarTxt').innerHTML = en ? '<b style="color:#16a34a;">✓ Ya está en tus Contactos</b> (pasada el ' + esc(String(p.crmEn || '').slice(0, 10)) + '). Seguila desde la pestaña Contactos.' : 'Pasala a tus Contactos para seguirla por etapas (Nuevo, Contactado, En conversación…). Queda copiada en el CRM y esta ficha se mantiene.'; } $('bqErr').textContent = '';
 }
 window.bqAbrir = id => { actual = lista.find(x => x.id === id) || null; if (!actual) return; llenar(actual); $('bqModal').classList.remove('hidden'); };
 window.bqNueva = () => { actual = null; llenar({}); $('bqModal').classList.remove('hidden'); };
@@ -141,6 +143,22 @@ window.bqGuardar = async function () {
     if (nueva) lista = lista.filter(x => x !== actual); else if (actual && previo) Object.assign(actual, previo);
     $('bqErr').textContent = e.message || 'No se pudo guardar.'; toast('✗ No se guardó: ' + (e.message || 'error'), true);
   }
+  btn.disabled = false;
+};
+
+window.bqPasarCrm = async function () {
+  const p = actual; if (!p || p.crmId) return;
+  const btn = $('bqPasarBtn'); btn.disabled = true; $('bqErr').textContent = '';
+  try {
+    const leads = await getLeadsCliente(cid); const arr = Array.isArray(leads) ? leads : [];
+    const ahora = new Date().toISOString();
+    const lead = { id: 'l' + Date.now() + Math.random().toString(36).slice(2, 6), creadoEn: ahora, actualizadoEn: ahora, nombre: (p.contacto || p.lugar), empresa: (p.contacto ? p.lugar : ''), email: p.email || '', telefono: p.whatsapp || '', origen: 'Prospección', etapa: 'Nuevo', monto: 0, proximoContacto: '', etiquetas: [p.tipo].filter(Boolean), notas: [p.notas, p.busqueda].filter(Boolean).join(' · ') };
+    arr.push(lead); await saveLeadsCliente(cid, arr);
+    p.crmId = lead.id; p.crmEn = ahora; p.historial = [...(p.historial || []), ev('Pasada a Contactos (CRM)')].slice(-100);
+    try { await guardarLista(); } catch (e) { /* el contacto ya quedó creado; la marca se reintenta al guardar */ }
+    if (window.STATE) window.STATE.leads = null;
+    llenar(p); pintar(); toast('✓ Pasada a Contactos');
+  } catch (e) { $('bqErr').textContent = e.message || 'No se pudo pasar a Contactos.'; toast('✗ No se pasó: ' + (e.message || 'error'), true); }
   btn.disabled = false;
 };
 window.bqNota = async function () {
