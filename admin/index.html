@@ -321,6 +321,7 @@
           <button type="button" class="tab-btn active" id="crmTabPrincipal" onclick="crmVista('principal')">Email marketing y verticales</button>
           <button type="button" class="tab-btn" id="crmTabRedes" onclick="crmVista('redes')">Potenciales redes sociales<span id="crmRedesConteo"></span></button>
           <button type="button" class="tab-btn" id="crmTabProsp" onclick="crmVista('prospeccion')">Prospección<span id="crmProspConteo"></span></button>
+          <button type="button" class="tab-btn" id="crmTabInt" onclick="crmVista('interesados')">Interesados Apps<span id="crmIntConteo"></span></button>
           <button type="button" class="tab-btn" id="crmTabSeg" onclick="crmVista('seguidores')">Seguidores IG</button>
         </div>
         <div id="crmRedes" class="hidden">
@@ -370,6 +371,29 @@
             <span id="proMsg" style="font-size:12px;color:var(--text-muted);"></span>
           </div>
           <div class="card pro-card" style="padding:0;overflow-x:auto;"><div id="proTabla"></div></div>
+        </div>
+        <div id="crmInteresados" class="hidden">
+          <div class="mb-20 flex items-center gap-8 pro-head" style="flex-wrap:wrap;">
+            <h2 style="font-size:18px;font-weight:700;">Interesados Apps</h2>
+            <span class="text-muted text-sm">Gente que quiere aprender a crear y vender apps. Les escribís vos, de a uno: nada de acá envía mensajes.</span>
+            <div class="pro-acciones" style="margin-left:auto;display:flex;gap:6px;flex-wrap:wrap;">
+              <button class="btn btn-secondary btn-sm" onclick="intrImportar()">⬆ Importar</button>
+              <button class="btn btn-secondary btn-sm" onclick="intrExcel()">⬇ Excel</button>
+              <button class="btn btn-primary btn-sm" onclick="intrNuevo()">+ Nueva persona</button>
+            </div>
+          </div>
+          <div id="intrChips" class="pro-chips"></div>
+          <div class="flex items-center gap-8 pro-filtros" style="flex-wrap:wrap;margin:10px 0 12px;">
+            <input id="intrQ" class="form-control" placeholder="🔎 Buscar nombre, teléfono, @usuario…" style="width:230px;max-width:100%;font-size:12px;padding:4px 8px;" oninput="intrFiltrar()">
+            <select id="intrPais" class="form-control" style="width:auto;font-size:12px;padding:4px 8px;" onchange="intrFiltrar(true)"><option value="">Todos los países</option></select>
+            <select id="intrContacto" class="form-control" style="width:auto;font-size:12px;padding:4px 8px;" onchange="intrFiltrar(true)"><option value="">Con teléfono o solo @</option><option value="telefono">Con teléfono</option><option value="solo_usuario">Solo @usuario</option></select>
+            <select id="intrRev" class="form-control" style="width:auto;font-size:12px;padding:4px 8px;" onchange="intrFiltrar(true)"><option value="">Todo diagnóstico</option><option value="sin_revisar">Diagnóstico sin revisar</option><option value="sin_diagnostico">Sin diagnóstico</option></select>
+            <select id="intrRecon" class="form-control" style="width:auto;font-size:12px;padding:4px 8px;" onchange="intrFiltrar(true)"><option value="">Todo recontacto</option><option value="vencidos">Recontactar: ya toca</option></select>
+            <span id="intrConteo" style="font-size:12px;font-weight:700;"></span>
+            <span id="intrMsg" style="font-size:12px;color:var(--text-muted);"></span>
+          </div>
+          <div class="card pro-card" style="padding:0;overflow-x:auto;"><div id="intrTabla"></div></div>
+          <div style="text-align:center;margin:10px 0;"><button class="btn btn-secondary btn-sm" id="intrMas" style="display:none;" onclick="intrMas()">Ver más</button></div>
         </div>
         <div id="crmSeguidores" class="hidden">
           <div class="mb-20 flex items-center gap-8 pro-head" style="flex-wrap:wrap;">
@@ -1676,6 +1700,40 @@
       <p style="font-size:11px;color:var(--text-muted);margin:0 0 8px;">Es el alta normal del Hub: le llega el mail de bienvenida con su acceso. Si ya hay un cliente parecido, te pide vincularlo para no duplicar.</p>
       <button class="btn btn-primary btn-sm" onclick="proConvCrear()">Crear cliente</button>
       <p id="proConvErr" style="color:#ef4444;font-size:12px;margin:8px 0 0;min-height:16px;"></p>
+    </div>
+  </div>
+</div>
+<div id="intrFichaModal" class="modal-overlay hidden">
+  <div class="modal" style="max-width:760px;">
+    <div class="modal-header"><h3 id="intrFichaTitulo">Persona</h3><button class="modal-close" onclick="intrCerrarFicha()">×</button></div>
+    <div class="modal-body">
+      <p id="intrFichaLinks" style="font-size:12px;margin:0 0 10px;"></p>
+      <div class="pro-sec" style="margin-top:0;">Persona</div>
+      <div class="pro-grid"><label class="pro-f"><span>Nombre</span><input id="inf_nombre" class="form-control"></label><label class="pro-f"><span>Teléfono (con código de país)</span><input id="inf_telefono" class="form-control" inputmode="tel"></label><label class="pro-f"><span>Usuario de Instagram</span><input id="inf_usuario" class="form-control"></label><label class="pro-f"><span>País</span><input id="inf_pais" class="form-control"></label><label class="pro-f pro-full"><span>Origen</span><input id="inf_origen" class="form-control" placeholder="Ej.: Grupo de WhatsApp de apps"></label></div>
+      <div class="pro-sec">Qué quiere y diagnóstico</div>
+      <div class="pro-grid"><label class="pro-f pro-full"><span>Qué quiere lograr (según lo que dijo)</span><textarea id="inf_interes" class="form-control" rows="2"></textarea></label><label class="pro-f pro-full"><span>Diagnóstico</span><textarea id="inf_diagnostico" class="form-control" rows="3"></textarea></label><label class="pro-f"><span>Quién lo armó</span><select id="inf_diagnosticoFuente" class="form-control"></select></label><label class="pro-f pro-chk"><input type="checkbox" id="inf_diagnosticoRevisado"><span>Lo revisé y está bien (la IA no siempre acierta)</span></label></div>
+      <div class="pro-sec">Seguimiento <span class="text-muted" style="font-weight:400;">(se anota a mano: cambiar el estado no envía nada)</span></div>
+      <div class="pro-grid"><label class="pro-f"><span>Estado</span><select id="inf_estado" class="form-control"></select></label><label class="pro-f"><span>Fecha del mensaje enviado</span><input id="inf_mensajeFecha" type="date" class="form-control"></label><label class="pro-f"><span>Fecha de respuesta</span><input id="inf_respuestaFecha" type="date" class="form-control"></label><label class="pro-f"><span>Recontactar el</span><input id="inf_recontactarFecha" type="date" class="form-control"></label><label class="pro-f pro-full"><span>Qué respondió</span><textarea id="inf_respuestaTexto" class="form-control" rows="2"></textarea></label><label class="pro-f pro-full"><span>Próxima acción</span><input id="inf_proximaAccion" class="form-control"></label></div>
+      <div class="pro-sec">Compra</div>
+      <div class="pro-grid"><label class="pro-f"><span>Fecha de compra</span><input id="inf_compraFecha" type="date" class="form-control"></label><label class="pro-f"><span>Qué compró</span><input id="inf_compraDetalle" class="form-control"></label><label class="pro-f pro-full"><span>Notas</span><textarea id="inf_notas" class="form-control" rows="2"></textarea></label></div>
+      <p id="intrFichaErr" style="color:#ef4444;font-size:12px;margin:8px 0 0;min-height:16px;"></p>
+      <div style="display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;margin:6px 0 14px;"><button class="btn btn-secondary btn-sm" id="intrBorrarBtn" style="margin-right:auto;" onclick="intrBorrar()">Borrar</button><button class="btn btn-secondary btn-sm" onclick="intrCerrarFicha()">Cerrar</button><button class="btn btn-primary btn-sm" id="intrGuardarBtn" onclick="intrGuardar()">Guardar</button></div>
+      <div class="pro-sec">Notas e historial</div>
+      <div style="display:flex;gap:6px;margin-bottom:8px;"><input id="intrNotaTxt" class="form-control" placeholder="Agregar una nota al historial…" style="flex:1;min-width:0;"><button class="btn btn-secondary btn-sm" onclick="intrNota()">Agregar</button></div>
+      <div id="intrHistorial" style="max-height:220px;overflow:auto;border:1px solid var(--border);border-radius:8px;"></div>
+    </div>
+  </div>
+</div>
+<div id="intrImpModal" class="modal-overlay hidden">
+  <div class="modal" style="max-width:680px;">
+    <div class="modal-header"><h3>Importar interesados</h3><button class="modal-close" onclick="intrImpCerrar()">×</button></div>
+    <div class="modal-body">
+      <p style="font-size:13px;margin:0 0 8px;">Subí un <b>.csv</b> (por ejemplo la Sheet «Contactos grupo WhatsApp» bajada con Archivo → Descargar → CSV) o un <b>.json</b>. Reconoce las columnas Nombre, Teléfono, País, Usuario, Nota, Origen, Qué quiere y Diagnóstico. Primero ves una vista previa: <b>no se guarda nada</b> hasta que confirmás, y no se le escribe a nadie.</p>
+      <label class="pro-f" style="margin-bottom:8px;"><span>Origen de esta lista (se completa en las filas que no lo traen)</span><input id="intrImpOrigen" class="form-control" value="Grupo de WhatsApp de apps"></label>
+      <input type="file" id="intrImpFile" accept=".csv,.json,text/csv,application/json" onchange="intrImpArchivo(this)">
+      <div id="intrImpPrev" style="margin-top:10px;"></div>
+      <p id="intrImpErr" style="color:#ef4444;font-size:12px;margin:8px 0 0;min-height:16px;"></p>
+      <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:8px;"><button class="btn btn-secondary btn-sm" onclick="intrImpCerrar()">Cancelar</button><button class="btn btn-primary btn-sm" id="intrImpAplicar" style="display:none;" onclick="intrImpAplicar()">Importar</button></div>
     </div>
   </div>
 </div>
@@ -10634,9 +10692,10 @@
 <script src="../js/theme.js?v=3"></script>
 <script type="module" src="../js/kanban-movil.js?v=1"></script>
 <script src="../js/heal.js?v=1"></script>
-<script type="module" src="../js/potenciales.js?v=9"></script>
+<script type="module" src="../js/potenciales.js?v=10"></script>
 <script type="module" src="../js/presupuestos.js?v=1"></script>
 <script type="module" src="../js/prospeccion.js?v=4"></script>
+<script type="module" src="../js/interesados.js?v=1"></script>
 <script type="module" src="../js/seguidores-ig.js?v=5"></script>
 <script src="../js/refresh.js?v=1"></script>
 <script type="module" src="../js/instagram.js?v=38"></script>
