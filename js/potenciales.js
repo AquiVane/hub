@@ -149,10 +149,11 @@ async function completarEnSegundoPlano() {
 
 // Pestañas arriba del CRM: tablero principal (email marketing y demás) | Potenciales redes sociales | Prospección
 window.crmVista = function (v) {
-  const vistas = { principal: 'crmPrincipal', redes: 'crmRedes', prospeccion: 'crmProspeccion', seguidores: 'crmSeguidores' }, tabs = { principal: 'crmTabPrincipal', redes: 'crmTabRedes', prospeccion: 'crmTabProsp', seguidores: 'crmTabSeg' };
+  const vistas = { principal: 'crmPrincipal', redes: 'crmRedes', prospeccion: 'crmProspeccion', interesados: 'crmInteresados', seguidores: 'crmSeguidores' }, tabs = { principal: 'crmTabPrincipal', redes: 'crmTabRedes', prospeccion: 'crmTabProsp', interesados: 'crmTabInt', seguidores: 'crmTabSeg' };
   Object.keys(vistas).forEach(k => { $(vistas[k]).classList.toggle('hidden', k !== v); $(tabs[k]).classList.toggle('active', k === v); });
   if (v === 'redes') window.cargarPotenciales();
   if (v === 'prospeccion' && window.cargarProspeccion) window.cargarProspeccion();
+  if (v === 'interesados' && window.cargarInteresados) window.cargarInteresados();
   if (v === 'seguidores' && window.cargarSeguidores) window.cargarSeguidores();
 };
 
