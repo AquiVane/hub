@@ -1,5 +1,8 @@
 # HANDOFF — hub (frontend, Marketing Hub de COSMART)
 
+## 09/12/2026 — CRM Leads: columna «Consultó precio» (rama `claude/crm-consulto-precio`, NO mergear antes de desplegar `marketing-hub`)
+`LEADS_COLS` (admin/index.html) suma `consulto-precio` entre WhatsApp y Meet/presupuesto. Probado en local: aparece y el arrastre se guarda.
+
 ## 09/12/2026 — CRM Leads: columna «Meet/presupuesto» (rama `claude/crm-meet-presupuesto`, NO mergear antes de desplegar `marketing-hub`)
 `LEADS_COLS` (admin/index.html) suma `meet-presupuesto` («Meet/presupuesto», ámbar) entre WhatsApp y Nuevo Cliente; el resumen y el tablero salen de esa lista. Probado en local: aparece, se puede arrastrar y se guarda.
 
