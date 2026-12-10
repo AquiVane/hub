@@ -71,7 +71,7 @@ function pintar() {
       <td class="pro-c" data-l="Publicación" style="font-size:12px;">${esc(p.publicacion || '—')}</td>
       <td class="pro-c" data-l="Próximo paso" style="font-size:12px;">${esc(p.proximoPaso || '—')}</td>
       <td class="pro-c" data-l="Enviada / canal" style="font-size:12px;">${esc([p.enviadaEl, p.canal].filter(Boolean).join(' · ') || '—')}${urlOk(p.aviso) ? ` <a href="${esc(p.aviso)}" target="_blank" rel="noopener">Abrir aviso</a>` : ''}</td>
-      <td class="pro-c-btn" data-l=""><button class="btn btn-secondary btn-sm" onclick="poAbrir('${esc(p.id)}')">Ficha</button></td></tr>`).join('')}</tbody></table>`
+      <td class="pro-c-btn" data-l="">${p.crmId ? '<span class="pro-tag" style="--c:#22c55e">✓ En Contactos</span> ' : `<button class="btn btn-primary btn-sm" onclick="poPasarCrm('${esc(p.id)}')">→ Contactos</button> `}<button class="btn btn-secondary btn-sm" onclick="poAbrir('${esc(p.id)}')">Ficha</button></td></tr>`).join('')}</tbody></table>`
     : `<p class="text-muted text-sm" style="padding:14px;">${lista.length ? 'No hay postulaciones con esos filtros.' : 'Todavía no cargaste postulaciones. Tocá «+ Nueva postulación» para empezar.'}</p>`;
 }
 window.poPintar = pintar;
@@ -139,9 +139,10 @@ window.poGuardar = async function () {
   btn.disabled = false;
 };
 
-window.poPasarCrm = async function () {
-  const p = actual; if (!p || p.crmId) return;
-  const btn = $('poPasarBtn'); btn.disabled = true; $('poErr').textContent = '';
+window.poPasarCrm = async function (id) {
+  const p = id ? lista.find(x => x.id === id) : actual; if (!p || p.crmId) return;
+  const btn = id ? null : $('poPasarBtn'); if (btn) btn.disabled = true; if (!id) $('poErr').textContent = '';
+  if (id) pintar();
   try {
     const leads = await getLeadsCliente(cid); const arr = Array.isArray(leads) ? leads : [];
     const ahora = new Date().toISOString();
@@ -150,9 +151,9 @@ window.poPasarCrm = async function () {
     p.crmId = lead.id; p.crmEn = ahora; p.historial = [...(p.historial || []), ev('Pasada a Contactos (CRM)')].slice(-100);
     try { await guardarLista(); } catch (e) { /* el contacto ya quedó creado; la marca se reintenta al guardar */ }
     if (window.STATE) window.STATE.leads = null;
-    llenar(p); pintar(); toast('✓ Pasada a Contactos');
-  } catch (e) { $('poErr').textContent = e.message || 'No se pudo pasar a Contactos.'; toast('✗ No se pasó: ' + (e.message || 'error'), true); }
-  btn.disabled = false;
+    if (!id) llenar(p); pintar(); toast('✓ Pasada a Contactos');
+  } catch (e) { if (!id) $('poErr').textContent = e.message || 'No se pudo pasar a Contactos.'; toast('✗ No se pasó: ' + (e.message || 'error'), true); }
+  if (btn) btn.disabled = false;
 };
 window.poNota = async function () {
   const t = $('poNotaTxt').value.trim(); if (!t || !actual) return;

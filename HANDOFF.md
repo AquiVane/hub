@@ -1261,3 +1261,4 @@ Bug (desde el 18/11, commit a586a6a): en los modales de tarea del admin (Mis Tar
 - Datos: `/data/<clientId>/postulaciones` (endpoint genérico, sin cambios de backend). `data.js` `?v=50`, `app.js` `?v=127`.
 - Pendiente posible: importar la planilla de Vaneh (Excel/Sheet) a esta lista.
 - 10/12: botón **«Pasar a Contactos (CRM)»** en la ficha de Prospección y de Postulaciones (clientes artistas). Crea un contacto en `/data/<clientId>/leads` (etapa «Nuevo», origen «Prospección»/«Postulación», con nombre, empresa, mail/teléfono y notas) y marca la ficha (`crmId`, `crmEn`) para no duplicar; la ficha se mantiene. `busquedas.js ?v=3`, `postulaciones.js ?v=3`.
+- 10/12: el botón «→ Contactos» también está en cada fila de las tablas (sin abrir la ficha); la fila pasa a «✓ En Contactos». `busquedas.js ?v=4`, `postulaciones.js ?v=4`.
