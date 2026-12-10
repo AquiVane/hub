@@ -1,12 +1,12 @@
 # HANDOFF — hub (frontend, Marketing Hub de COSMART)
 
-## 10/12/2026 — Solapa «Interesados Apps» en el CRM (rama `claude/fervent-ride-nqb5t8`, SIN mergear ni desplegar hasta OK de Vaneh)
+## 10/12/2026 — Solapa «Interesados Apps» en el CRM — EN PRODUCCIÓN (hub#25 mergeado; `marketing-hub` desplegado el 10/12, run 48447722712)
 - **Qué es:** quinta pestaña del CRM (después de Prospección). Personas que quieren aprender a crear y vender apps (ej. los ~918 miembros del grupo de WhatsApp: Sheet «Contactos grupo WhatsApp (1.015 miembros)» en Drive, faltan ~100 por 7 capturas ilegibles) a las que se les escribe **por primera vez, de a poco y a mano**. Pedido de Vaneh (10/12): columnas y estados Sin contactar · Mensaje enviado · Respondió · Recontactar · Compra · Descartado.
 - **Nada contacta a nadie:** «Mensaje enviado» es un dato; el botón WhatsApp solo abre `wa.me/<número>` (chat vacío, nueva pestaña) y el envío lo hace Vaneh. Sin envíos masivos ni automatizaciones de WhatsApp.
 - **Diagnóstico:** lo arma ChatGPT/IA o ella; **no siempre acierta**, así que queda con la etiqueta «Sin revisar» hasta tildar «Lo revisé y está bien» (filtro «Diagnóstico sin revisar»). Filtro «Recontactar: ya toca» (fecha vencida).
 - **Importar:** `.csv` o `.json`, con vista previa antes de guardar; reconoce los encabezados de la Sheet (Nombre, Teléfono, Teléfono solo con números, País, Usuario (@), Nota). **La primera carga la hace Vaneh** bajando la Sheet como CSV (Archivo → Descargar → CSV) y subiéndola en «Importar». Duplicados por teléfono o @.
 - Archivos: `js/interesados.js` (v1), `data.js` v46 (se subió en TODOS los importadores; `prospeccion.js` v4), `crmVista` en `potenciales.js`, pestaña/modales `#intrFichaModal`/`#intrImpModal` (ids `intr*`/`inf_*`) en `admin/index.html`. Reusa el CSS `.pro-*` (mobile en tarjetas). Probado en 390 y 1280 px: sin scroll lateral, estados, ficha, nueva persona, importar y links de WhatsApp OK. Backend en `cosmart-workers` (misma rama).
-- Pendiente: OK de Vaneh → merge + deploy manual de `marketing-hub`; importar la Sheet; completar las 7 capturas faltantes si quiere los ~100 contactos restantes.
+- Pendiente: importar la Sheet (la hace Vaneh desde «Importar»); completar las 7 capturas faltantes si quiere los ~100 contactos restantes.
 
 ## 09/12/2026 — CRM Leads: columna «Consultó precio» (rama `claude/crm-consulto-precio`, NO mergear antes de desplegar `marketing-hub`)
 `LEADS_COLS` (admin/index.html) suma `consulto-precio` entre WhatsApp y Meet/presupuesto. Probado en local: aparece y el arrastre se guarda.
