@@ -1254,3 +1254,9 @@ Bug (desde el 18/11, commit a586a6a): en los modales de tarea del admin (Mis Tar
 - Datos: `/data/<clientId>/busquedas` (lista completa, endpoint genérico → aislamiento por cliente y capa offline ya resueltos). `data.js` sube a `?v=49`, `app.js` a `?v=126`.
 - Para habilitar a otro artista: Editar cliente → Categoría = Artista. Para sumar otro módulo por categoría, colgarlo del mismo chequeo en `renderCrmSeccion`.
 - Pendiente: Germán Aquino debe tener `categoria = artista` (se carga desde Editar cliente). Requiere deploy de `marketing-hub` (rama `claude/cliente-categoria`) para que el ALTA nueva guarde la categoría; la edición ya funciona sin deploy.
+
+## 10/12 — Postulaciones (clientes artistas)
+- Tercera pestaña del CRM del panel de cliente artista: **Contactos | Prospección | Postulaciones**. «Prospección» = a quién le vamos a mandar propuesta; «Postulaciones» = búsquedas YA ACTIVAS (avisos, castings, convocatorias, productoras que piden artista) a las que el cliente se postula. Modelo copiado de la planilla de postulaciones de Vaneh.
+- `js/postulaciones.js` (misma mecánica que `busquedas.js`): empresa, oportunidad, tipo, modalidad, publicación, cachet, link del aviso, estado (Para evaluar → Aprobada para enviar → Falta información → Postulada → Respondió → Seleccionado → Cerrada → Descartada), prioridad, qué se envía, canal, enviada el, respuesta, próximo paso, notas e historial. Nada envía mensajes.
+- Datos: `/data/<clientId>/postulaciones` (endpoint genérico, sin cambios de backend). `data.js` `?v=50`, `app.js` `?v=127`.
+- Pendiente posible: importar la planilla de Vaneh (Excel/Sheet) a esta lista.

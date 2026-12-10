@@ -307,6 +307,15 @@ export async function saveBusquedasCliente(clientId, lista) {
   if (DEMO_MODE) { const d = getDemoData(clientId); d.busquedas = lista; saveDemoData(clientId, d); return; }
   await api('POST', `/data/${clientId}/busquedas`, lista);
 }
+// Postulaciones del cliente (módulo por categoría: artista): búsquedas ya activas a las que se postula.
+export async function getPostulacionesCliente(clientId) {
+  if (DEMO_MODE) return getDemoData(clientId).postulaciones || [];
+  return api('GET', `/data/${clientId}/postulaciones`);
+}
+export async function savePostulacionesCliente(clientId, lista) {
+  if (DEMO_MODE) { const d = getDemoData(clientId); d.postulaciones = lista; saveDemoData(clientId, d); return; }
+  await api('POST', `/data/${clientId}/postulaciones`, lista);
+}
 export async function saveLeadsCliente(clientId, lista) {
   if (DEMO_MODE) { const d = getDemoData(clientId); d.leads = lista; saveDemoData(clientId, d); return; }
   await api('POST', `/data/${clientId}/leads`, lista);

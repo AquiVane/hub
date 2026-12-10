@@ -20,7 +20,7 @@ import {
   getAlmacenamientoCliente, pagarEspacioMP, planPaypalEspacio, confirmarPaypalEspacio, cancelarEspacioCliente,
   getNotificaciones, actualizarNotificacion, transcribirReel, getPlanLink, crearPlanLink, quitarPlanLink,
   optimizarCargaCliente
-} from './data.js?v=49';
+} from './data.js?v=50';
 
 // HOSTED: este mismo módulo corre DENTRO de admin/index.html (sección "Contenidos propios"), en la
 // misma página -- sin iframe (Vaneh, 22/10: "tiene que estar ahí como todo lo demás"). En ese modo
@@ -9354,18 +9354,18 @@ function montarAccionesCrm(actions) {
 
 // Pestañas extra del CRM según la categoría del cliente (hoy: artista → «Prospección»). Los demás clientes no ven nada distinto.
 let _crmTab = 'contactos';
-window.crmTab = function (t) { _crmTab = t; renderSection('crm'); };
+window.crmTab = function (t) { _crmTab = t; window._crmTabActual = t; renderSection('crm'); };
 async function renderCrmSeccion(container) {
   const conProspeccion = STATE.client?.categoria === 'artista';
   if (!conProspeccion) _crmTab = 'contactos';
   const accionesBar = document.getElementById('topbar-actions');
-  if (accionesBar) accionesBar.style.display = _crmTab === 'prospeccion' ? 'none' : '';
-  const tabs = conProspeccion ? `<div class="crm-tabs-cat"><button type="button" class="${_crmTab === 'contactos' ? 'on' : ''}" onclick="crmTab('contactos')">Contactos</button><button type="button" class="${_crmTab === 'prospeccion' ? 'on' : ''}" onclick="crmTab('prospeccion')">Prospección</button></div>` : '';
+  if (accionesBar) accionesBar.style.display = _crmTab === 'contactos' ? '' : 'none';
+  const tabs = conProspeccion ? `<div class="crm-tabs-cat"><button type="button" class="${_crmTab === 'contactos' ? 'on' : ''}" onclick="crmTab('contactos')">Contactos</button><button type="button" class="${_crmTab === 'prospeccion' ? 'on' : ''}" onclick="crmTab('prospeccion')">Prospección</button><button type="button" class="${_crmTab === 'postulaciones' ? 'on' : ''}" onclick="crmTab('postulaciones')">Postulaciones</button></div>` : '';
   container.innerHTML = tabs + '<div id="crm-cuerpo"></div>';
   const cuerpo = document.getElementById('crm-cuerpo');
-  if (conProspeccion && _crmTab === 'prospeccion') {
-    try { const m = await import('./busquedas.js?v=1'); if (currentSection === 'crm') await m.montarBusquedas(cuerpo, clientId); }
-    catch (e) { cuerpo.innerHTML = '<div class="crm-vacio">No se pudo cargar la Prospección. <button class="btn btn-secondary btn-sm" onclick="crmTab(\'prospeccion\')">Reintentar</button></div>'; }
+  if (conProspeccion && (_crmTab === 'prospeccion' || _crmTab === 'postulaciones')) {
+    try { const post = _crmTab === 'postulaciones'; const m = await import(post ? './postulaciones.js?v=2' : './busquedas.js?v=2'); if (currentSection === 'crm') await (post ? m.montarPostulaciones : m.montarBusquedas)(cuerpo, clientId); }
+    catch (e) { cuerpo.innerHTML = '<div class="crm-vacio">No se pudo cargar la Prospección. <button class="btn btn-secondary btn-sm" onclick="crmTab(window._crmTabActual)">Reintentar</button></div>'; }
     return;
   }
   if (!STATE.leads) {

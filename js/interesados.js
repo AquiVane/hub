@@ -2,7 +2,7 @@
 // REGLA: nada de acá contacta a nadie. «Mensaje enviado» es un dato que se anota a mano; el botón de WhatsApp solo abre el chat vacío
 // en otra pestaña (el texto lo pegás vos) y el envío lo hace una persona. El diagnóstico puede venir de una IA y no siempre acierta:
 // queda «sin revisar» hasta que se tilda «Lo revisé».
-import { getInteresados, crearInteresado, guardarInteresado, borrarInteresado, notaInteresado, importarInteresados } from './data.js?v=49';
+import { getInteresados, crearInteresado, guardarInteresado, borrarInteresado, notaInteresado, importarInteresados } from './data.js?v=50';
 
 const esc = t => String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const $ = id => document.getElementById(id);

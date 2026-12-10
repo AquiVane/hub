@@ -1,7 +1,7 @@
 // «Prospección» del panel de CLIENTE (módulo que se habilita por categoría: hoy «artista»).
 // Cada ficha es una búsqueda artística (lugar, productora, festival, casting…). Nada de acá contacta a nadie:
 // «Contactado» es un dato que se anota a mano. Los datos son de cada cliente: /data/<clientId>/busquedas.
-import { getBusquedasCliente, saveBusquedasCliente } from './data.js?v=49';
+import { getBusquedasCliente, saveBusquedasCliente } from './data.js?v=50';
 
 const esc = t => String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const $ = id => document.getElementById(id);
