@@ -1,6 +1,6 @@
 import { WORKER_URL, DEMO_MODE } from './firebase.js';
 import { getSessionToken } from './auth.js';
-import * as offline from './offline.js?v=20';
+import * as offline from './offline.js?v=21';
 
 // ── Worker API helper ─────────────────────────────────────────
 // Timeout duro de 20s: sin esto, un solo endpoint que se cuelgue del
@@ -818,6 +818,11 @@ export async function enviarResumenEquipoManual(dias = 30) {
 export async function getEmailStats(dias = 30) {
   if (DEMO_MODE) return { desde: '', hasta: '', porCampana: [], demografiaEuforia: null };
   return api('GET', `/admin/email-stats?dias=${dias}`);
+}
+
+export async function getEmailRegistro(dias = 7) {
+  if (DEMO_MODE) return { rangoDesde: '', rangoHasta: '', total: 0, envios: [] };
+  return api('GET', `/admin/email-registro?dias=${dias}`);
 }
 
 // Proxy a la config de la campaña "Marketing + IA de 0 a 100" (Training) --

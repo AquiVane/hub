@@ -3,6 +3,9 @@
 ## 05/12/2026 — «Inventario COSMART» y «Mapa de productos» al día (sin cambios de código en este repo)
 - Ambos documentos viven en el KV del worker y se publican desde `cosmart-workers` (`clientes/cosmart/inventario` y `mapa-productos`, workflows `publicar-inventario.yml` y `publicar-mapa.yml`). El 05/12 se actualizaron con lo hecho de octubre a diciembre (mentorías, ebook de apps, Bitácora, Emprendedores/Profesionales, Estrategia por perfil, módulos nuevos del Hub, etc.) y se publicaron. Detalle y límites (embudos y canvas sin rehacer) en el HANDOFF de `cosmart-workers`, misma fecha.
 
+## 09/12/2026 — CRM Leads: columna «Consultó precio» (rama `claude/crm-consulto-precio`, NO mergear antes de desplegar `marketing-hub`)
+`LEADS_COLS` (admin/index.html) suma `consulto-precio` entre WhatsApp y Meet/presupuesto. Probado en local: aparece y el arrastre se guarda.
+
 ## 09/12/2026 — CRM Leads: columna «Meet/presupuesto» (rama `claude/crm-meet-presupuesto`, NO mergear antes de desplegar `marketing-hub`)
 `LEADS_COLS` (admin/index.html) suma `meet-presupuesto` («Meet/presupuesto», ámbar) entre WhatsApp y Nuevo Cliente; el resumen y el tablero salen de esa lista. Probado en local: aparece, se puede arrastrar y se guarda.
 
@@ -11,6 +14,12 @@
 
 ## 07/12/2026 — Potenciales redes: estados pendiente/confirmado y aviso «ya contactada» (rama `claude/potenciales-confirmacion`, front SIN mergear hasta que el worker esté desplegado)
 `js/potenciales.js` (v9) + `data.js` (v46) + `css/style.css` (v71): Potenciales se lee SIEMPRE en vivo (`rawApi`, sin caché offline; sin conexión avisa «puede estar desactualizado» y no muestra copias viejas como actuales). Cada cambio de seguimiento/nota muestra «⏳ Guardando… sin confirmar» y solo pasa a «✓ Confirmado hh:mm» con la respuesta del servidor (que aplica a todos los orígenes de la persona); si falla vuelve al valor confirmado con «✗ No se guardó» + «Reintentar». Una fila por persona con «Misma persona: @a (Comentario) · @b (Mensaje privado)». En «Escribir», si ya figura contactada o ya se le mandó un DM, avisa antes y el envío se frena con «Enviar igual» para confirmar. Depende del worker (`item`, `yaEnviado`): desplegar primero `marketing-hub`. Prueba reproducible: `cosmart-workers/workers/marketing-hub/e2e/potenciales-confirmacion.e2e.cjs`.
+
+## 09/12/2026 — Pestaña «Registro de mails» (Métricas, solo admin COSMART) — SIN desplegar el worker
+- Pedido de Vaneh: ver en el Hub el detalle de los mails que salen: a quién, asunto y hora. Vive en **Métricas → Registro de mails** (`sec-email-registro`, junto a «Métricas de mails»; `esCosmart && esAdminRol`, porque la cuenta de Brevo es compartida entre verticales).
+- Un mail por fila: hora (Buenos Aires), destinatario, asunto, vertical (por tag) y estado (Enviado/Entregado/Abierto/Clic/Demorado/Rebotó/Bloqueado…). Buscador, filtros por estado/vertical/días (1-30), «Ver más» de a 50, tarjetas en celular.
+- Backend (`cosmart-workers`): `GET /admin/email-registro?dias=` (`email-registro.js`, tests en `test/email-registro.test.js`); lee los eventos de Brevo, sin guardar nada. Brevo retiene ~30 días. `data.js?v=47`, `offline.js?v=21` (la ruta se excluye del refresco en vivo, `LIVE_EXCLUIR`).
+- **Pendiente:** desplegar `marketing-hub` (manual, con aviso a Vaneh) para que la pestaña tenga datos.
 
 ## 05/12/2026 (2) — Seguidores IG: etiqueta NUEVO + botón «Enviar mensaje» (rama `claude/seguidores-ig-bienvenida`, SIN desplegar hasta OK de Vaneh)
 - Pedido de Vaneh: el mensaje de bienvenida lo redacta **ChatGPT, personalizado** (el Hub no escribe texto ni integra GPT); en la lista cada seguidor nuevo lleva una **etiqueta verde «NUEVO»** y un botón **«Enviar mensaje»**.

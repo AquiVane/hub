@@ -791,7 +791,7 @@ function askVersiones(registros) {
 // cada pantalla se redibuje con lo nuevo.
 const LIVE_MS = 4000, LIVE_VENTANA = 15 * 60 * 1000, LIVE_MAX = 12;
 // No se vigilan pedidos pesados, de archivos, de pagos ni del asistente de IA.
-const LIVE_EXCLUIR = /archivo|almacenamiento|\/ventas|email-stats|\/ai\/|integracion|conector|claude|blob|descarg/i;
+const LIVE_EXCLUIR = /archivo|almacenamiento|\/ventas|email-stats|email-registro|\/ai\/|integracion|conector|claude|blob|descarg/i;
 let liveBusy = false;
 let lastLive = 0;
 async function liveTick() {
