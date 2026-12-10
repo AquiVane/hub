@@ -1,6 +1,6 @@
 import { WORKER_URL, DEMO_MODE } from './firebase.js';
 import { getSessionToken } from './auth.js';
-import * as offline from './offline.js?v=20';
+import * as offline from './offline.js?v=21';
 
 // ── Worker API helper ─────────────────────────────────────────
 // Timeout duro de 20s: sin esto, un solo endpoint que se cuelgue del
@@ -820,6 +820,11 @@ export async function getEmailStats(dias = 30) {
   return api('GET', `/admin/email-stats?dias=${dias}`);
 }
 
+export async function getEmailRegistro(dias = 7) {
+  if (DEMO_MODE) return { rangoDesde: '', rangoHasta: '', total: 0, envios: [] };
+  return api('GET', `/admin/email-registro?dias=${dias}`);
+}
+
 // Proxy a la config de la campaña "Marketing + IA de 0 a 100" (Training) --
 // el Hub reenvía server-to-server con su propio secret, nunca expone la
 // clave de cosmart-training-core al browser. Solo COSMART.
@@ -1118,13 +1123,15 @@ export async function getContactosInstagram({ q = '', estado = '', regla = '', c
   return api('GET', `/admin/instagram/contactos${p.toString() ? '?' + p : ''}`);
 }
 // ── Potenciales redes sociales (CRM) ──
-export async function getPotenciales() { if (DEMO_MODE) return { total: 0, items: [], semanas: [] }; return api('GET', '/admin/potenciales'); }
+// Potenciales se lee SIEMPRE en vivo (sin la caché sin conexión): una copia vieja podía mostrar «Nuevo» a alguien ya confirmado como «Contactado»
+// y hacer que se le mandara dos veces la misma propuesta. Sin conexión da error (el panel avisa) en vez de mostrar datos viejos como si fueran actuales.
+export async function getPotenciales() { if (DEMO_MODE) return { total: 0, items: [], semanas: [] }; return rawApi('GET', '/admin/potenciales'); }
 export async function getPotencialSemana(id) { return api('GET', `/admin/potenciales/semanas/${encodeURIComponent(id)}`); }
 export async function sincronizarPotenciales() { return api('POST', '/admin/potenciales/sincronizar'); }
-export async function actualizarPotencial(body) { return api('POST', '/admin/potenciales/contacto', body); }
+export async function actualizarPotencial(body) { return rawApi('POST', '/admin/potenciales/contacto', body); }
 export async function completarEtapasPotenciales() { return api('POST', '/admin/potenciales/etapas'); }
-export async function conversacionPotencial(usuario) { return api('GET', '/admin/potenciales/conversacion?usuario=' + encodeURIComponent(usuario)); }
-export async function mensajePotencial(usuario, texto) { return api('POST', '/admin/potenciales/mensaje', { usuario, texto }); }
+export async function conversacionPotencial(usuario) { return rawApi('GET', '/admin/potenciales/conversacion?usuario=' + encodeURIComponent(usuario)); }
+export async function mensajePotencial(usuario, texto, reenviar = false) { return rawApi('POST', '/admin/potenciales/mensaje', { usuario, texto, ...(reenviar ? { reenviar: true } : {}) }); }
 // ── Prospección (CRM): negocios a los que se les va a proponer algo. Ninguna de estas llamadas contacta a nadie. ──
 export async function getProspectos(q = {}) { if (DEMO_MODE) return { total: 0, items: [], resumen: {}, estados: [] }; const p = new URLSearchParams(); Object.entries(q).forEach(([k, v]) => { if (v) p.set(k, v); }); return api('GET', '/admin/prospeccion' + (p.toString() ? '?' + p : '')); }
 export async function crearProspecto(body) { return api('POST', '/admin/prospeccion', body); }
