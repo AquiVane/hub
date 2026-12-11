@@ -1,7 +1,7 @@
 // «Postulaciones» del panel de CLIENTE (módulo por categoría: artista). Búsquedas YA ACTIVAS (avisos, castings, convocatorias,
 // productoras que piden artista) a las que el cliente se postula. Nada de acá envía mensajes: «Postulada» es un dato que se anota a mano.
 // Datos de cada cliente: /data/<clientId>/postulaciones.
-import { getLeadsCliente, saveLeadsCliente, getPostulacionesCliente, savePostulacionesCliente } from './data.js?v=51';
+import { getLeadsCliente, saveLeadsCliente, getPostulacionesCliente, savePostulacionesCliente } from './data.js?v=52';
 
 const esc = t => String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const $ = id => document.getElementById(id);
