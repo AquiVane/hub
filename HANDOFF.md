@@ -1,5 +1,11 @@
 # HANDOFF — hub (frontend, Marketing Hub de COSMART)
 
+## 11/12/2026 — Google Ads en Estadísticas → Pauta (rama `claude/google-ads-script`, NO mergear antes de desplegar `marketing-hub`)
+- Pedido de Vaneh: ver las campañas de Google Ads de Ando Reciclaje en el Hub (la cuenta está en el Google Ads de conglomeradocosmart@gmail.com). Método elegido: **script de Google Ads** que corre dentro de la cuenta (o de un MCC), lee métricas por campaña y día (90 días, solo lectura) y las manda a `POST /ingest/google-ads` con una clave propia `hubgads_` (hash en el servidor, revocable). Sin token de desarrollador, sin Google Cloud, sin OAuth.
+- **Configuración → 📈 Google Ads**: Generar script (la clave va adentro y se muestra una vez), Copiar script, lista de claves con último uso + Revocar, cuentas que ya mandaron datos. Script armado en `js/google-ads-script.js` (v1, usa `WORKER_URL`).
+- **Estadísticas → Pauta**: selector Meta Ads | Google Ads. Google: cuenta, 7/30/90 días, KPIs (inversión, impresiones, clics, CTR, CPC, conversiones, costo por conversión; valor/ROAS solo si hay valor), inversión por día y tabla de campañas con estado. Cuentas en USD se pasan a pesos con el dólar oficial, igual que Meta.
+- Versiones: `data.js?v=51` en todos los importadores, `estadisticas.js?v=3`. No se pudo abrir en un navegador desde la sesión (sin Chromium): revisar en el celu.
+
 ## 10/12/2026 — Solapa «Interesados Apps» en el CRM (rama `claude/fervent-ride-nqb5t8`, SIN mergear ni desplegar hasta OK de Vaneh)
 - **Qué es:** quinta pestaña del CRM (después de Prospección). Personas que quieren aprender a crear y vender apps (ej. los ~918 miembros del grupo de WhatsApp: Sheet «Contactos grupo WhatsApp (1.015 miembros)» en Drive, faltan ~100 por 7 capturas ilegibles) a las que se les escribe **por primera vez, de a poco y a mano**. Pedido de Vaneh (10/12): columnas y estados Sin contactar · Mensaje enviado · Respondió · Recontactar · Compra · Descartado.
 - **Nada contacta a nadie:** «Mensaje enviado» es un dato; el botón WhatsApp solo abre `wa.me/<número>` (chat vacío, nueva pestaña) y el envío lo hace Vaneh. Sin envíos masivos ni automatizaciones de WhatsApp.
