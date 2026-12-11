@@ -298,6 +298,24 @@ export async function getLeadsCliente(clientId) {
   if (DEMO_MODE) return getDemoData(clientId).leads || [];
   return api('GET', `/data/${clientId}/leads`);
 }
+// ── Prospección del cliente (módulo por categoría: artista). Lista de «búsquedas» propia de cada cliente ──
+export async function getBusquedasCliente(clientId) {
+  if (DEMO_MODE) return getDemoData(clientId).busquedas || [];
+  return api('GET', `/data/${clientId}/busquedas`);
+}
+export async function saveBusquedasCliente(clientId, lista) {
+  if (DEMO_MODE) { const d = getDemoData(clientId); d.busquedas = lista; saveDemoData(clientId, d); return; }
+  await api('POST', `/data/${clientId}/busquedas`, lista);
+}
+// Postulaciones del cliente (módulo por categoría: artista): búsquedas ya activas a las que se postula.
+export async function getPostulacionesCliente(clientId) {
+  if (DEMO_MODE) return getDemoData(clientId).postulaciones || [];
+  return api('GET', `/data/${clientId}/postulaciones`);
+}
+export async function savePostulacionesCliente(clientId, lista) {
+  if (DEMO_MODE) { const d = getDemoData(clientId); d.postulaciones = lista; saveDemoData(clientId, d); return; }
+  await api('POST', `/data/${clientId}/postulaciones`, lista);
+}
 export async function saveLeadsCliente(clientId, lista) {
   if (DEMO_MODE) { const d = getDemoData(clientId); d.leads = lista; saveDemoData(clientId, d); return; }
   await api('POST', `/data/${clientId}/leads`, lista);
@@ -1179,6 +1197,15 @@ export async function getAdsConfig() { if (DEMO_MODE) return { metricas: [], cat
 export async function setAdsConfig(metricas) { return api('POST', '/admin/ads/config', { metricas }); }
 export async function getAdsInsights(cuenta, desde, hasta, fresco = false) {
   return api('GET', `/admin/ads/insights?cuenta=${encodeURIComponent(cuenta)}&desde=${desde}&hasta=${hasta}${fresco ? '&fresco=1' : ''}`);
+}
+
+// Métricas de Google Ads (11/12): las manda un script que corre dentro de Google Ads con una clave propia (hubgads_).
+export async function getGoogleAdsClaves() { if (DEMO_MODE) return { claves: [] }; return api('GET', '/admin/ads/google/claves'); }
+export async function crearGoogleAdsClave(nombre) { return api('POST', '/admin/ads/google/claves', { nombre }); }
+export async function revocarGoogleAdsClave(id) { return api('DELETE', `/admin/ads/google/claves/${encodeURIComponent(id)}`); }
+export async function getGoogleAdsCuentas() { if (DEMO_MODE) return { cuentas: [] }; return api('GET', '/admin/ads/google/cuentas'); }
+export async function getGoogleAdsInsights(cuenta, desde, hasta) {
+  return api('GET', `/admin/ads/google/insights?cuenta=${encodeURIComponent(cuenta)}&desde=${desde}&hasta=${hasta}`);
 }
 
 // ── Estadísticas de Instagram (orgánico) ─────────────────────────────────────
