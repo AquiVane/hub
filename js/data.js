@@ -1199,6 +1199,15 @@ export async function getAdsInsights(cuenta, desde, hasta, fresco = false) {
   return api('GET', `/admin/ads/insights?cuenta=${encodeURIComponent(cuenta)}&desde=${desde}&hasta=${hasta}${fresco ? '&fresco=1' : ''}`);
 }
 
+// Métricas de Google Ads (11/12): las manda un script que corre dentro de Google Ads con una clave propia (hubgads_).
+export async function getGoogleAdsClaves() { if (DEMO_MODE) return { claves: [] }; return api('GET', '/admin/ads/google/claves'); }
+export async function crearGoogleAdsClave(nombre) { return api('POST', '/admin/ads/google/claves', { nombre }); }
+export async function revocarGoogleAdsClave(id) { return api('DELETE', `/admin/ads/google/claves/${encodeURIComponent(id)}`); }
+export async function getGoogleAdsCuentas() { if (DEMO_MODE) return { cuentas: [] }; return api('GET', '/admin/ads/google/cuentas'); }
+export async function getGoogleAdsInsights(cuenta, desde, hasta) {
+  return api('GET', `/admin/ads/google/insights?cuenta=${encodeURIComponent(cuenta)}&desde=${desde}&hasta=${hasta}`);
+}
+
 // ── Estadísticas de Instagram (orgánico) ─────────────────────────────────────
 // clientId null = la cuenta de la propia agencia (la conectada en Automatizaciones); con clientId = la cuenta que conectó ese cliente.
 const igBase = clientId => (clientId ? `/clientes/${encodeURIComponent(clientId)}/instagram/estadisticas` : '/admin/instagram/estadisticas');
