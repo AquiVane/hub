@@ -3,6 +3,12 @@
 ## 05/12/2026 — «Inventario COSMART» y «Mapa de productos» al día (sin cambios de código en este repo)
 - Ambos documentos viven en el KV del worker y se publican desde `cosmart-workers` (`clientes/cosmart/inventario` y `mapa-productos`, workflows `publicar-inventario.yml` y `publicar-mapa.yml`). El 05/12 se actualizaron con lo hecho de octubre a diciembre (mentorías, ebook de apps, Bitácora, Emprendedores/Profesionales, Estrategia por perfil, módulos nuevos del Hub, etc.) y se publicaron. Detalle y límites (embudos y canvas sin rehacer) en el HANDOFF de `cosmart-workers`, misma fecha.
 
+## 11/12/2026 — Google Ads en Estadísticas → Pauta (rama `claude/google-ads-script`, NO mergear antes de desplegar `marketing-hub`)
+- Pedido de Vaneh: ver las campañas de Google Ads de Ando Reciclaje en el Hub (la cuenta está en el Google Ads de conglomeradocosmart@gmail.com). Método elegido: **script de Google Ads** que corre dentro de la cuenta (o de un MCC), lee métricas por campaña y día (90 días, solo lectura) y las manda a `POST /ingest/google-ads` con una clave propia `hubgads_` (hash en el servidor, revocable). Sin token de desarrollador, sin Google Cloud, sin OAuth.
+- **Configuración → 📈 Google Ads**: Generar script (la clave va adentro y se muestra una vez), Copiar script, lista de claves con último uso + Revocar, cuentas que ya mandaron datos. Script armado en `js/google-ads-script.js` (v1, usa `WORKER_URL`).
+- **Estadísticas → Pauta**: selector Meta Ads | Google Ads. Google: cuenta, 7/30/90 días, KPIs (inversión, impresiones, clics, CTR, CPC, conversiones, costo por conversión; valor/ROAS solo si hay valor), inversión por día y tabla de campañas con estado. Cuentas en USD se pasan a pesos con el dólar oficial, igual que Meta.
+- Versiones: `data.js?v=51` en todos los importadores, `estadisticas.js?v=3`. No se pudo abrir en un navegador desde la sesión (sin Chromium): revisar en el celu.
+
 ## 10/12/2026 — Solapa «Interesados Apps» en el CRM (rama `claude/fervent-ride-nqb5t8`, SIN mergear ni desplegar hasta OK de Vaneh)
 - **Qué es:** quinta pestaña del CRM (después de Prospección). Personas que quieren aprender a crear y vender apps (ej. los ~918 miembros del grupo de WhatsApp: Sheet «Contactos grupo WhatsApp (1.015 miembros)» en Drive, faltan ~100 por 7 capturas ilegibles) a las que se les escribe **por primera vez, de a poco y a mano**. Pedido de Vaneh (10/12): columnas y estados Sin contactar · Mensaje enviado · Respondió · Recontactar · Compra · Descartado.
 - **Nada contacta a nadie:** «Mensaje enviado» es un dato; el botón WhatsApp solo abre `wa.me/<número>` (chat vacío, nueva pestaña) y el envío lo hace Vaneh. Sin envíos masivos ni automatizaciones de WhatsApp.
@@ -1245,3 +1251,23 @@ Cliente: `js/seguidores-ig.js` v2 — lotes de **1.000** (antes 5.000), huella d
 
 ## 06/12 — Subtareas: asignación otra vez visible y modales de tarea más anchos
 Bug (desde el 18/11, commit a586a6a): en los modales de tarea del admin (Mis Tareas, Nueva tarea, Gestión COSMART) el selector «asignado» de cada subtarea envolvía las opciones en `escapeHtml(...)`; dentro de un `<select>` eso deja el selector VACÍO (solo se veía la flechita). Se quitó el `escapeHtml` (la función `opcionesYoYColaboradoresHtml` ya escapa cada dato). Además: select legible (12 px, con borde, hasta 170 px), filas con `flex-wrap`, y los 3 modales pasan de 440/460 a 760 px (botones del pie con wrap). En celular el selector va en su propia línea. CSS al final de `style.css` (v68). El panel del cliente y la app Calendario no tenían el bug.
+
+## 10/12 — Prospección: guardar ficha
+- «Guardar ficha» cierra el modal y muestra cartel verde (rojo si falla). Antes el aviso quedaba detrás del modal.
+- `data.js` convertía TODO 409 en «Los contenidos cambiaron…»; ahora `/admin/prospeccion` muestra el motivo real (ej. «Esos datos coinciden con otra ficha: X», duplicado por sitio/redes/mail). data.js sube a `?v=48`.
+- Lista de verticales de la ficha (`proVertList`) ampliada (Brújula, Rumbo Voraz, ComuniCOS, Talent, Shows, MPG, Home COSMART, BienSmart, VAMA Academy). Sigue siendo texto libre.
+
+## 10/12 — Prospección para clientes artistas (panel de cliente)
+- Nuevo campo **Categoría del cliente** (Empresa / Emprendimiento / Artista / Profesional) en «Nuevo cliente» y «Editar cliente» (admin). Define qué módulos extra se habilitan; hoy solo `artista`.
+- Si `STATE.client.categoria === 'artista'`, el CRM del panel de cliente muestra pestañas **Contactos | Prospección** (`renderCrmSeccion` en `js/app.js`). La Prospección es `js/busquedas.js`: lista de «búsquedas artísticas» (lugar/productora/festival/casting, qué buscan, fecha, cachet, estado, contacto/respuesta, próxima acción, historial). Igual que la de admin pero SIN demo, SIN vertical COSMART, SIN «convertir a cliente». Nada envía mensajes.
+- Datos: `/data/<clientId>/busquedas` (lista completa, endpoint genérico → aislamiento por cliente y capa offline ya resueltos). `data.js` sube a `?v=49`, `app.js` a `?v=126`.
+- Para habilitar a otro artista: Editar cliente → Categoría = Artista. Para sumar otro módulo por categoría, colgarlo del mismo chequeo en `renderCrmSeccion`.
+- Pendiente: Germán Aquino debe tener `categoria = artista` (se carga desde Editar cliente). Requiere deploy de `marketing-hub` (rama `claude/cliente-categoria`) para que el ALTA nueva guarde la categoría; la edición ya funciona sin deploy.
+
+## 10/12 — Postulaciones (clientes artistas)
+- Tercera pestaña del CRM del panel de cliente artista: **Contactos | Prospección | Postulaciones**. «Prospección» = a quién le vamos a mandar propuesta; «Postulaciones» = búsquedas YA ACTIVAS (avisos, castings, convocatorias, productoras que piden artista) a las que el cliente se postula. Modelo copiado de la planilla de postulaciones de Vaneh.
+- `js/postulaciones.js` (misma mecánica que `busquedas.js`): empresa, oportunidad, tipo, modalidad, publicación, cachet, link del aviso, estado (Para evaluar → Aprobada para enviar → Falta información → Postulada → Respondió → Seleccionado → Cerrada → Descartada), prioridad, qué se envía, canal, enviada el, respuesta, próximo paso, notas e historial. Nada envía mensajes.
+- Datos: `/data/<clientId>/postulaciones` (endpoint genérico, sin cambios de backend). `data.js` `?v=50`, `app.js` `?v=127`.
+- Pendiente posible: importar la planilla de Vaneh (Excel/Sheet) a esta lista.
+- 10/12: botón **«Pasar a Contactos (CRM)»** en la ficha de Prospección y de Postulaciones (clientes artistas). Crea un contacto en `/data/<clientId>/leads` (etapa «Nuevo», origen «Prospección»/«Postulación», con nombre, empresa, mail/teléfono y notas) y marca la ficha (`crmId`, `crmEn`) para no duplicar; la ficha se mantiene. `busquedas.js ?v=3`, `postulaciones.js ?v=3`.
+- 10/12: el botón «→ Contactos» también está en cada fila de las tablas (sin abrir la ficha); la fila pasa a «✓ En Contactos». `busquedas.js ?v=4`, `postulaciones.js ?v=4`.

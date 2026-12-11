@@ -1912,3 +1912,7 @@ body.embed #embed-tabs .tab-btn { flex: 1 1 0; min-width: 0; text-align: center;
 .pot-est-pend { color:#f59e0b; } .pot-est-fallo { color:#ef4444; } .pot-est-ok { color:#22c55e; } .pot-est-dm { color:var(--text-muted); }
 .pot-orig { margin-top:4px; font-size:11px; color:var(--text-muted); max-width:240px; word-break:break-word; }
 .pot-aviso-ya { margin-top:6px; padding:7px 10px; border-radius:8px; background:rgba(245,158,11,.16); color:#f59e0b; font-size:12px; font-weight:600; }
+.pro-full { grid-column:1 / -1; }
+.crm-tabs-cat { display:flex; gap:6px; margin:0 0 14px; flex-wrap:wrap; }
+.crm-tabs-cat button { border:1px solid var(--border); background:transparent; color:var(--text); padding:7px 14px; border-radius:999px; font-size:13px; font-weight:600; cursor:pointer; }
+.crm-tabs-cat button.on { background:var(--primary); border-color:var(--primary); color:#fff; }

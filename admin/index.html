@@ -1549,6 +1549,29 @@
           </div>
         </div>
         <div class="card" style="max-width:600px;margin-bottom:20px;">
+          <div class="card-header"><h2>📈 Google Ads (métricas de campañas)</h2></div>
+          <div class="card-body">
+            <p style="font-size:13px;color:var(--text-muted);margin-bottom:10px;">El Hub no entra a tu Google Ads. Generás acá un <strong>script</strong>, lo pegás en tu cuenta de Google Ads y se ejecuta una vez por día: <strong>solo lee</strong> el gasto y los resultados de las campañas y se los manda al Hub. Las métricas se ven en <strong>Estadísticas → Pauta → Google Ads</strong>.</p>
+            <ol style="font-size:13px;color:var(--text-muted);margin:0 0 12px 18px;padding:0;">
+              <li>Tocá <strong>Generar script</strong> y después <strong>Copiar script</strong>.</li>
+              <li>En Google Ads: <strong>Herramientas → Acciones masivas → Secuencias de comandos → +</strong>. Borrá lo que trae, pegá el script y guardalo.</li>
+              <li>Tocá <strong>Autorizar</strong> (lo pide Google) y después <strong>Ejecutar</strong>.</li>
+              <li>En la lista de secuencias, en <strong>Frecuencia</strong>, elegí <strong>Diaria</strong>.</li>
+            </ol>
+            <div id="gadsCuentas" style="margin-bottom:10px;"></div>
+            <div id="gadsClaves" style="margin-bottom:12px;"></div>
+            <label style="font-size:12px;font-weight:700;">Nombre (para reconocerlo)</label>
+            <input id="gadsNombre" class="form-control" placeholder="Ej: Google Ads conglomeradocosmart" style="margin-bottom:8px;">
+            <button class="btn btn-primary btn-sm" onclick="generarScriptGoogleAds(this)">Generar script</button>
+            <span id="gadsMsg" style="font-size:12px;margin-left:8px;"></span>
+            <div id="gadsScriptWrap" style="display:none;margin-top:12px;">
+              <p style="font-size:12px;color:#E02020;margin:0 0 6px;">El script tiene adentro una clave que no se vuelve a mostrar. Copialo ahora y no lo compartas.</p>
+              <textarea id="gadsScript" class="form-control" readonly rows="8" style="width:100%;font-family:monospace;font-size:11px;"></textarea>
+              <button class="btn btn-secondary btn-sm" style="margin-top:6px;" onclick="copiarScriptGoogleAds(this)">Copiar script</button>
+            </div>
+          </div>
+        </div>
+        <div class="card" style="max-width:600px;margin-bottom:20px;">
           <div class="card-header"><h2>🔗 Webhook hacia tu CRM</h2></div>
           <div class="card-body">
             <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;">Pegá acá la URL de tu propio CRM y el Hub le va a mandar un aviso (POST con JSON) cada vez que pase algo relevante: cliente nuevo, tarea completada, contenido publicado o campaña creada. Así conectás el Hub con el CRM que ya uses, sin pasos manuales.</p>
@@ -1665,7 +1688,7 @@
       <p id="proFichaLinks" style="font-size:12px;margin:0 0 10px;"></p>
       <div class="pro-sec">Negocio</div>
       <div class="pro-grid"><label class="pro-f"><span>Negocio *</span><input id="pf_negocio" class="form-control" ></label><label class="pro-f"><span>Rubro</span><input id="pf_rubro" class="form-control" ></label><label class="pro-f"><span>Ciudad</span><input id="pf_ciudad" class="form-control" ></label><label class="pro-f"><span>País (AR, ES, CO, MX…)</span><input id="pf_pais" class="form-control" maxlength="4"></label><label class="pro-f"><span>Vertical COSMART</span><input id="pf_vertical" class="form-control" list="proVertList"></label><label class="pro-f"><span>Prioridad</span><select id="pf_prioridad" class="form-control"></select></label></div>
-      <datalist id="proVertList"><option>Euforia</option><option>Training</option><option>Desing</option><option>Hub</option><option>Apps</option></datalist>
+      <datalist id="proVertList"><option>Euforia</option><option>Training</option><option>Desing</option><option>Hub</option><option>Apps</option><option>Brújula</option><option>Rumbo Voraz</option><option>ComuniCOS</option><option>Talent</option><option>Shows</option><option>MPG</option><option>Home COSMART</option><option>BienSmart</option><option>VAMA Academy</option></datalist>
       <div class="pro-sec">Sitio, redes y contacto comercial</div>
       <div class="pro-grid"><label class="pro-f"><span>Sitio web</span><input id="pf_sitio" class="form-control" ></label><label class="pro-f"><span>Instagram (@usuario o link)</span><input id="pf_instagram" class="form-control" ></label><label class="pro-f"><span>Facebook</span><input id="pf_facebook" class="form-control" ></label><label class="pro-f"><span>TikTok</span><input id="pf_tiktok" class="form-control" ></label><label class="pro-f"><span>Otras redes</span><input id="pf_otrasRedes" class="form-control" ></label><label class="pro-f"><span>WhatsApp (número o link)</span><input id="pf_whatsapp" class="form-control" ></label><label class="pro-f"><span>Email comercial</span><input id="pf_emailComercial" class="form-control" ></label><label class="pro-f"><span>Fuente</span><input id="pf_fuente" class="form-control" ></label><label class="pro-f"><span>Fecha de la fuente</span><input id="pf_fuenteFecha" type="date" class="form-control"></label></div>
       <div class="pro-grid" style="margin-top:6px;"><label class="pro-f pro-chk"><input type="checkbox" id="pf_whatsappVerificado"><span>WhatsApp verificado</span></label><label class="pro-f pro-chk"><input type="checkbox" id="pf_emailVerificado"><span>Email verificado</span></label></div>
@@ -2438,6 +2461,11 @@
           <label>Contraseña inicial *</label>
           <input type="text" id="nc-pass" class="form-control" placeholder="min. 6 caracteres">
         </div>
+        <div class="form-group">
+          <label>Categoría del cliente</label>
+          <select id="nc-categoria" class="form-control"><option value="empresa">Empresa</option><option value="emprendimiento">Emprendimiento</option><option value="artista">Artista</option><option value="profesional">Profesional</option></select>
+          <span style="font-size:11px;color:var(--text-muted);display:block;margin-top:3px;">Define qué módulos extra se habilitan (Artista: «Prospección» dentro de su CRM).</span>
+        </div>
       </div>
 
       <p style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--text-muted);margin:16px 0 8px;">Redes sociales</p>
@@ -2863,6 +2891,11 @@
           </select>
         </div>
         <div class="form-group">
+          <label>Categoría del cliente</label>
+          <select id="ecl-categoria" class="form-control"><option value="">Sin definir</option><option value="empresa">Empresa</option><option value="emprendimiento">Emprendimiento</option><option value="artista">Artista</option><option value="profesional">Profesional</option></select>
+          <span style="font-size:11px;color:var(--text-muted);display:block;margin-top:3px;">Define qué módulos extra se habilitan (Artista: «Prospección» dentro de su CRM).</span>
+        </div>
+        <div class="form-group">
           <label>Responsable de proyecto</label>
           <select id="ecl-responsable" class="form-control"></select>
         </div>
@@ -3045,7 +3078,8 @@
 <script type="module">
   import { requireAuth, logoutUser, getSessionToken, changePassword } from '../js/auth.js';
   import { montarConectorClaude } from '../js/claude-conector.js?v=1';
-  import { getAllClients, transcribirReel, traducirTexto, reorderClients, createClient, createColaborador, getClientData, saveClientData, getTareas, saveTarea, saveTareasList, deleteTarea, getContenidos, saveContenido, deleteContenido, getCampanas, getColaboradores, getEquipo, updateColaborador, deleteColaborador, getInformes, aprobarInforme, desaprobarInforme, eliminarInforme, generarInformesManual, enviarResumenEquipoManual, previewResumenEquipo, getEmailStats, getEmailRegistro, getProcesos, saveProcesos, getAgencias, updateAgencia, getPrecioMP, setPrecioMP, getIdeas, saveIdea, deleteIdea, migrarIdeasContenidoPropias, getClaudeConfig, setClaudeApiKey, preguntarClaude, getIntegracionesChatGPT, crearIntegracionChatGPT, revocarIntegracionChatGPT, getCuentasPubAgencia, setCuentasPubAgencia, getWebhookConfig, setWebhookConfig, getLeads, saveLead, deleteLead, getRecursos, saveRecursos, getVerticalesAgencia, setVerticalesAgencia, getNotificaciones, actualizarNotificacion, marcarTodasNotifsLeidasApi, suscribirPush, desuscribirPush, probarPush, getChatMensajes, enviarMensajeChat, getChatNoLeidos, getEmkConfig, setEmkConfig, getAgenteEstado, agenteClaude, getVentasPanel, getNewsletterMetricas, getVentasPanelMeses, getVentasPanelConfig, setVentasPanelConfig, getAdsConexiones, conectarMetaAds, quitarConexionAds, getVisitas, getListaTipo, saveListaTipo } from '../js/data.js?v=47';
+  import { getAllClients, transcribirReel, traducirTexto, reorderClients, createClient, createColaborador, getClientData, saveClientData, getTareas, saveTarea, saveTareasList, deleteTarea, getContenidos, saveContenido, deleteContenido, getCampanas, getColaboradores, getEquipo, updateColaborador, deleteColaborador, getInformes, aprobarInforme, desaprobarInforme, eliminarInforme, generarInformesManual, enviarResumenEquipoManual, previewResumenEquipo, getEmailStats, getEmailRegistro, getProcesos, saveProcesos, getAgencias, updateAgencia, getPrecioMP, setPrecioMP, getIdeas, saveIdea, deleteIdea, migrarIdeasContenidoPropias, getClaudeConfig, setClaudeApiKey, preguntarClaude, getIntegracionesChatGPT, crearIntegracionChatGPT, revocarIntegracionChatGPT, getCuentasPubAgencia, setCuentasPubAgencia, getWebhookConfig, setWebhookConfig, getLeads, saveLead, deleteLead, getRecursos, saveRecursos, getVerticalesAgencia, setVerticalesAgencia, getNotificaciones, actualizarNotificacion, marcarTodasNotifsLeidasApi, suscribirPush, desuscribirPush, probarPush, getChatMensajes, enviarMensajeChat, getChatNoLeidos, getEmkConfig, setEmkConfig, getAgenteEstado, agenteClaude, getVentasPanel, getNewsletterMetricas, getVentasPanelMeses, getVentasPanelConfig, setVentasPanelConfig, getAdsConexiones, conectarMetaAds, quitarConexionAds, getGoogleAdsClaves, crearGoogleAdsClave, revocarGoogleAdsClave, getGoogleAdsCuentas, getVisitas, getListaTipo, saveListaTipo } from '../js/data.js?v=51';
+  import { armarScriptGoogleAds } from '../js/google-ads-script.js?v=1';
   import { DEMO_MODE, WORKER_URL } from '../js/firebase.js';
   import { ESTADOS_CONT, ESTADOS_EN_CURSO, tipoDe, estadosPara, normEstado, opcionesEstado, estadoColor } from '../js/estados.js?v=1';
 
@@ -3315,7 +3349,7 @@
       });
       window.__HUB_HOSTED__ = true;
       const listo = new Promise(r => { window.addEventListener('hub-cp-ready', r, { once: true }); setTimeout(r, 10000); });
-      await import('../js/app.js?v=124');
+      await import('../js/app.js?v=127');
       await listo;
       mostrarContenidosPropiosListo();
     })().catch(err => {
@@ -3443,7 +3477,7 @@
     if (sec === 'ventas-panel') loadVentasPanel();
     if (sec === 'visitas') cargarVisitas();
     if (sec === 'newsletter') cargarNewsletter();
-    if (sec === 'config') { cargarClaudeConfigStatus(); cargarIntegracionesChatGPT(); cargarConectorClaude(); cargarCuentasPubAgencia(); cargarWebhookConfig(); cargarAdsConexiones(); actualizarEstadoPushHub(); cargarEmkConfig(); }
+    if (sec === 'config') { cargarClaudeConfigStatus(); cargarIntegracionesChatGPT(); cargarConectorClaude(); cargarCuentasPubAgencia(); cargarWebhookConfig(); cargarAdsConexiones(); cargarGoogleAdsConfig(); actualizarEstadoPushHub(); cargarEmkConfig(); }
     if (sec === 'recursos') loadRecursos();
     actualizarBotonTopbar(sec);
   };
@@ -8360,6 +8394,7 @@
     document.getElementById('ecl-nombre').value = client.nombre || client.name || '';
     document.getElementById('ecl-codigo').value = client.codigo || codigoDesdeNombre(client.nombre || client.name || clientId);
     document.getElementById('ecl-activo').value = client.activo === false ? 'false' : 'true';
+    document.getElementById('ecl-categoria').value = client.categoria || '';
     const eclEmail = document.getElementById('ecl-email');
     eclEmail.value = client.email || '';
     eclEmail.dataset.orig = (client.email || '').trim().toLowerCase();
@@ -8494,6 +8529,7 @@
         nombre,
         codigo: (document.getElementById('ecl-codigo').value.trim() || codigoDesdeNombre(nombre)).toUpperCase(),
         activo: document.getElementById('ecl-activo').value === 'true',
+        categoria: document.getElementById('ecl-categoria').value,
         responsable: responsableEmail ? { email: responsableEmail, nombre: responsableNombre } : null,
         instagram: ig1,
         instagrams,
@@ -8561,6 +8597,7 @@
         website2: document.getElementById('nc-website2').value.trim(),
         metaBusinessId: document.getElementById('nc-meta-bm').value.trim(),
         usuarios: _ncUsuarios,
+        categoria: document.getElementById('nc-categoria').value,
         responsable: responsableEmail ? { email: responsableEmail, nombre: responsableNombre } : null,
       });
       // Colaboradores tildados + responsable: una sola asignación por persona (y un solo aviso por mail).
@@ -9458,6 +9495,41 @@
   window.quitarAdsAdmin = async function (id) {
     if (!confirm('¿Quitar esta conexión? El token se borra del servidor.')) return;
     try { await quitarConexionAds(id); cargarAdsConexiones(); } catch (e) { alert(e.message || 'No se pudo quitar.'); }
+  };
+
+  // ── Google Ads: script que corre dentro de la cuenta y manda las métricas (clave propia hubgads_) ──
+  window.cargarGoogleAdsConfig = async function () {
+    const elC = document.getElementById('gadsCuentas'), elK = document.getElementById('gadsClaves'); if (!elC || !elK) return;
+    const esc2 = s => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    const fecha = d => d ? new Date(d).toLocaleString('es-AR', { timeZone: 'America/Argentina/Buenos_Aires', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : 'nunca';
+    try {
+      const [k, c] = await Promise.all([getGoogleAdsClaves(), getGoogleAdsCuentas()]);
+      elC.innerHTML = (c.cuentas || []).length ? '<div style="font-size:12px;font-weight:700;margin-bottom:4px;">Cuentas que ya mandaron datos</div>' + c.cuentas.map(x => `<div style="font-size:12px;color:var(--text-muted);">✓ ${esc2(x.nombre)} (${esc2(x.numero)}, ${esc2(x.moneda)}) · último envío: ${esc2(fecha(x.recibido))}</div>`).join('') : '<div style="font-size:12px;color:var(--text-muted);">Todavía no llegó ningún dato de Google Ads.</div>';
+      elK.innerHTML = (k.claves || []).map(x => `<div style="border:1px solid var(--border);border-radius:8px;padding:8px 10px;margin-top:6px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+          <div style="flex:1;min-width:160px;"><strong style="font-size:13px;">${esc2(x.nombre)}</strong><div style="font-size:11px;color:var(--text-muted);">${esc2(x.prefijo)}… · creada ${esc2(fecha(x.creada))} · último uso: ${esc2(fecha(x.ultimoUso))}</div></div>
+          <button class="btn btn-secondary btn-sm" onclick="revocarScriptGoogleAds('${esc2(x.id)}')">Revocar</button></div>`).join('');
+    } catch (e) { elC.innerHTML = '<div style="font-size:12px;color:#E02020;">' + esc2(e.message || e) + '</div>'; }
+  };
+  window.generarScriptGoogleAds = async function (btn) {
+    const msg = document.getElementById('gadsMsg'); btn.disabled = true; msg.style.color = 'var(--text-muted)'; msg.textContent = 'Generando…';
+    try {
+      const r = await crearGoogleAdsClave(document.getElementById('gadsNombre').value.trim());
+      document.getElementById('gadsScript').value = armarScriptGoogleAds(r.clave);
+      document.getElementById('gadsScriptWrap').style.display = 'block';
+      msg.style.color = '#10b981'; msg.textContent = 'Listo. Copialo y pegalo en Google Ads.';
+      cargarGoogleAdsConfig();
+    } catch (e) { msg.style.color = '#E02020'; msg.textContent = e.message || 'No se pudo generar.'; }
+    btn.disabled = false;
+  };
+  window.copiarScriptGoogleAds = async function (btn) {
+    const ta = document.getElementById('gadsScript');
+    try { await navigator.clipboard.writeText(ta.value); btn.textContent = '¡Copiado!'; }
+    catch { ta.select(); btn.textContent = 'Seleccionado: copialo'; }
+    setTimeout(() => { btn.textContent = 'Copiar script'; }, 2500);
+  };
+  window.revocarScriptGoogleAds = async function (id) {
+    if (!confirm('¿Revocar esta clave? El script que la usa deja de poder mandar datos (los que ya llegaron quedan).')) return;
+    try { await revocarGoogleAdsClave(id); cargarGoogleAdsConfig(); } catch (e) { alert(e.message || 'No se pudo revocar.'); }
   };
 
   // ── Cuentas publicitarias propias de la agencia ──────────────────
@@ -10699,6 +10771,6 @@
 <script type="module" src="../js/seguidores-ig.js?v=5"></script>
 <script src="../js/refresh.js?v=1"></script>
 <script type="module" src="../js/instagram.js?v=38"></script>
-<script type="module" src="../js/estadisticas.js?v=2"></script>
+<script type="module" src="../js/estadisticas.js?v=3"></script>
 </body>
 </html>
