@@ -1,5 +1,8 @@
 # HANDOFF — hub (frontend, Marketing Hub de COSMART)
 
+## 05/12/2026 — «Inventario COSMART» y «Mapa de productos» al día (sin cambios de código en este repo)
+- Ambos documentos viven en el KV del worker y se publican desde `cosmart-workers` (`clientes/cosmart/inventario` y `mapa-productos`, workflows `publicar-inventario.yml` y `publicar-mapa.yml`). El 05/12 se actualizaron con lo hecho de octubre a diciembre (mentorías, ebook de apps, Bitácora, Emprendedores/Profesionales, Estrategia por perfil, módulos nuevos del Hub, etc.) y se publicaron. Detalle y límites (embudos y canvas sin rehacer) en el HANDOFF de `cosmart-workers`, misma fecha.
+
 ## 11/12/2026 — Google Ads en Estadísticas → Pauta (rama `claude/google-ads-script`, NO mergear antes de desplegar `marketing-hub`)
 - Pedido de Vaneh: ver las campañas de Google Ads de Ando Reciclaje en el Hub (la cuenta está en el Google Ads de conglomeradocosmart@gmail.com). Método elegido: **script de Google Ads** que corre dentro de la cuenta (o de un MCC), lee métricas por campaña y día (90 días, solo lectura) y las manda a `POST /ingest/google-ads` con una clave propia `hubgads_` (hash en el servidor, revocable). Sin token de desarrollador, sin Google Cloud, sin OAuth.
 - **Configuración → 📈 Google Ads**: Generar script (la clave va adentro y se muestra una vez), Copiar script, lista de claves con último uso + Revocar, cuentas que ya mandaron datos. Script armado en `js/google-ads-script.js` (v1, usa `WORKER_URL`).
