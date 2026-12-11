@@ -3,7 +3,8 @@
 // cliente) y en el panel del cliente (con el botón "Conectar mi Instagram"). Backend: marketing-hub (instagram-estadisticas.js,
 // instagram-clientes.js). Solo lectura. Aviso: Instagram no entrega la curva de retención, orígenes de visualizaciones ni vistas
 // de Facebook, por eso no están. Porcentaje de omisiones: menos de 50 % verde, 50 % o más rojo (pedido de Vaneh).
-import { getIgEstadisticas, getIgPublicaciones, getIgClientes, getIgClienteEstado, conectarIgCliente, desconectarIgCliente, getIgAppClientes, setIgAppClientes, getAdsConexiones, getAdsInsights, getAdsConfig, getGoogleAdsCuentas, getGoogleAdsInsights } from './data.js?v=51';
+import { getIgEstadisticas, getIgPublicaciones, getIgClientes, getIgClienteEstado, conectarIgCliente, desconectarIgCliente, getIgAppClientes, setIgAppClientes, getAdsConexiones, getAdsInsights, getAdsConfig, getGoogleAdsCuentas, getGoogleAdsInsights, setGoogleAdsCliente, getGoogleAdsCliente } from './data.js?v=52';
+import { cssGoogleAds, htmlGoogleAds } from './google-ads-panel.js?v=1';
 
 const esc = s => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const fmt = n => (n == null || isNaN(n) ? '-' : Math.round(n).toLocaleString('es-AR'));
@@ -116,9 +117,9 @@ const TIPO_COL = { reel: '#E02020', historia: '#7a3df0', carrusel: '#1A4DAA', pu
 // ── Montaje ────────────────────────────────────────────────────────────────
 export function montarEstadisticas(el, { modo = 'cliente', clientId = null } = {}) {
   if (!el) return;
-  asegurarCss();
+  asegurarCss(); cssGoogleAds();
   const admin = modo === 'admin';
-  const S = { tab: 'org', sub: 'inicio', dias: 30, objetivo: admin ? '' : clientId, clientes: [], estadoCli: null, datos: {}, pubs: {}, error: '', cargando: false, msg: '', metrica: 'views', imet: 'interacciones', tipo: 'todo', orden: 'views', post: null, dtab: 'res', pauta: null, plat: 'meta', gads: null, app: null };
+  const S = { tab: 'org', sub: 'inicio', dias: 30, objetivo: admin ? '' : clientId, clientes: [], estadoCli: null, datos: {}, pubs: {}, error: '', cargando: false, msg: '', metrica: 'views', imet: 'interacciones', tipo: 'todo', orden: 'views', post: null, dtab: 'res', pauta: null, plat: admin ? 'meta' : 'google', gads: null, gadsVinc: false, app: null };
   const clave = () => `${S.objetivo || 'agencia'}|${S.dias}`;
   const idObj = () => (S.objetivo ? S.objetivo : null);          // null = cuenta de la agencia
   el.innerHTML = '<div class="est" id="estBox"></div>';
@@ -148,12 +149,18 @@ export function montarEstadisticas(el, { modo = 'cliente', clientId = null } = {
   async function iniciar() {
     pintar();
     if (admin) { try { S.clientes = (await getIgClientes()).clientes || []; } catch {} }
-    await cargarEstadoCliente(); await cargarPanel(); pintar();
+    // Cliente: si la agencia le asignó una cuenta de Google Ads, aparece la pestaña "Google Ads" en su perfil.
+    const vinc = !admin && S.objetivo ? getGoogleAdsCliente(S.objetivo).then(r => !!(r && r.vinculada)).catch(() => false) : Promise.resolve(false);
+    await cargarEstadoCliente();
+    S.gadsVinc = await vinc;
+    if (S.gadsVinc && !(S.estadoCli && S.estadoCli.conectada)) { S.tab = 'pau'; await cargarGoogle(); return; }
+    await cargarPanel(); pintar();
   }
 
   // ── Pantallas ──
   function barraSuperior() {
-    const tabs = admin ? `<div class="est-seg" role="tablist"><button class="est-pill" role="tab" data-a="tab" data-v="org" aria-pressed="${S.tab === 'org'}">Orgánico</button><button class="est-pill" role="tab" data-a="tab" data-v="pau" aria-pressed="${S.tab === 'pau'}">Pauta</button></div>` : '<h2>Estadísticas de Instagram</h2>';
+    const tabs = admin ? `<div class="est-seg" role="tablist"><button class="est-pill" role="tab" data-a="tab" data-v="org" aria-pressed="${S.tab === 'org'}">Orgánico</button><button class="est-pill" role="tab" data-a="tab" data-v="pau" aria-pressed="${S.tab === 'pau'}">Pauta</button></div>`
+      : S.gadsVinc ? `<div class="est-seg" role="tablist"><button class="est-pill" role="tab" data-a="tab" data-v="org" aria-pressed="${S.tab === 'org'}">Instagram</button><button class="est-pill" role="tab" data-a="tab" data-v="pau" aria-pressed="${S.tab === 'pau'}">Google Ads</button></div>` : '<h2>Estadísticas de Instagram</h2>';
     const selCli = admin && S.tab === 'org' ? `<select class="est-sel" data-a="objetivo" aria-label="Cuenta"><option value="">Mi cuenta (agencia)</option>${S.clientes.map(c => `<option value="${esc(c.id)}" ${S.objetivo === c.id ? 'selected' : ''}>${esc(c.nombre)}${c.conectada ? '' : ' (sin conectar)'}</option>`).join('')}</select>` : '';
     const per = S.tab === 'org' ? `<select class="est-sel" data-a="dias" aria-label="Período">${[7, 30, 90].map(d => `<option value="${d}" ${S.dias === d ? 'selected' : ''}>${d} días</option>`).join('')}</select><button class="est-btn sec" data-a="refrescar" ${S.cargando ? 'disabled' : ''}>Actualizar</button>` : '';
     return `<div class="est-top">${tabs}<div class="est-seg" style="align-items:center">${selCli}${per}</div></div>`;
@@ -289,35 +296,28 @@ export function montarEstadisticas(el, { modo = 'cliente', clientId = null } = {
   }
   // ── Google Ads (lo manda el script que corre dentro de Google Ads; ver Configuración → Google Ads) ──
   const rangoFechas = () => ({ hasta: hoyAR(), desde: new Date(Date.now() - 3 * 3600000 - (S.dias - 1) * 864e5).toISOString().slice(0, 10) });
+  const restarDias = (f, n) => new Date(Date.parse(f + 'T12:00:00Z') - n * 864e5).toISOString().slice(0, 10);
   async function cargarGoogle() {
-    if (!S.gads) S.gads = { cuentas: null, cuenta: '', datos: null, error: '', cargando: true };
+    if (!S.gads) S.gads = { cuentas: null, cuenta: '', datos: null, prev: null, metrica: 'gasto', error: '', msg: '', cargando: true };
     const G = S.gads; G.cargando = true; G.error = ''; pintar();
+    const { desde, hasta } = rangoFechas(), pDesde = restarDias(desde, S.dias), pHasta = restarDias(desde, 1);
     try {
-      if (!G.cuentas) { G.cuentas = (await getGoogleAdsCuentas()).cuentas || []; G.cuenta = G.cuenta || (G.cuentas[0] && G.cuentas[0].numero) || ''; }
-      if (G.cuenta) { const { desde, hasta } = rangoFechas(); G.datos = await getGoogleAdsInsights(G.cuenta, desde, hasta); }
+      if (admin) {
+        if (!G.cuentas) { G.cuentas = (await getGoogleAdsCuentas()).cuentas || []; G.cuenta = G.cuenta || (G.cuentas[0] && G.cuentas[0].numero) || ''; }
+        if (G.cuenta) [G.datos, G.prev] = await Promise.all([getGoogleAdsInsights(G.cuenta, desde, hasta), S.dias < 90 ? getGoogleAdsInsights(G.cuenta, pDesde, pHasta).catch(() => null) : null]);
+      } else {
+        const [r, p] = await Promise.all([getGoogleAdsCliente(S.objetivo, desde, hasta, G.cuenta), S.dias < 90 ? getGoogleAdsCliente(S.objetivo, pDesde, pHasta, G.cuenta).catch(() => null) : null]);
+        G.cuentas = (r && r.cuentas) || []; G.cuenta = (r && r.cuenta && r.cuenta.numero) || (G.cuentas[0] && G.cuentas[0].numero) || '';
+        G.datos = r && r.totales ? r : null; G.prev = p && p.totales ? p : null;
+      }
     } catch (e) { G.error = e.message || 'No se pudieron cargar las métricas de Google Ads.'; if (!G.cuentas) G.cuentas = []; }
     G.cargando = false; pintar();
   }
-  const ESTADO_G = { ENABLED: 'Activa', PAUSED: 'Pausada', REMOVED: 'Eliminada' };
   const plataformas = () => `<div class="est-seg" role="tablist" aria-label="Plataforma"><button class="est-pill" role="tab" data-a="plat" data-v="meta" aria-pressed="${S.plat === 'meta'}">Meta Ads</button><button class="est-pill" role="tab" data-a="plat" data-v="google" aria-pressed="${S.plat === 'google'}">Google Ads</button></div>`;
-  function panelGoogle() {
-    const G = S.gads; if (!G || (G.cargando && !G.datos && !G.cuentas)) return '<p class="est-mut">Cargando Google Ads…</p>';
-    if (!G.cuentas || !G.cuentas.length) return `<div class="est-card est-vacio"><h2>Todavía no llegaron datos de Google Ads</h2><p class="est-mut" style="margin:0">Se conecta desde Configuración → Google Ads: generás el script, lo pegás en tu cuenta de Google Ads y lo programás para que corra una vez por día.</p>${G.error ? `<p class="est-mal">${esc(G.error)}</p>` : ''}</div>`;
-    const d = G.datos, t = d && d.totales;
-    const din = v => '$ ' + fmt(v), dec = v => Number(v || 0).toFixed(2).replace('.', ',');
-    const recibido = d && d.recibido ? new Date(d.recibido).toLocaleString('es-AR', { timeZone: 'America/Argentina/Buenos_Aires', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '';
-    const kpis = t ? [['Inversión', din(t.gasto)], ['Impresiones', fmt(t.impresiones)], ['Clics', fmt(t.clics)], ['CTR', pc(t.ctr, 2)], ['CPC', din(t.cpc)], ['Conversiones', fmt(t.conversiones)], ['Costo por conversión', t.conversiones ? din(t.cpa) : '-']]
-      .concat(t.ingresos ? [['Valor de conversiones', din(t.ingresos)], ['ROAS', dec(t.roas)]] : []) : [];
-    return `<div class="est-top"><select class="est-sel" data-a="gcuenta" aria-label="Cuenta de Google Ads">${G.cuentas.map(c => `<option value="${esc(c.numero)}" ${G.cuenta === c.numero ? 'selected' : ''}>${esc(c.nombre)}</option>`).join('')}</select><select class="est-sel" data-a="dias" aria-label="Período">${[7, 30, 90].map(x => `<option value="${x}" ${S.dias === x ? 'selected' : ''}>${x} días</option>`).join('')}</select></div>
-      ${G.error ? `<div class="est-aviso err">${esc(G.error)}</div>` : ''}
-      ${G.cargando ? '<p class="est-mut">Actualizando…</p>' : ''}
-      ${t ? `<p class="est-nota" style="margin:0">Datos enviados por Google Ads el ${esc(recibido)}${d.cuenta && d.cuenta.tipoDeCambio ? ` · cuenta en dólares, pasada a pesos con el dólar oficial ($ ${fmt(d.cuenta.tipoDeCambio)})` : ''}.</p>
-      <div class="est-kpis">${kpis.map(([l, v]) => `<div class="est-kpi"><div class="est-l">${l}</div><div class="est-n">${v}</div></div>`).join('')}</div>
-      <div class="est-card"><h3>Inversión por día</h3>${linea((d.serie || []).map(s => ({ fecha: s.fecha, v: s.gasto })), '#E02020', 'inversión')}</div>
-      <div class="est-card"><h2 style="margin-bottom:10px">Campañas</h2>${(d.campanas || []).length ? `<div class="est-tw"><table><thead><tr><th>Campaña</th><th class="r">Gasto</th><th class="r">Impresiones</th><th class="r">Clics</th><th class="r">CTR</th><th class="r">CPC</th><th class="r">Conversiones</th><th class="r">Costo/conv.</th></tr></thead><tbody>${d.campanas.map(k => `<tr><td>${esc(k.nombre)}<div class="est-nota" style="margin:2px 0 0">${esc(ESTADO_G[k.estado] || k.estado || '')}</div></td><td class="r">${din(k.gasto)}</td><td class="r">${fmt(k.impresiones)}</td><td class="r">${fmt(k.clics)}</td><td class="r">${pc(k.ctr, 2)}</td><td class="r">${din(k.cpc)}</td><td class="r">${fmt(k.conversiones)}</td><td class="r">${k.conversiones ? din(k.cpa) : '-'}</td></tr>`).join('')}</tbody></table></div>` : '<p class="est-mut" style="margin:0">Sin actividad en este período.</p>'}</div>` : ''}`;
-  }
+  function panelGoogle() { return htmlGoogleAds(S.gads, { admin, clientes: S.clientes, dias: S.dias }); }
 
   function panelPauta() {
+    if (!admin) return panelGoogle();
     if (S.plat === 'google') return plataformas() + panelGoogle();
     return plataformas() + panelPautaMeta();
   }
@@ -370,11 +370,19 @@ export function montarEstadisticas(el, { modo = 'cliente', clientId = null } = {
     else if (a === 'dias') { S.dias = +e.target.value; if (S.tab === 'pau') { if (S.plat === 'google') await cargarGoogle(); else await cargarPauta(); } else { await cargarPanel(); pintar(); } }
     else if (a === 'orden') { S.orden = e.target.value; pintar(); }
     else if (a === 'pcuenta') { S.pauta.cuenta = e.target.value; await cargarPauta(); }
-    else if (a === 'gcuenta') { S.gads.cuenta = e.target.value; S.gads.datos = null; await cargarGoogle(); }
+    else if (a === 'gcuenta') { S.gads.cuenta = e.target.value; S.gads.datos = null; S.gads.prev = null; S.gads.msg = ''; await cargarGoogle(); }
+    else if (a === 'gcli') {
+      const G = S.gads, c = G.cuentas.find(x => x.numero === G.cuenta), id = e.target.value; if (!c) return;
+      try { await setGoogleAdsCliente(c.numero, id); c.clienteId = id; const cli = S.clientes.find(x => x.id === id); G.msg = id ? `Listo: ${cli ? cli.nombre : 'el cliente'} ya ve estas métricas en su perfil del Hub, en Estadísticas.` : 'Listo: ningún cliente ve esta cuenta en su perfil.'; G.error = ''; }
+      catch (err) { G.error = err.message || 'No se pudo guardar.'; G.msg = ''; }
+      pintar();
+    }
   });
   box.addEventListener('click', async e => {
     const t = e.target.closest('button,summary'); if (!t) return; const a = t.dataset.a, v = t.dataset.v; if (!a) return;
     if (a === 'tab') { S.tab = v; if (v === 'pau' && S.plat === 'google' && !S.gads) { await cargarGoogle(); return; } if (v === 'pau' && !S.pauta) { await cargarPauta(); return; } pintar(); }
+    else if (a === 'gdias') { S.dias = +v; S.gads.msg = ''; await cargarGoogle(); }
+    else if (a === 'gmet') { S.gads.metrica = v; pintar(); }
     else if (a === 'plat') { S.plat = v; if (v === 'google' && !S.gads) { await cargarGoogle(); return; } if (v === 'meta' && !S.pauta) { await cargarPauta(); return; } pintar(); }
     else if (a === 'sub') { S.sub = v; S.post = null; if (v === 'cont') { pintar(); await cargarPubs(); } pintar(); }
     else if (a === 'met') { S.metrica = v; pintar(); } else if (a === 'imet') { S.imet = v; pintar(); } else if (a === 'tipo') { S.tipo = v; pintar(); }

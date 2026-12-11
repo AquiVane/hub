@@ -1207,6 +1207,13 @@ export async function getGoogleAdsCuentas() { if (DEMO_MODE) return { cuentas: [
 export async function getGoogleAdsInsights(cuenta, desde, hasta) {
   return api('GET', `/admin/ads/google/insights?cuenta=${encodeURIComponent(cuenta)}&desde=${desde}&hasta=${hasta}`);
 }
+// Qué cliente ve cada cuenta en su perfil ('' = ninguno) y lo que ve el cliente (solo sus cuentas asignadas).
+export async function setGoogleAdsCliente(numero, clienteId) { return api('PUT', `/admin/ads/google/cuentas/${encodeURIComponent(numero)}`, { clienteId: clienteId || '' }); }
+export async function getGoogleAdsCliente(clientId, desde, hasta, cuenta) {
+  if (DEMO_MODE) return { vinculada: false, cuentas: [] };
+  const q = desde ? `?desde=${desde}&hasta=${hasta}${cuenta ? `&cuenta=${encodeURIComponent(cuenta)}` : ''}` : '';
+  return api('GET', `/clientes/${encodeURIComponent(clientId)}/google-ads${q}`);
+}
 
 // ── Estadísticas de Instagram (orgánico) ─────────────────────────────────────
 // clientId null = la cuenta de la propia agencia (la conectada en Automatizaciones); con clientId = la cuenta que conectó ese cliente.
