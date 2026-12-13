@@ -3432,7 +3432,7 @@
         </div>
         ${it.estado === 'error' ? `<p style="color:#ef6b6b;margin:8px 0;">${trEsc(it.error)}</p>` : ''}
         ${it.texto ? `<p style="white-space:pre-wrap;line-height:1.5;margin:10px 0;">${trEsc(it.texto)}</p>` : ''}
-        ${it.traduccion ? `<p style="white-space:pre-wrap;line-height:1.5;margin:10px 0;padding:10px 12px;border-radius:8px;background:rgba(80,140,255,.12);"><strong>Traducción:</strong><br>${trEsc(espaciarOraciones(it.traduccion))}</p>` : ''}
+        ${it.traduccion ? `<div style="line-height:1.5;margin:10px 0;padding:10px 12px;border-radius:8px;background:rgba(80,140,255,.12);"><strong>Traducción:</strong>${ordenarTexto(it.traduccion).split('\n\n').map(p => `<p style="margin:0 0 8px;">${trEsc(p)}</p>`).join('').replace(/^<p style="margin:0 0 8px;">/, '<p style="margin:4px 0 8px;">')}</div>` : ''}
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
           ${it.texto ? `<button class="btn btn-primary btn-sm" onclick="trCopiar(${i})">Copiar transcripción</button>
           <button class="btn btn-ghost btn-sm" onclick="trTraducir(${i})" ${it.traduciendo ? 'disabled' : ''}>${it.traduciendo ? 'Traduciendo…' : 'Traducir'}</button>
@@ -3446,9 +3446,15 @@
   }
   async function trCorrer(it) {
     it.estado = 'cargando'; it.error = ''; trPintar();
-    try { const r = await transcribirReel(it.url); it.texto = r.texto; it.idioma = r.idioma; it.estado = 'ok'; it.id = it.id || ('t' + Date.now() + Math.random().toString(36).slice(2, 6)); it.fecha = new Date().toISOString(); trGuardar(); }
+    try { const r = await transcribirReel(it.url); it.texto = r.texto; it.idioma = r.idioma; it.estado = 'ok'; it.traduccion = ''; it.id = it.id || ('t' + Date.now() + Math.random().toString(36).slice(2, 6)); it.fecha = new Date().toISOString(); trGuardar(); }
     catch (e) { it.estado = 'error'; it.error = e.message || 'No se pudo transcribir.'; }
     trPintar();
+    // Transcribir y traducir en un solo paso: si el audio no está en español se traduce solo (si falla, queda el botón Traducir).
+    if (it.estado === 'ok' && it.texto) {
+      it.traduciendo = true; trPintar();
+      try { const es = await textoEnEspanol(it.texto, it.idioma); if (es.traducido) { it.traduccion = es.texto; trGuardar(); } } catch (e) {}
+      it.traduciendo = false; trPintar();
+    }
   }
   window.transcribirLinks = async function() {
     const links = trLinks();
