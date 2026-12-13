@@ -1035,7 +1035,13 @@ export async function transcribirReel(url) {
 }
 export async function traducirTexto(texto, de) {
   if (DEMO_MODE) return { ok: true, texto: 'Texto de ejemplo' };
-  return pedidoLargo('/admin/traducir', { texto, de });
+  const r = await pedidoLargo('/admin/traducir', { texto, de });
+  return r && r.texto ? { ...r, texto: espaciarOraciones(r.texto) } : r;
+}
+
+// La traducción por tramos llega pegada ("rica.La primera"): se separa cada oración con un espacio.
+export function espaciarOraciones(t) {
+  return String(t || '').replace(/([.!?…])(?=[A-ZÁÉÍÓÚÑ¿¡])/g, '$1 ');
 }
 
 // Devuelve el texto en español: si el idioma detectado ya es español lo deja igual; si no, lo traduce primero.
