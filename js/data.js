@@ -1038,6 +1038,17 @@ export async function traducirTexto(texto, de) {
   return pedidoLargo('/admin/traducir', { texto, de });
 }
 
+// Devuelve el texto en español: si el idioma detectado ya es español lo deja igual; si no, lo traduce primero.
+// Sin idioma detectado no se traduce (se evita "traducir" un texto que ya está en español como si fuera inglés).
+const IDIOMAS_TRAD = { en: 'english', pt: 'portuguese', fr: 'french', it: 'italian', de: 'german', ca: 'catalan', ja: 'japanese', ko: 'korean', zh: 'chinese', ru: 'russian', ar: 'arabic', nl: 'dutch', pl: 'polish', tr: 'turkish', hi: 'hindi' };
+export async function textoEnEspanol(texto, idioma) {
+  const id = String(idioma || '').trim().toLowerCase();
+  if (!id || /^(es|spa)/.test(id)) return { texto, traducido: false };
+  const r = await traducirTexto(texto, IDIOMAS_TRAD[id] || id);
+  if (!r || !r.texto) throw new Error('No se pudo traducir el texto al español.');
+  return { texto: r.texto, traducido: true };
+}
+
 // Link de lectura al Plan de ejecución (sin login): ver plan-link.js en marketing-hub.
 export async function getPlanLink(clientId) { return api('GET', `/plan-link/${clientId}`); }
 export async function crearPlanLink(clientId, permanente = false) { return api('POST', `/plan-link/${clientId}`, { permanente }); }

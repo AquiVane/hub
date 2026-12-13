@@ -3078,7 +3078,7 @@
 <script type="module">
   import { requireAuth, logoutUser, getSessionToken, changePassword } from '../js/auth.js';
   import { montarConectorClaude } from '../js/claude-conector.js?v=1';
-  import { getAllClients, transcribirReel, traducirTexto, reorderClients, createClient, createColaborador, getClientData, saveClientData, getTareas, saveTarea, saveTareasList, deleteTarea, getContenidos, saveContenido, deleteContenido, getCampanas, getColaboradores, getEquipo, updateColaborador, deleteColaborador, getInformes, aprobarInforme, desaprobarInforme, eliminarInforme, generarInformesManual, enviarResumenEquipoManual, previewResumenEquipo, getEmailStats, getEmailRegistro, getProcesos, saveProcesos, getAgencias, updateAgencia, getPrecioMP, setPrecioMP, getIdeas, saveIdea, deleteIdea, migrarIdeasContenidoPropias, getClaudeConfig, setClaudeApiKey, preguntarClaude, getIntegracionesChatGPT, crearIntegracionChatGPT, revocarIntegracionChatGPT, getCuentasPubAgencia, setCuentasPubAgencia, getWebhookConfig, setWebhookConfig, getLeads, saveLead, deleteLead, getRecursos, saveRecursos, getVerticalesAgencia, setVerticalesAgencia, getNotificaciones, actualizarNotificacion, marcarTodasNotifsLeidasApi, suscribirPush, desuscribirPush, probarPush, getChatMensajes, enviarMensajeChat, getChatNoLeidos, getEmkConfig, setEmkConfig, getAgenteEstado, agenteClaude, getVentasPanel, getNewsletterMetricas, getVentasPanelMeses, getVentasPanelConfig, setVentasPanelConfig, getAdsConexiones, conectarMetaAds, quitarConexionAds, getGoogleAdsClaves, crearGoogleAdsClave, revocarGoogleAdsClave, getGoogleAdsCuentas, getVisitas, getListaTipo, saveListaTipo } from '../js/data.js?v=51';
+  import { getAllClients, transcribirReel, traducirTexto, textoEnEspanol, getListaTipo, saveListaTipo, reorderClients, createClient, createColaborador, getClientData, saveClientData, getTareas, saveTarea, saveTareasList, deleteTarea, getContenidos, saveContenido, deleteContenido, getCampanas, getColaboradores, getEquipo, updateColaborador, deleteColaborador, getInformes, aprobarInforme, desaprobarInforme, eliminarInforme, generarInformesManual, enviarResumenEquipoManual, previewResumenEquipo, getEmailStats, getEmailRegistro, getProcesos, saveProcesos, getAgencias, updateAgencia, getPrecioMP, setPrecioMP, getIdeas, saveIdea, deleteIdea, migrarIdeasContenidoPropias, getClaudeConfig, setClaudeApiKey, preguntarClaude, getIntegracionesChatGPT, crearIntegracionChatGPT, revocarIntegracionChatGPT, getCuentasPubAgencia, setCuentasPubAgencia, getWebhookConfig, setWebhookConfig, getLeads, saveLead, deleteLead, getRecursos, saveRecursos, getVerticalesAgencia, setVerticalesAgencia, getNotificaciones, actualizarNotificacion, marcarTodasNotifsLeidasApi, suscribirPush, desuscribirPush, probarPush, getChatMensajes, enviarMensajeChat, getChatNoLeidos, getEmkConfig, setEmkConfig, getAgenteEstado, agenteClaude, getVentasPanel, getNewsletterMetricas, getVentasPanelMeses, getVentasPanelConfig, setVentasPanelConfig, getAdsConexiones, conectarMetaAds, quitarConexionAds, getGoogleAdsClaves, crearGoogleAdsClave, revocarGoogleAdsClave, getGoogleAdsCuentas, getVisitas } from '../js/data.js?v=51';
   import { armarScriptGoogleAds } from '../js/google-ads-script.js?v=1';
   import { DEMO_MODE, WORKER_URL } from '../js/firebase.js';
   import { ESTADOS_CONT, ESTADOS_EN_CURSO, tipoDe, estadosPara, normEstado, opcionesEstado, estadoColor } from '../js/estados.js?v=1';
@@ -3399,6 +3399,24 @@
 
   // ── Transcriptor de reels (27/11) ──
   const trItems = [];
+  // Los resultados se guardan en el servidor (lista `transcripciones` del cliente interno _cosmart), así sobreviven a recargar
+  // la página y se ven desde cualquier dispositivo. Solo se guardan los que salieron bien.
+  let trCargado = false;
+  async function trGuardar() {
+    const lista = trItems.filter(it => it.estado === 'ok' && it.id).map(({ id, url, texto, idioma, traduccion, contenidoId, fecha }) => ({ id, url, texto, idioma: idioma || null, traduccion: traduccion || '', contenidoId: contenidoId || '', fecha }));
+    try { await saveListaTipo('_cosmart', 'transcripciones', lista); }
+    catch (e) { console.warn('No se pudo guardar el historial del transcriptor', e); }
+  }
+  window.trCargar = async function() {
+    if (trCargado) return; trCargado = true;
+    try {
+      const guardados = await getListaTipo('_cosmart', 'transcripciones');
+      const ids = new Set(trItems.map(it => it.id));
+      guardados.filter(g => g && g.id && !ids.has(g.id)).forEach(g => trItems.push({ ...g, estado: 'ok' }));
+      trItems.sort((a, b) => String(b.fecha || '').localeCompare(String(a.fecha || '')));
+      trPintar();
+    } catch (e) { trCargado = false; }
+  };
   const trEsc = t => String(t).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
   const trLinks = () => [...new Set((document.getElementById('trLinks').value.match(/https?:\/\/[^\s]+/g) || []))];
   document.getElementById('trLinks')?.addEventListener('input', () => {
@@ -3419,13 +3437,16 @@
           ${it.texto ? `<button class="btn btn-primary btn-sm" onclick="trCopiar(${i})">Copiar transcripción</button>
           <button class="btn btn-ghost btn-sm" onclick="trTraducir(${i})" ${it.traduciendo ? 'disabled' : ''}>${it.traduciendo ? 'Traduciendo…' : 'Traducir'}</button>
           ${it.traduccion ? `<button class="btn btn-ghost btn-sm" onclick="trCopiar(${i},true)">Copiar traducción</button>` : ''}` : ''}
+          ${it.texto && !it.contenidoId ? `<button class="btn btn-secondary btn-sm" onclick="trAContenido(${i})" ${it.guardando ? 'disabled' : ''}>${it.guardando ? 'Creando…' : '➕ Pasar a contenido'}</button>` : ''}
+          ${it.contenidoId ? `<span class="badge">✓ Ya está en Contenidos propios</span>` : ''}
           ${it.estado !== 'cargando' ? `<button class="btn btn-ghost btn-sm" onclick="trReintentar(${i})">Volver a transcribir</button>` : ''}
+          ${it.estado !== 'cargando' ? `<button class="btn btn-ghost btn-sm" style="color:#ef6b6b;" onclick="trQuitar(${i})">🗑 Quitar</button>` : ''}
         </div>
       </div>`).join('');
   }
   async function trCorrer(it) {
     it.estado = 'cargando'; it.error = ''; trPintar();
-    try { const r = await transcribirReel(it.url); it.texto = r.texto; it.idioma = r.idioma; it.estado = 'ok'; }
+    try { const r = await transcribirReel(it.url); it.texto = r.texto; it.idioma = r.idioma; it.estado = 'ok'; it.id = it.id || ('t' + Date.now() + Math.random().toString(36).slice(2, 6)); it.fecha = new Date().toISOString(); trGuardar(); }
     catch (e) { it.estado = 'error'; it.error = e.message || 'No se pudo transcribir.'; }
     trPintar();
   }
@@ -3443,11 +3464,28 @@
   };
   window.trTraducir = async i => {
     const it = trItems[i]; it.traduciendo = true; trPintar();
-    try { const r = await traducirTexto(it.texto, it.idioma ? ({en:'english',es:'spanish',pt:'portuguese',fr:'french',it:'italian',de:'german'}[it.idioma] || 'english') : 'english'); it.traduccion = r.texto; }
+    try { const r = await traducirTexto(it.texto, it.idioma ? ({en:'english',es:'spanish',pt:'portuguese',fr:'french',it:'italian',de:'german'}[it.idioma] || 'english') : 'english'); it.traduccion = r.texto; trGuardar(); }
     catch (e) { alert(e.message || 'No se pudo traducir.'); }
     it.traduciendo = false; trPintar();
   };
-  window.limpiarTranscripciones = () => { trItems.length = 0; trPintar(); };
+  window.trQuitar = i => { trItems.splice(i, 1); trPintar(); trGuardar(); };
+  // Crea un contenido en "Contenidos propios" (cliente interno _cosmart): la transcripción va al Guion, el link al material de
+  // referencia y queda como Remix (es el reel de otra cuenta) en estado "Sin empezar".
+  window.trAContenido = async i => {
+    const it = trItems[i]; if (!it || !it.texto || it.contenidoId || it.guardando) return;
+    const sug = it.texto.replace(/\s+/g, ' ').trim().split(' ').slice(0, 7).join(' ');
+    const titulo = (prompt('Título del contenido:', sug) || '').trim();
+    if (!titulo) return;
+    it.guardando = true; trPintar();
+    try {
+      // Al Guion va siempre el texto en español: la traducción si ya la hiciste, o se traduce ahora si el video no está en español.
+      const guion = it.traduccion || (await textoEnEspanol(it.texto, it.idioma)).texto;
+      const saved = await saveContenido('_cosmart', { titulo, clase: 'Remix', estado: 'Sin empezar', plataformas: ['Instagram'], ubicacion: 'Reel', formato: ['Video'], guion, linkDriveRef: [it.url], notas: '', comentarios: [] });
+      it.contenidoId = saved.id; trGuardar();
+    } catch (e) { alert('No se pudo crear el contenido: ' + (e.message || 'probá de nuevo.')); }
+    it.guardando = false; trPintar();
+  };
+  window.limpiarTranscripciones = () => { if (trItems.length && !confirm('¿Borrar todos los resultados guardados del Transcriptor?')) return; trItems.length = 0; trPintar(); trGuardar(); };
 
   window.showSection = function(sec) {
     try { localStorage.setItem('mh_admin_sec', sec); } catch (e) {}
@@ -3476,6 +3514,7 @@
     if (sec === 'estadisticas') window.cargarEstadisticas?.();
     if (sec === 'ventas-panel') loadVentasPanel();
     if (sec === 'visitas') cargarVisitas();
+    if (sec === 'transcribir') window.trCargar();
     if (sec === 'newsletter') cargarNewsletter();
     if (sec === 'config') { cargarClaudeConfigStatus(); cargarIntegracionesChatGPT(); cargarConectorClaude(); cargarCuentasPubAgencia(); cargarWebhookConfig(); cargarAdsConexiones(); cargarGoogleAdsConfig(); actualizarEstadoPushHub(); cargarEmkConfig(); }
     if (sec === 'recursos') loadRecursos();
