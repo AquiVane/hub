@@ -3078,7 +3078,7 @@
 <script type="module">
   import { requireAuth, logoutUser, getSessionToken, changePassword } from '../js/auth.js';
   import { montarConectorClaude } from '../js/claude-conector.js?v=1';
-  import { getAllClients, transcribirReel, traducirTexto, textoEnEspanol, getListaTipo, saveListaTipo, reorderClients, createClient, createColaborador, getClientData, saveClientData, getTareas, saveTarea, saveTareasList, deleteTarea, getContenidos, saveContenido, deleteContenido, getCampanas, getColaboradores, getEquipo, updateColaborador, deleteColaborador, getInformes, aprobarInforme, desaprobarInforme, eliminarInforme, generarInformesManual, enviarResumenEquipoManual, previewResumenEquipo, getEmailStats, getEmailRegistro, getProcesos, saveProcesos, getAgencias, updateAgencia, getPrecioMP, setPrecioMP, getIdeas, saveIdea, deleteIdea, migrarIdeasContenidoPropias, getClaudeConfig, setClaudeApiKey, preguntarClaude, getIntegracionesChatGPT, crearIntegracionChatGPT, revocarIntegracionChatGPT, getCuentasPubAgencia, setCuentasPubAgencia, getWebhookConfig, setWebhookConfig, getLeads, saveLead, deleteLead, getRecursos, saveRecursos, getVerticalesAgencia, setVerticalesAgencia, getNotificaciones, actualizarNotificacion, marcarTodasNotifsLeidasApi, suscribirPush, desuscribirPush, probarPush, getChatMensajes, enviarMensajeChat, getChatNoLeidos, getEmkConfig, setEmkConfig, getAgenteEstado, agenteClaude, getVentasPanel, getNewsletterMetricas, getVentasPanelMeses, getVentasPanelConfig, setVentasPanelConfig, getAdsConexiones, conectarMetaAds, quitarConexionAds, getGoogleAdsClaves, crearGoogleAdsClave, revocarGoogleAdsClave, getGoogleAdsCuentas, getVisitas } from '../js/data.js?v=52';
+  import { getAllClients, transcribirReel, traducirTexto, textoEnEspanol, espaciarOraciones, getListaTipo, saveListaTipo, reorderClients, createClient, createColaborador, getClientData, saveClientData, getTareas, saveTarea, saveTareasList, deleteTarea, getContenidos, saveContenido, deleteContenido, getCampanas, getColaboradores, getEquipo, updateColaborador, deleteColaborador, getInformes, aprobarInforme, desaprobarInforme, eliminarInforme, generarInformesManual, enviarResumenEquipoManual, previewResumenEquipo, getEmailStats, getEmailRegistro, getProcesos, saveProcesos, getAgencias, updateAgencia, getPrecioMP, setPrecioMP, getIdeas, saveIdea, deleteIdea, migrarIdeasContenidoPropias, getClaudeConfig, setClaudeApiKey, preguntarClaude, getIntegracionesChatGPT, crearIntegracionChatGPT, revocarIntegracionChatGPT, getCuentasPubAgencia, setCuentasPubAgencia, getWebhookConfig, setWebhookConfig, getLeads, saveLead, deleteLead, getRecursos, saveRecursos, getVerticalesAgencia, setVerticalesAgencia, getNotificaciones, actualizarNotificacion, marcarTodasNotifsLeidasApi, suscribirPush, desuscribirPush, probarPush, getChatMensajes, enviarMensajeChat, getChatNoLeidos, getEmkConfig, setEmkConfig, getAgenteEstado, agenteClaude, getVentasPanel, getNewsletterMetricas, getVentasPanelMeses, getVentasPanelConfig, setVentasPanelConfig, getAdsConexiones, conectarMetaAds, quitarConexionAds, getGoogleAdsClaves, crearGoogleAdsClave, revocarGoogleAdsClave, getGoogleAdsCuentas, getVisitas } from '../js/data.js?v=53';
   import { armarScriptGoogleAds } from '../js/google-ads-script.js?v=1';
   import { DEMO_MODE, WORKER_URL } from '../js/firebase.js';
   import { ESTADOS_CONT, ESTADOS_EN_CURSO, tipoDe, estadosPara, normEstado, opcionesEstado, estadoColor } from '../js/estados.js?v=1';
@@ -3473,13 +3473,26 @@
   // referencia y queda como Remix (es el reel de otra cuenta) en estado "Sin empezar".
   window.trAContenido = async i => {
     const it = trItems[i]; if (!it || !it.texto || it.contenidoId || it.guardando) return;
-    const sug = it.texto.replace(/\s+/g, ' ').trim().split(' ').slice(0, 7).join(' ');
-    const titulo = (prompt('Título del contenido:', sug) || '').trim();
-    if (!titulo) return;
     it.guardando = true; trPintar();
+    let guion, titulo;
     try {
       // Al Guion va siempre el texto en español: la traducción si ya la hiciste, o se traduce ahora si el video no está en español.
-      const guion = it.traduccion || (await textoEnEspanol(it.texto, it.idioma)).texto;
+      guion = it.traduccion || (await textoEnEspanol(it.texto, it.idioma)).texto;
+      // Título sugerido en español + el próximo número de la secuencia AV-NNN de Contenidos propios.
+      guion = espaciarOraciones(guion);
+      // Título: la primera oración completa (hasta 12 palabras, sin cortar a la mitad si es corta).
+      const primera = guion.replace(/\s+/g, ' ').trim().split(/(?<=[.!?…])\s/)[0].replace(/[.!?…]+$/, '');
+      const palabras = primera.split(' ').slice(0, 12).join(' ');
+      let max = 0;
+      try { (await getContenidos('_cosmart')).forEach(c => { const m = /^\s*AV-(\d+)/i.exec(c.titulo || ''); if (m) max = Math.max(max, parseInt(m[1], 10)); }); } catch (e) {}
+      const sug = max ? `AV-${String(max + 1).padStart(3, '0')} · ${palabras}` : palabras;
+      it.guardando = false; trPintar();
+      titulo = (prompt('Título del contenido:', sug) || '').trim();
+      if (!titulo) return;
+      it.guardando = true; trPintar();
+    } catch (e) { it.guardando = false; trPintar(); alert('No se pudo preparar el contenido: ' + (e.message || 'probá de nuevo.')); return; }
+    it.guardando = true; trPintar();
+    try {
       const saved = await saveContenido('_cosmart', { titulo, clase: 'Remix', estado: 'Sin empezar', plataformas: ['Instagram'], ubicacion: 'Reel', formato: ['Video'], guion, linkDriveRef: [it.url], notas: '', comentarios: [] });
       it.contenidoId = saved.id; trGuardar();
     } catch (e) { alert('No se pudo crear el contenido: ' + (e.message || 'probá de nuevo.')); }
