@@ -515,6 +515,11 @@
         <div id="trCola" class="hidden" style="margin:0 0 14px;padding:10px 12px;border-radius:8px;background:rgba(217,142,4,.15);">
           <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between;"><strong id="trColaTxt" class="text-sm"></strong><span style="display:flex;gap:8px;flex-wrap:wrap;"><button class="btn btn-primary btn-sm" type="button" onclick="trColaContinuar()">Continuar</button><button class="btn btn-ghost btn-sm" type="button" onclick="trColaDescartar()">Descartar</button></span></div>
         </div>
+        <div id="trServ" class="hidden" style="margin:0 0 14px;padding:10px 12px;border-radius:8px;background:rgba(80,140,255,.12);">
+          <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between;"><strong id="trServTxt" class="text-sm"></strong><span style="display:flex;gap:8px;flex-wrap:wrap;"><button class="btn btn-ghost btn-sm hidden" id="trServReint" type="button" onclick="trServAccion('reintentar')">Reintentar errores</button><button class="btn btn-ghost btn-sm hidden" id="trServCancel" type="button" onclick="trServAccion('cancelar')">Cancelar pendientes</button></span></div>
+          <div style="height:6px;border-radius:4px;background:rgba(128,128,128,.25);margin-top:8px;overflow:hidden;"><div id="trServBarra" style="height:100%;width:0;background:var(--primary,#2a6df4);transition:width .3s;"></div></div>
+          <div id="trServErr" class="text-sm" style="margin-top:6px;"></div>
+        </div>
         <div id="trProgreso" class="hidden" style="margin:0 0 14px;padding:10px 12px;border-radius:8px;background:rgba(80,140,255,.12);">
           <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between;"><strong id="trProgresoTxt" class="text-sm"></strong><button class="btn btn-ghost btn-sm" id="trDetener" type="button" onclick="trDetenerLote()">Detener</button></div>
           <div style="height:6px;border-radius:4px;background:rgba(128,128,128,.25);margin-top:8px;overflow:hidden;"><div id="trProgresoBarra" style="height:100%;width:0;background:var(--primary,#2a6df4);transition:width .3s;"></div></div>
@@ -3088,7 +3093,7 @@
 <script type="module">
   import { requireAuth, logoutUser, getSessionToken, changePassword } from '../js/auth.js';
   import { montarConectorClaude } from '../js/claude-conector.js?v=1';
-  import { getAllClients, transcribirReel, usoTranscriptor, traducirTexto, textoEnEspanol, espaciarOraciones, getGuiones, saveGuion, ordenarTexto, guionConEspacio, getListaTipo, saveListaTipo, reorderClients, createClient, createColaborador, getClientData, saveClientData, getTareas, saveTarea, saveTareasList, deleteTarea, getContenidos, saveContenido, deleteContenido, getCampanas, getColaboradores, getEquipo, updateColaborador, deleteColaborador, getInformes, aprobarInforme, desaprobarInforme, eliminarInforme, generarInformesManual, enviarResumenEquipoManual, previewResumenEquipo, getEmailStats, getEmailRegistro, getProcesos, saveProcesos, getAgencias, updateAgencia, getPrecioMP, setPrecioMP, getIdeas, saveIdea, deleteIdea, migrarIdeasContenidoPropias, getClaudeConfig, setClaudeApiKey, preguntarClaude, getIntegracionesChatGPT, crearIntegracionChatGPT, revocarIntegracionChatGPT, getCuentasPubAgencia, setCuentasPubAgencia, getWebhookConfig, setWebhookConfig, getLeads, saveLead, deleteLead, getRecursos, saveRecursos, getVerticalesAgencia, setVerticalesAgencia, getNotificaciones, actualizarNotificacion, marcarTodasNotifsLeidasApi, suscribirPush, desuscribirPush, probarPush, getChatMensajes, enviarMensajeChat, getChatNoLeidos, getEmkConfig, setEmkConfig, getAgenteEstado, agenteClaude, getVentasPanel, getNewsletterMetricas, getVentasPanelMeses, getVentasPanelConfig, setVentasPanelConfig, getAdsConexiones, conectarMetaAds, quitarConexionAds, getGoogleAdsClaves, crearGoogleAdsClave, revocarGoogleAdsClave, getGoogleAdsCuentas, getVisitas } from '../js/data.js?v=56';
+  import { getAllClients, transcribirReel, usoTranscriptor, colaTranscripcion, estadoColaTranscripcion, accionColaTranscripcion, traducirTexto, textoEnEspanol, espaciarOraciones, getGuiones, saveGuion, ordenarTexto, guionConEspacio, getListaTipo, saveListaTipo, reorderClients, createClient, createColaborador, getClientData, saveClientData, getTareas, saveTarea, saveTareasList, deleteTarea, getContenidos, saveContenido, deleteContenido, getCampanas, getColaboradores, getEquipo, updateColaborador, deleteColaborador, getInformes, aprobarInforme, desaprobarInforme, eliminarInforme, generarInformesManual, enviarResumenEquipoManual, previewResumenEquipo, getEmailStats, getEmailRegistro, getProcesos, saveProcesos, getAgencias, updateAgencia, getPrecioMP, setPrecioMP, getIdeas, saveIdea, deleteIdea, migrarIdeasContenidoPropias, getClaudeConfig, setClaudeApiKey, preguntarClaude, getIntegracionesChatGPT, crearIntegracionChatGPT, revocarIntegracionChatGPT, getCuentasPubAgencia, setCuentasPubAgencia, getWebhookConfig, setWebhookConfig, getLeads, saveLead, deleteLead, getRecursos, saveRecursos, getVerticalesAgencia, setVerticalesAgencia, getNotificaciones, actualizarNotificacion, marcarTodasNotifsLeidasApi, suscribirPush, desuscribirPush, probarPush, getChatMensajes, enviarMensajeChat, getChatNoLeidos, getEmkConfig, setEmkConfig, getAgenteEstado, agenteClaude, getVentasPanel, getNewsletterMetricas, getVentasPanelMeses, getVentasPanelConfig, setVentasPanelConfig, getAdsConexiones, conectarMetaAds, quitarConexionAds, getGoogleAdsClaves, crearGoogleAdsClave, revocarGoogleAdsClave, getGoogleAdsCuentas, getVisitas } from '../js/data.js?v=57';
   import { armarScriptGoogleAds } from '../js/google-ads-script.js?v=1';
   import { DEMO_MODE, WORKER_URL } from '../js/firebase.js';
   import { ESTADOS_CONT, ESTADOS_EN_CURSO, tipoDe, estadosPara, normEstado, opcionesEstado, estadoColor } from '../js/estados.js?v=1';
@@ -3535,12 +3540,45 @@
       if (cl.nuevos.length) msg += '\n• ' + cl.nuevos.length + ' nuevo' + (cl.nuevos.length > 1 ? 's' : '') + ' (no están en Contenidos): se transcriben, traducen y se crea el contenido con el próximo número AV.';
       if (cl.completar.length) msg += '\n• ' + cl.completar.length + ' ya están en Contenidos pero SIN guion: se transcribe, traduce y se carga el guion en ese contenido:\n' + lista(cl.completar, x => '    – ' + (x.c.titulo || 'Sin título'));
       if (cl.dup.length) msg += '\n• ' + cl.dup.length + ' ya tienen guion (duplicados): los salteo.';
-      msg += '\n\nCada uno tarda unos 25 segundos y usa un pedido del plan gratis del proveedor (1.000 por mes). Dejá esta pantalla abierta mientras trabaja.\n\n¿Seguimos?';
+      msg += '\n\nSe procesan en el servidor de a uno (unos 25 segundos cada uno, un pedido del plan gratis del proveedor por reel). Podés cerrar esta pantalla: sigue solo y acá ves el avance.\n\n¿Seguimos?';
       if (!confirm(msg)) return;
       document.getElementById('trLinks').value = [...cl.nuevos, ...cl.completar.map(x => x.url)].join('\n'); document.getElementById('trLinks').dispatchEvent(new Event('input'));
-      await trProcesar(cl);
+      const r = await colaTranscripcion([...cl.nuevos, ...cl.completar.map(x => x.url)]);
+      document.getElementById('trLinks').value = ''; document.getElementById('trLinks').dispatchEvent(new Event('input'));
+      trServMirar(true);
+      if (r && r.duplicados && r.duplicados.length) alert('Los ' + r.duplicados.length + ' duplicados no se procesan.');
     } catch (e) { alert('No se pudo leer el documento: ' + (e.message || 'probá con otro archivo.')); }
     finally { btn.disabled = false; btn.textContent = txt0; }
+  };
+  // Avance de la cola del servidor: se consulta cada 20 s mientras haya pendientes.
+  let trServTimer = null, trServUltimosListos = -1;
+  async function trServMirar(forzar) {
+    clearTimeout(trServTimer);
+    const box = document.getElementById('trServ'); if (!box) return;
+    let e; try { e = await estadoColaTranscripcion(); } catch (x) { return; }
+    const total = (e.pendientes || 0) + (e.listos || 0) + (e.errores || 0);
+    box.classList.toggle('hidden', !total);
+    if (total) {
+      const hechos = (e.listos || 0) + (e.errores || 0);
+      let t = e.pendientes ? 'Procesando en el servidor: ' + hechos + ' de ' + total + ' (quedan ' + e.pendientes + ')' : 'Cola terminada: ' + (e.listos || 0) + ' listos' + (e.errores ? ', ' + e.errores + ' con error' : '');
+      if (e.pausa) t += ' · en pausa: ' + e.pausa;
+      document.getElementById('trServTxt').textContent = t;
+      document.getElementById('trServBarra').style.width = Math.round(hechos / total * 100) + '%';
+      document.getElementById('trServReint').classList.toggle('hidden', !e.errores);
+      document.getElementById('trServCancel').classList.toggle('hidden', !e.pendientes);
+      const errs = (e.items || []).filter(i => i.estado === 'error').slice(-5).map(i => '• ' + i.url + ' — ' + (i.error || 'error'));
+      document.getElementById('trServErr').textContent = errs.join('\n'); document.getElementById('trServErr').style.whiteSpace = 'pre-wrap';
+    }
+    if ((e.listos || 0) !== trServUltimosListos) {
+      const primera = trServUltimosListos === -1; trServUltimosListos = e.listos || 0;
+      if (!primera) { try { trCargado = false; await window.trCargar(); window.hubRefrescarContenidos?.(); window.trUso?.(); } catch (x) {} }
+    }
+    if (e.pendientes) trServTimer = setTimeout(() => trServMirar(), 20000);
+  }
+  window.trServAccion = async function(a) {
+    if (a === 'cancelar' && !confirm('¿Cancelar los reels que todavía no se procesaron?')) return;
+    try { await accionColaTranscripcion(a); } catch (e) { alert(e.message || 'No se pudo.'); }
+    trServMirar();
   };
   // Clave de un link de Instagram (el código del reel/post), para compararlo con los links ya cargados en Contenidos.
   const trClave = u => { const m = /\/(?:reels?|p|tv)\/([^\/?#]+)/i.exec(u || ''); return m ? m[1] : ''; };
@@ -3704,7 +3742,7 @@
     if (sec === 'estadisticas') window.cargarEstadisticas?.();
     if (sec === 'ventas-panel') loadVentasPanel();
     if (sec === 'visitas') cargarVisitas();
-    if (sec === 'transcribir') { window.trCargar(); window.trUso?.(); }
+    if (sec === 'transcribir') { window.trCargar(); window.trUso?.(); trServMirar(); }
     if (sec === 'newsletter') cargarNewsletter();
     if (sec === 'config') { cargarClaudeConfigStatus(); cargarIntegracionesChatGPT(); cargarConectorClaude(); cargarCuentasPubAgencia(); cargarWebhookConfig(); cargarAdsConexiones(); cargarGoogleAdsConfig(); actualizarEstadoPushHub(); cargarEmkConfig(); }
     if (sec === 'recursos') loadRecursos();

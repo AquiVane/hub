@@ -1034,6 +1034,19 @@ export async function usoTranscriptor() {
   if (DEMO_MODE) return null;
   return api('GET', '/admin/transcribir/uso');
 }
+// Cola de transcripción en el servidor: procesa de a un reel sin que haga falta tener la pestaña abierta.
+export async function colaTranscripcion(links) {
+  if (DEMO_MODE) return { ok: true, nuevos: 0, completar: 0, duplicados: [] };
+  return api('POST', '/admin/transcribir/cola', { links });
+}
+export async function estadoColaTranscripcion() {
+  if (DEMO_MODE) return { pendientes: 0, listos: 0, errores: 0, pausa: '', items: [] };
+  return api('GET', '/admin/transcribir/cola');
+}
+export async function accionColaTranscripcion(accion) {
+  if (DEMO_MODE) return { ok: true };
+  return api('POST', '/admin/transcribir/cola/' + accion, {});
+}
 export async function transcribirReel(url) {
   if (DEMO_MODE) return { ok: true, texto: 'Texto de ejemplo', idioma: 'en' };
   return pedidoLargo('/admin/transcribir', { url });
