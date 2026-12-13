@@ -3539,9 +3539,23 @@ window.addDriveLink = function(type) {
   else _refLinks.push('');
   renderDriveLinks(type);
 };
+let _autoTransTimer = null; const _autoTranscritos = new Set();
 window.updateDriveLink = function(type, idx, val) {
   if (type === 'drive') _driveLinks[idx] = val;
   else _refLinks[idx] = val;
+  // Material bruto: al pegar el link de un reel, se transcribe y traduce solo y el texto en español va al Guion (si el Guion está vacío). Solo COSMART.
+  if (type === 'ref') {
+    clearTimeout(_autoTransTimer);
+    const u = String(val || '').trim();
+    if (!/^https?:\/\/(www\.)?(instagram\.com|instagr\.am)\/(reels?|p|tv)\//i.test(u) || _autoTranscritos.has(u)) return;
+    if (user.agencyId && user.agencyId !== 'cosmart') return;
+    _autoTransTimer = setTimeout(() => {
+      const g = document.getElementById('cf-guion');
+      if (!g || g.value.trim() || !(_refLinks || []).some(x => String(x || '').trim() === u)) return;
+      _autoTranscritos.add(u);
+      window.transcribirReferencia(u);
+    }, 1200);
+  }
 };
 window.removeDriveLink = function(type, idx) {
   if (type === 'drive') _driveLinks.splice(idx, 1);
@@ -3802,8 +3816,8 @@ function marcarCamposLargos() {
 }
 
 // Botón "Transcribir" (bajo el material de referencia): transcribe el video del primer link de referencia y lo deja en el Guion.
-window.transcribirReferencia = async function() {
-  const url = (_refLinks || []).map(u => String(u || '').trim()).find(u => /^https?:\/\//i.test(u));
+window.transcribirReferencia = async function(urlAuto) {
+  const url = urlAuto || (_refLinks || []).map(u => String(u || '').trim()).find(u => /^https?:\/\//i.test(u));
   if (!url) { alert('Pegá primero un link de referencia (ej. un reel de Instagram).'); return; }
   const btn = document.getElementById('cf-transcribir'), txt = btn ? btn.textContent : '';
   if (btn) { btn.disabled = true; btn.textContent = 'Transcribiendo…'; }
@@ -3815,15 +3829,18 @@ window.transcribirReferencia = async function() {
     const es = await textoEnEspanol(r.texto, r.idioma);
     r.texto = es.texto;
     const g = document.getElementById('cf-guion');
+    if (urlAuto && g.value.trim()) return; // automático: si mientras tanto se escribió un guion, no se pisa ni se agrega nada
     g.value = g.value.trim() ? g.value.replace(/\s+$/, '') + (es.traducido ? '\n\n— Traducción al español del material de referencia —\n' : '\n\n— Transcripción del material de referencia —\n') + ordenarTexto(r.texto) : guionConEspacio(r.texto);
     const d = document.getElementById('det-cf-guion'); if (d) { d.open = true; d.querySelector('.cm-dot').textContent = '● con contenido'; }
     g.scrollIntoView({ block: 'center', behavior: 'smooth' });
-  } catch (e) { alert('No se pudo transcribir: ' + (e.message || 'probá de nuevo.')); }
+    if (urlAuto) g.rows = 18;
+  } catch (e) { if (!urlAuto) alert('No se pudo transcribir: ' + (e.message || 'probá de nuevo.')); else alert('No se pudo transcribir el link automáticamente (' + (e.message || 'error') + '). Podés tocar "Transcribir" para reintentar.'); }
   if (btn) { btn.disabled = false; btn.textContent = txt; }
 };
 
 // Lo usa el Transcriptor del admin: abre el formulario de "Nuevo contenido" con datos precargados (título, guion, link) y SIN elegir
 // Remix/Original por la persona; recién se crea cuando aprieta Guardar. onGuardado avisa al Transcriptor.
+window.hubRefrescarContenidos = async function() { STATE.contenidos = normContenidos(await getContenidos(clientId)); STATE.guiones = await getGuiones(clientId); };
 window.hubNuevoContenidoDesde = function(datos, onGuardado) { openContenidoModal({ borrador: datos, onGuardado }); };
 
 let _alGuardarContenido = null, _linkBorrador = '';
@@ -3832,6 +3849,7 @@ window.openContenidoModal = function(defaults = {}) {
   { const bt = document.getElementById('cf-transcribir'); if (bt) bt.style.display = (user.agencyId && user.agencyId !== 'cosmart') ? 'none' : ''; } // el transcriptor es solo de COSMART por ahora
   editingContenido = defaults?.id ? STATE.contenidos.find(c => c.id === defaults.id) : null;
   _alGuardarContenido = defaults.onGuardado || null;
+  clearTimeout(_autoTransTimer); _autoTranscritos.clear();
   _linkBorrador = (!defaults.id && defaults.borrador && [].concat(defaults.borrador.linkDriveRef || [])[0]) || '';
   const c = editingContenido || defaults.borrador || {};
 
@@ -3848,6 +3866,7 @@ window.openContenidoModal = function(defaults = {}) {
   document.getElementById('cf-prompt-ia').value = c.promptIA || '';
   document.getElementById('cf-sugerencia-visual').value = c.sugerenciaVisual || '';
   document.getElementById('cf-guion').value = c.guion || '';
+  { const gt = document.getElementById('cf-guion'); gt.rows = /^\s*\n{4,}/.test(gt.value) ? 18 : 6; gt.scrollTop = 0; } // guion con renglones libres arriba: caja más alta para que se vea el arranque del texto
   const bAG = document.getElementById('cf-abrir-guion');
   if (bAG) bAG.style.display = (editingContenido && STATE.guiones.some(g => g.contenidoId === editingContenido.id)) ? '' : 'none';
   document.getElementById('cf-notas').value = c.notas || '';

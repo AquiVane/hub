@@ -515,6 +515,8 @@
         <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-start;">
           <textarea id="trLinks" rows="2" placeholder="https://www.instagram.com/reel/..." style="flex:1 1 280px;min-width:0;padding:10px 12px;border-radius:8px;border:1px solid var(--border,#2a3a5c);background:var(--surface,#0b1730);color:inherit;font:inherit;resize:vertical;"></textarea>
           <button class="btn btn-primary" id="trBtn" onclick="transcribirLinks()" style="flex:0 0 auto;">Transcribir</button>
+          <button class="btn btn-secondary" id="trDocBtn" type="button" onclick="document.getElementById('trDoc').click()" style="flex:0 0 auto;">📎 Subir documento</button>
+          <input type="file" id="trDoc" accept=".txt,.csv,.xlsx,.xls,.docx,.md,.html" class="hidden" onchange="trSubirDocumento(this)">
         </div>
         <p class="text-muted text-sm" id="trCuenta" style="margin:6px 0 16px;">0 links detectados · uno por línea</p>
         <div class="flex items-center gap-8" style="flex-wrap:wrap;margin-bottom:10px;">
@@ -3078,7 +3080,7 @@
 <script type="module">
   import { requireAuth, logoutUser, getSessionToken, changePassword } from '../js/auth.js';
   import { montarConectorClaude } from '../js/claude-conector.js?v=1';
-  import { getAllClients, transcribirReel, traducirTexto, textoEnEspanol, espaciarOraciones, ordenarTexto, guionConEspacio, getListaTipo, saveListaTipo, reorderClients, createClient, createColaborador, getClientData, saveClientData, getTareas, saveTarea, saveTareasList, deleteTarea, getContenidos, saveContenido, deleteContenido, getCampanas, getColaboradores, getEquipo, updateColaborador, deleteColaborador, getInformes, aprobarInforme, desaprobarInforme, eliminarInforme, generarInformesManual, enviarResumenEquipoManual, previewResumenEquipo, getEmailStats, getEmailRegistro, getProcesos, saveProcesos, getAgencias, updateAgencia, getPrecioMP, setPrecioMP, getIdeas, saveIdea, deleteIdea, migrarIdeasContenidoPropias, getClaudeConfig, setClaudeApiKey, preguntarClaude, getIntegracionesChatGPT, crearIntegracionChatGPT, revocarIntegracionChatGPT, getCuentasPubAgencia, setCuentasPubAgencia, getWebhookConfig, setWebhookConfig, getLeads, saveLead, deleteLead, getRecursos, saveRecursos, getVerticalesAgencia, setVerticalesAgencia, getNotificaciones, actualizarNotificacion, marcarTodasNotifsLeidasApi, suscribirPush, desuscribirPush, probarPush, getChatMensajes, enviarMensajeChat, getChatNoLeidos, getEmkConfig, setEmkConfig, getAgenteEstado, agenteClaude, getVentasPanel, getNewsletterMetricas, getVentasPanelMeses, getVentasPanelConfig, setVentasPanelConfig, getAdsConexiones, conectarMetaAds, quitarConexionAds, getGoogleAdsClaves, crearGoogleAdsClave, revocarGoogleAdsClave, getGoogleAdsCuentas, getVisitas } from '../js/data.js?v=55';
+  import { getAllClients, transcribirReel, traducirTexto, textoEnEspanol, espaciarOraciones, getGuiones, saveGuion, ordenarTexto, guionConEspacio, getListaTipo, saveListaTipo, reorderClients, createClient, createColaborador, getClientData, saveClientData, getTareas, saveTarea, saveTareasList, deleteTarea, getContenidos, saveContenido, deleteContenido, getCampanas, getColaboradores, getEquipo, updateColaborador, deleteColaborador, getInformes, aprobarInforme, desaprobarInforme, eliminarInforme, generarInformesManual, enviarResumenEquipoManual, previewResumenEquipo, getEmailStats, getEmailRegistro, getProcesos, saveProcesos, getAgencias, updateAgencia, getPrecioMP, setPrecioMP, getIdeas, saveIdea, deleteIdea, migrarIdeasContenidoPropias, getClaudeConfig, setClaudeApiKey, preguntarClaude, getIntegracionesChatGPT, crearIntegracionChatGPT, revocarIntegracionChatGPT, getCuentasPubAgencia, setCuentasPubAgencia, getWebhookConfig, setWebhookConfig, getLeads, saveLead, deleteLead, getRecursos, saveRecursos, getVerticalesAgencia, setVerticalesAgencia, getNotificaciones, actualizarNotificacion, marcarTodasNotifsLeidasApi, suscribirPush, desuscribirPush, probarPush, getChatMensajes, enviarMensajeChat, getChatNoLeidos, getEmkConfig, setEmkConfig, getAgenteEstado, agenteClaude, getVentasPanel, getNewsletterMetricas, getVentasPanelMeses, getVentasPanelConfig, setVentasPanelConfig, getAdsConexiones, conectarMetaAds, quitarConexionAds, getGoogleAdsClaves, crearGoogleAdsClave, revocarGoogleAdsClave, getGoogleAdsCuentas, getVisitas } from '../js/data.js?v=55';
   import { armarScriptGoogleAds } from '../js/google-ads-script.js?v=1';
   import { DEMO_MODE, WORKER_URL } from '../js/firebase.js';
   import { ESTADOS_CONT, ESTADOS_EN_CURSO, tipoDe, estadosPara, normEstado, opcionesEstado, estadoColor } from '../js/estados.js?v=1';
@@ -3349,7 +3351,7 @@
       });
       window.__HUB_HOSTED__ = true;
       const listo = new Promise(r => { window.addEventListener('hub-cp-ready', r, { once: true }); setTimeout(r, 10000); });
-      await import('../js/app.js?v=129');
+      await import('../js/app.js?v=132');
       await listo;
       mostrarContenidosPropiosListo();
     })().catch(err => {
@@ -3431,8 +3433,9 @@
           <span class="badge">${it.estado === 'ok' ? 'Listo' : it.estado === 'cargando' ? 'Transcribiendo…' : 'Error'}</span>
         </div>
         ${it.estado === 'error' ? `<p style="color:#ef6b6b;margin:8px 0;">${trEsc(it.error)}</p>` : ''}
+        ${it.nota ? `<p class="text-sm" style="margin:6px 0;color:var(--primary,#2a7);">${trEsc(it.nota)}</p>` : ''}
         ${it.texto ? `<p style="white-space:pre-wrap;line-height:1.5;margin:10px 0;">${trEsc(it.texto)}</p>` : ''}
-        ${it.traduccion ? `<p style="white-space:pre-wrap;line-height:1.5;margin:10px 0;padding:10px 12px;border-radius:8px;background:rgba(80,140,255,.12);"><strong>Traducción:</strong><br>${trEsc(espaciarOraciones(it.traduccion))}</p>` : ''}
+        ${it.traduccion ? `<div style="line-height:1.5;margin:10px 0;padding:10px 12px;border-radius:8px;background:rgba(80,140,255,.12);"><strong>Traducción:</strong>${ordenarTexto(it.traduccion).split('\n\n').map(p => `<p style="margin:0 0 8px;">${trEsc(p)}</p>`).join('').replace(/^<p style="margin:0 0 8px;">/, '<p style="margin:4px 0 8px;">')}</div>` : ''}
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
           ${it.texto ? `<button class="btn btn-primary btn-sm" onclick="trCopiar(${i})">Copiar transcripción</button>
           <button class="btn btn-ghost btn-sm" onclick="trTraducir(${i})" ${it.traduciendo ? 'disabled' : ''}>${it.traduciendo ? 'Traduciendo…' : 'Traducir'}</button>
@@ -3446,17 +3449,116 @@
   }
   async function trCorrer(it) {
     it.estado = 'cargando'; it.error = ''; trPintar();
-    try { const r = await transcribirReel(it.url); it.texto = r.texto; it.idioma = r.idioma; it.estado = 'ok'; it.id = it.id || ('t' + Date.now() + Math.random().toString(36).slice(2, 6)); it.fecha = new Date().toISOString(); trGuardar(); }
+    try { const r = await transcribirReel(it.url); it.texto = r.texto; it.idioma = r.idioma; it.estado = 'ok'; it.traduccion = ''; it.id = it.id || ('t' + Date.now() + Math.random().toString(36).slice(2, 6)); it.fecha = new Date().toISOString(); trGuardar(); }
     catch (e) { it.estado = 'error'; it.error = e.message || 'No se pudo transcribir.'; }
     trPintar();
+    // Transcribir y traducir en un solo paso: si el audio no está en español se traduce solo (si falla, queda el botón Traducir).
+    if (it.estado === 'ok' && it.texto) {
+      it.traduciendo = true; trPintar();
+      try { const es = await textoEnEspanol(it.texto, it.idioma); if (es.traducido) { it.traduccion = es.texto; trGuardar(); } } catch (e) {}
+      it.traduciendo = false; trPintar();
+    }
+  }
+  // Subir un documento (Excel, Word, CSV o texto) con links de Instagram: se leen todos, se muestran en el cuadro y, con tu OK, se transcriben y traducen uno por uno.
+  function trCargarLib(src, test) {
+    if (test()) return Promise.resolve();
+    return new Promise((ok, mal) => { const sc = document.createElement('script'); sc.src = src; sc.onload = ok; sc.onerror = () => mal(new Error('No se pudo cargar el lector de documentos.')); document.head.appendChild(sc); });
+  }
+  async function trTextoDeDocumento(file) {
+    const nombre = file.name.toLowerCase();
+    if (/\.(xlsx|xls)$/.test(nombre)) {
+      await trCargarLib('https://unpkg.com/xlsx@0.18.5/dist/xlsx.full.min.js', () => window.XLSX);
+      const wb = XLSX.read(await file.arrayBuffer(), { type: 'array' });
+      const partes = [];
+      wb.SheetNames.forEach(n => { Object.entries(wb.Sheets[n]).forEach(([k, c]) => { if (k[0] === '!' || !c) return; if (c.l && c.l.Target) partes.push(c.l.Target); if (c.v != null) partes.push(String(c.v)); }); });
+      return partes.join('\n');
+    }
+    if (/\.docx$/.test(nombre)) {
+      await trCargarLib('https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js', () => window.JSZip);
+      const zip = await JSZip.loadAsync(await file.arrayBuffer());
+      const doc = zip.file('word/document.xml'), rels = zip.file('word/_rels/document.xml.rels');
+      const xml = (doc ? await doc.async('string') : '') + '\n' + (rels ? await rels.async('string') : '');
+      return xml.replace(/<[^>]+(Target|href)="([^"]+)"[^>]*>/g, ' $2 ').replace(/<[^>]+>/g, ' ').replace(/&amp;/g, '&');
+    }
+    return await file.text();
+  }
+  window.trSubirDocumento = async function(inp) {
+    const file = inp.files && inp.files[0]; inp.value = '';
+    if (!file) return;
+    const btn = document.getElementById('trDocBtn'); const txt0 = btn.textContent; btn.disabled = true; btn.textContent = 'Leyendo…';
+    try {
+      const texto = await trTextoDeDocumento(file);
+      const hallados = [...new Set((texto.match(/https?:\/\/(?:www\.)?(?:instagram\.com|instagr\.am)\/(?:reels?|p|tv)\/[^\s"'<>)\]]+/gi) || []).map(u => u.replace(/[.,;]+$/, '')))];
+      const yaHechos = new Set(trItems.filter(i => i.estado === 'ok').map(i => i.url));
+      const links = hallados.filter(u => !yaHechos.has(u));
+      if (!hallados.length) return alert('No encontré links de Instagram (reels o posts) en ese documento.');
+      if (!links.length) return alert('Los ' + hallados.length + ' links de ese documento ya están transcriptos más abajo.');
+      document.getElementById('trLinks').value = links.join('\n'); document.getElementById('trLinks').dispatchEvent(new Event('input'));
+      btn.textContent = 'Revisando contenidos…';
+      const cl = await trClasificar(links);
+      const lista = (arr, f) => arr.slice(0, 8).map(f).join('\n') + (arr.length > 8 ? '\n… y ' + (arr.length - 8) + ' más' : '');
+      if (!cl.nuevos.length && !cl.completar.length) return alert('Todos los links de ese documento ya están en Contenidos propios con guion (' + cl.dup.length + '). No hay nada para hacer.');
+      let msg = 'Encontré ' + links.length + ' link' + (links.length > 1 ? 's' : '') + ' de Instagram en el documento:\n';
+      if (cl.nuevos.length) msg += '\n• ' + cl.nuevos.length + ' nuevo' + (cl.nuevos.length > 1 ? 's' : '') + ' (no están en Contenidos): se transcriben y traducen.';
+      if (cl.completar.length) msg += '\n• ' + cl.completar.length + ' ya están en Contenidos pero SIN guion: se transcribe, traduce y se carga el guion en ese contenido:\n' + lista(cl.completar, x => '    – ' + (x.c.titulo || 'Sin título'));
+      if (cl.dup.length) msg += '\n• ' + cl.dup.length + ' ya tienen guion (duplicados): los salteo.';
+      msg += '\n\nCada uno tarda unos 25 segundos y usa un pedido del plan gratis del proveedor (1.000 por mes). Dejá esta pantalla abierta mientras trabaja.\n\n¿Seguimos?';
+      if (!confirm(msg)) return;
+      document.getElementById('trLinks').value = [...cl.nuevos, ...cl.completar.map(x => x.url)].join('\n'); document.getElementById('trLinks').dispatchEvent(new Event('input'));
+      await trProcesar(cl);
+    } catch (e) { alert('No se pudo leer el documento: ' + (e.message || 'probá con otro archivo.')); }
+    finally { btn.disabled = false; btn.textContent = txt0; }
+  };
+  // Clave de un link de Instagram (el código del reel/post), para compararlo con los links ya cargados en Contenidos.
+  const trClave = u => { const m = /\/(?:reels?|p|tv)\/([^\/?#]+)/i.exec(u || ''); return m ? m[1] : ''; };
+  // Revisa los links contra Contenidos propios: nuevos, contenidos SIN guion (hay que completarlos) y contenidos CON guion (duplicados).
+  async function trClasificar(links) {
+    const conts = await getContenidos('_cosmart');
+    let guiones = []; try { guiones = await getGuiones('_cosmart'); } catch (e) {}
+    const tieneGuion = c => !!(String(c.guion || '').trim() || guiones.some(g => g.contenidoId === c.id && String(g.texto || '').trim()));
+    const out = { nuevos: [], completar: [], dup: [], guiones };
+    links.forEach(url => {
+      const k = trClave(url);
+      const ms = k ? conts.filter(c => [].concat(c.linkDriveRef || [], c.linkDrive || [], (c.remixes || []).map(r => r && r.link)).some(l => trClave(l) === k)) : [];
+      if (!ms.length) out.nuevos.push(url);
+      else if (ms.some(tieneGuion)) out.dup.push({ url, c: ms.find(tieneGuion) });
+      else out.completar.push({ url, c: ms[0] });
+    });
+    return out;
+  }
+  // Carga el guion en español en un contenido existente que no tenía (en el contenido y en la lista de Guiones).
+  async function trLlenarGuion(it, cl) {
+    const c = it.destino; if (!c || !it.texto) return;
+    let texto = it.traduccion;
+    if (!texto) { try { texto = (await textoEnEspanol(it.texto, it.idioma)).texto; } catch (e) { it.nota = 'Se transcribió, pero no se pudo traducir: no se cargó el guion de "' + (c.titulo || '') + '". Tocá Traducir y luego Pasar a contenido, o cargalo a mano.'; return; } }
+    const guion = guionConEspacio(espaciarOraciones(texto));
+    await saveContenido('_cosmart', { ...c, guion });
+    const ex = cl.guiones.find(g => g.contenidoId === c.id);
+    const g = await saveGuion('_cosmart', ex ? { ...ex, titulo: c.titulo, texto: guion } : { titulo: c.titulo, texto: guion, contenidoId: c.id, fecha: new Date().toISOString().split('T')[0] }, cl.guiones);
+    if (ex) cl.guiones[cl.guiones.indexOf(ex)] = g; else cl.guiones.push(g);
+    it.contenidoId = c.id; it.nota = 'Guion cargado en el contenido: ' + (c.titulo || '');
+    trGuardar();
+  }
+  async function trProcesar(cl) {
+    const btn = document.getElementById('trBtn'); btn.disabled = true;
+    const items = [...cl.nuevos.map(url => ({ url, estado: 'cargando' })), ...cl.completar.map(x => ({ url: x.url, estado: 'cargando', destino: x.c }))];
+    items.forEach(it => trItems.unshift(it));
+    trPintar();
+    for (const it of items) {
+      await trCorrer(it);
+      if (it.destino && it.estado === 'ok') { try { await trLlenarGuion(it, cl); } catch (e) { it.nota = 'No se pudo guardar el guion en el contenido: ' + (e.message || 'error'); } trPintar(); }
+    }
+    if (cl.completar.length) { try { await window.hubRefrescarContenidos?.(); } catch (e) {} }
+    btn.disabled = false;
   }
   window.transcribirLinks = async function() {
     const links = trLinks();
     if (!links.length) return alert('Pegá al menos un link de Instagram.');
-    const btn = document.getElementById('trBtn'); btn.disabled = true;
-    const nuevos = links.map(url => { const it = { url, estado: 'cargando' }; trItems.unshift(it); return it; });
-    for (const it of nuevos) await trCorrer(it);
-    btn.disabled = false;
+    let cl;
+    try { cl = await trClasificar(links); } catch (e) { return alert('No pude revisar Contenidos propios para evitar duplicados: ' + (e.message || 'probá de nuevo.')); }
+    if (cl.dup.length) alert(cl.dup.length + ' link' + (cl.dup.length > 1 ? 's ya están' : ' ya está') + ' en Contenidos propios con guion, así que no ' + (cl.dup.length > 1 ? 'los' : 'lo') + ' repito:\n' + cl.dup.slice(0, 8).map(x => '– ' + (x.c.titulo || 'Sin título')).join('\n'));
+    if (!cl.nuevos.length && !cl.completar.length) return;
+    await trProcesar(cl);
   };
   window.trReintentar = i => trCorrer(trItems[i]);
   window.trCopiar = async (i, trad) => {
