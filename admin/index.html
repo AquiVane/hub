@@ -3078,7 +3078,7 @@
 <script type="module">
   import { requireAuth, logoutUser, getSessionToken, changePassword } from '../js/auth.js';
   import { montarConectorClaude } from '../js/claude-conector.js?v=1';
-  import { getAllClients, transcribirReel, traducirTexto, textoEnEspanol, espaciarOraciones, ordenarTexto, guionConEspacio, getListaTipo, saveListaTipo, reorderClients, createClient, createColaborador, getClientData, saveClientData, getTareas, saveTarea, saveTareasList, deleteTarea, getContenidos, saveContenido, deleteContenido, getCampanas, getColaboradores, getEquipo, updateColaborador, deleteColaborador, getInformes, aprobarInforme, desaprobarInforme, eliminarInforme, generarInformesManual, enviarResumenEquipoManual, previewResumenEquipo, getEmailStats, getEmailRegistro, getProcesos, saveProcesos, getAgencias, updateAgencia, getPrecioMP, setPrecioMP, getIdeas, saveIdea, deleteIdea, migrarIdeasContenidoPropias, getClaudeConfig, setClaudeApiKey, preguntarClaude, getIntegracionesChatGPT, crearIntegracionChatGPT, revocarIntegracionChatGPT, getCuentasPubAgencia, setCuentasPubAgencia, getWebhookConfig, setWebhookConfig, getLeads, saveLead, deleteLead, getRecursos, saveRecursos, getVerticalesAgencia, setVerticalesAgencia, getNotificaciones, actualizarNotificacion, marcarTodasNotifsLeidasApi, suscribirPush, desuscribirPush, probarPush, getChatMensajes, enviarMensajeChat, getChatNoLeidos, getEmkConfig, setEmkConfig, getAgenteEstado, agenteClaude, getVentasPanel, getNewsletterMetricas, getVentasPanelMeses, getVentasPanelConfig, setVentasPanelConfig, getAdsConexiones, conectarMetaAds, quitarConexionAds, getGoogleAdsClaves, crearGoogleAdsClave, revocarGoogleAdsClave, getGoogleAdsCuentas, getVisitas } from '../js/data.js?v=54';
+  import { getAllClients, transcribirReel, traducirTexto, textoEnEspanol, espaciarOraciones, ordenarTexto, guionConEspacio, getListaTipo, saveListaTipo, reorderClients, createClient, createColaborador, getClientData, saveClientData, getTareas, saveTarea, saveTareasList, deleteTarea, getContenidos, saveContenido, deleteContenido, getCampanas, getColaboradores, getEquipo, updateColaborador, deleteColaborador, getInformes, aprobarInforme, desaprobarInforme, eliminarInforme, generarInformesManual, enviarResumenEquipoManual, previewResumenEquipo, getEmailStats, getEmailRegistro, getProcesos, saveProcesos, getAgencias, updateAgencia, getPrecioMP, setPrecioMP, getIdeas, saveIdea, deleteIdea, migrarIdeasContenidoPropias, getClaudeConfig, setClaudeApiKey, preguntarClaude, getIntegracionesChatGPT, crearIntegracionChatGPT, revocarIntegracionChatGPT, getCuentasPubAgencia, setCuentasPubAgencia, getWebhookConfig, setWebhookConfig, getLeads, saveLead, deleteLead, getRecursos, saveRecursos, getVerticalesAgencia, setVerticalesAgencia, getNotificaciones, actualizarNotificacion, marcarTodasNotifsLeidasApi, suscribirPush, desuscribirPush, probarPush, getChatMensajes, enviarMensajeChat, getChatNoLeidos, getEmkConfig, setEmkConfig, getAgenteEstado, agenteClaude, getVentasPanel, getNewsletterMetricas, getVentasPanelMeses, getVentasPanelConfig, setVentasPanelConfig, getAdsConexiones, conectarMetaAds, quitarConexionAds, getGoogleAdsClaves, crearGoogleAdsClave, revocarGoogleAdsClave, getGoogleAdsCuentas, getVisitas } from '../js/data.js?v=55';
   import { armarScriptGoogleAds } from '../js/google-ads-script.js?v=1';
   import { DEMO_MODE, WORKER_URL } from '../js/firebase.js';
   import { ESTADOS_CONT, ESTADOS_EN_CURSO, tipoDe, estadosPara, normEstado, opcionesEstado, estadoColor } from '../js/estados.js?v=1';
@@ -3349,7 +3349,7 @@
       });
       window.__HUB_HOSTED__ = true;
       const listo = new Promise(r => { window.addEventListener('hub-cp-ready', r, { once: true }); setTimeout(r, 10000); });
-      await import('../js/app.js?v=128');
+      await import('../js/app.js?v=129');
       await listo;
       mostrarContenidosPropiosListo();
     })().catch(err => {
@@ -3431,8 +3431,8 @@
           <span class="badge">${it.estado === 'ok' ? 'Listo' : it.estado === 'cargando' ? 'Transcribiendo…' : 'Error'}</span>
         </div>
         ${it.estado === 'error' ? `<p style="color:#ef6b6b;margin:8px 0;">${trEsc(it.error)}</p>` : ''}
-        ${it.texto ? `<p style="white-space:pre-wrap;line-height:1.5;margin:10px 0;">${trEsc(ordenarTexto(it.texto))}</p>` : ''}
-        ${it.traduccion ? `<p style="white-space:pre-wrap;line-height:1.5;margin:10px 0;padding:10px 12px;border-radius:8px;background:rgba(80,140,255,.12);"><strong>Traducción:</strong><br>${trEsc(ordenarTexto(it.traduccion))}</p>` : ''}
+        ${it.texto ? `<p style="white-space:pre-wrap;line-height:1.5;margin:10px 0;">${trEsc(it.texto)}</p>` : ''}
+        ${it.traduccion ? `<p style="white-space:pre-wrap;line-height:1.5;margin:10px 0;padding:10px 12px;border-radius:8px;background:rgba(80,140,255,.12);"><strong>Traducción:</strong><br>${trEsc(espaciarOraciones(it.traduccion))}</p>` : ''}
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
           ${it.texto ? `<button class="btn btn-primary btn-sm" onclick="trCopiar(${i})">Copiar transcripción</button>
           <button class="btn btn-ghost btn-sm" onclick="trTraducir(${i})" ${it.traduciendo ? 'disabled' : ''}>${it.traduciendo ? 'Traduciendo…' : 'Traducir'}</button>
@@ -3474,30 +3474,22 @@
   window.trAContenido = async i => {
     const it = trItems[i]; if (!it || !it.texto || it.contenidoId || it.guardando) return;
     it.guardando = true; trPintar();
-    let guion, titulo;
     try {
       // Al Guion va siempre el texto en español: la traducción si ya la hiciste, o se traduce ahora si el video no está en español.
-      guion = it.traduccion || (await textoEnEspanol(it.texto, it.idioma)).texto;
-      // Título sugerido en español + el próximo número de la secuencia AV-NNN de Contenidos propios.
-      guion = espaciarOraciones(guion);
-      // Título: la primera oración completa (hasta 12 palabras, sin cortar a la mitad si es corta).
+      const guion = espaciarOraciones(it.traduccion || (await textoEnEspanol(it.texto, it.idioma)).texto);
+      // Título sugerido en español: el próximo número de la secuencia AV-NNN + la primera oración (hasta 12 palabras).
       const primera = guion.replace(/\s+/g, ' ').trim().split(/(?<=[.!?…])\s/)[0].replace(/[.!?…]+$/, '');
       const palabras = primera.split(' ').slice(0, 12).join(' ');
       let max = 0;
       try { (await getContenidos('_cosmart')).forEach(c => { const m = /^\s*AV-(\d+)/i.exec(c.titulo || ''); if (m) max = Math.max(max, parseInt(m[1], 10)); }); } catch (e) {}
-      const sug = max ? `AV-${String(max + 1).padStart(3, '0')} · ${palabras}` : palabras;
-      it.guardando = false; trPintar();
-      titulo = (prompt('Título del contenido:', sug) || '').trim();
-      if (!titulo) return;
-      it.guardando = true; trPintar();
-    } catch (e) { it.guardando = false; trPintar(); alert('No se pudo preparar el contenido: ' + (e.message || 'probá de nuevo.')); return; }
-    it.guardando = true; trPintar();
-    try {
-      const saved = await saveContenido('_cosmart', { titulo, clase: 'Remix', estado: 'Sin empezar', plataformas: ['Instagram'], ubicacion: 'Reel', formato: ['Video'], guion: guionConEspacio(guion), linkDriveRef: [it.url], notas: '', comentarios: [] });
-      it.contenidoId = saved.id; trGuardar();
-      // Abre Contenidos propios con el formulario del contenido nuevo para completar el resto (copy, fecha, etc.).
-      try { await window.abrirEmbedAdmin('contenidos'); window.hubAbrirContenido?.({ ...saved }); } catch (e) {}
-    } catch (e) { alert('No se pudo crear el contenido: ' + (e.message || 'probá de nuevo.')); }
+      const titulo = max ? `AV-${String(max + 1).padStart(3, '0')} · ${palabras}` : palabras;
+      // Se abre el formulario de contenido con todo precargado; Remix/Original lo elige Vaneh y el contenido se crea al Guardar.
+      await window.abrirEmbedAdmin('contenidos');
+      window.hubNuevoContenidoDesde(
+        { titulo, estado: 'Sin empezar', plataformas: ['Instagram'], ubicacion: 'Reel', formato: ['Video'], guion: guionConEspacio(guion), linkDriveRef: [it.url] },
+        saved => { it.contenidoId = saved.id; trGuardar(); trPintar(); }
+      );
+    } catch (e) { alert('No se pudo preparar el contenido: ' + (e.message || 'probá de nuevo.')); }
     it.guardando = false; trPintar();
   };
   window.limpiarTranscripciones = () => { if (trItems.length && !confirm('¿Borrar todos los resultados guardados del Transcriptor?')) return; trItems.length = 0; trPintar(); trGuardar(); };

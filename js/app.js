@@ -20,7 +20,7 @@ import {
   getAlmacenamientoCliente, pagarEspacioMP, planPaypalEspacio, confirmarPaypalEspacio, cancelarEspacioCliente,
   getNotificaciones, actualizarNotificacion, transcribirReel, textoEnEspanol, ordenarTexto, guionConEspacio, getPlanLink, crearPlanLink, quitarPlanLink,
   optimizarCargaCliente
-} from './data.js?v=54';
+} from './data.js?v=55';
 
 // HOSTED: este mismo módulo corre DENTRO de admin/index.html (sección "Contenidos propios"), en la
 // misma página -- sin iframe (Vaneh, 22/10: "tiene que estar ahí como todo lo demás"). En ese modo
@@ -3764,7 +3764,12 @@ function aplicarModoClase() {
   // En celular las opciones avanzadas están plegadas: con Remix se abren solas para que la lista de remix se vea.
   if (esRemix) { const adv = document.getElementById('cont-advanced'); if (adv && !adv.classList.contains('open')) window.toggleContAdvanced?.(); }
 }
-document.getElementById('cf-clase')?.addEventListener('change', aplicarModoClase);
+document.getElementById('cf-clase')?.addEventListener('change', () => {
+  // Contenido que viene del Transcriptor: si elige Remix, el link del reel ya queda cargado como remix.
+  const cl = document.getElementById('cf-clase')?.value;
+  if (cl === 'Remix' && _linkBorrador && !_remixes.length) { _remixes.push({ id: 'rx' + Date.now().toString(36), fecha: '', link: _linkBorrador, estado: 'Idea' }); renderRemixes(); }
+  aplicarModoClase();
+});
 
 // Dimensión: desplegable de selección múltiple (muestra lo elegido) + campos largos (copy, texto, guion, prompt, sugerencia) contraídos por defecto.
 function actualizarDimResumen() {
@@ -3817,18 +3822,18 @@ window.transcribirReferencia = async function() {
   if (btn) { btn.disabled = false; btn.textContent = txt; }
 };
 
-// Lo usa el Transcriptor del admin: suma el contenido recién creado a la lista y abre el formulario para completarlo.
-window.hubAbrirContenido = function(c) {
-  if (!c || !c.id) return;
-  if (!STATE.contenidos.some(x => x.id === c.id)) STATE.contenidos = normContenidos([...STATE.contenidos, c]);
-  openContenidoModal({ id: c.id });
-};
+// Lo usa el Transcriptor del admin: abre el formulario de "Nuevo contenido" con datos precargados (título, guion, link) y SIN elegir
+// Remix/Original por la persona; recién se crea cuando aprieta Guardar. onGuardado avisa al Transcriptor.
+window.hubNuevoContenidoDesde = function(datos, onGuardado) { openContenidoModal({ borrador: datos, onGuardado }); };
 
+let _alGuardarContenido = null, _linkBorrador = '';
 window.openContenidoModal = function(defaults = {}) {
   defaults = defaults || {};
   { const bt = document.getElementById('cf-transcribir'); if (bt) bt.style.display = (user.agencyId && user.agencyId !== 'cosmart') ? 'none' : ''; } // el transcriptor es solo de COSMART por ahora
   editingContenido = defaults?.id ? STATE.contenidos.find(c => c.id === defaults.id) : null;
-  const c = editingContenido || {};
+  _alGuardarContenido = defaults.onGuardado || null;
+  _linkBorrador = (!defaults.id && defaults.borrador && [].concat(defaults.borrador.linkDriveRef || [])[0]) || '';
+  const c = editingContenido || defaults.borrador || {};
 
   document.getElementById('modal-cont-title').textContent = editingContenido ? 'Editar contenido' : 'Nuevo contenido';
   document.getElementById('cf-titulo').value = c.titulo || '';
@@ -4068,6 +4073,7 @@ document.getElementById('saveContenidoBtn').addEventListener('click', async (e) 
     } else {
       STATE.contenidos.push(saved);
     }
+    if (_alGuardarContenido) { try { _alGuardarContenido(saved); } catch (e) {} _alGuardarContenido = null; }
     // Los guiones se guardan en su propia lista (que puede ser pesada o tardar): el formulario espera como máximo 6 s y
     // sigue; lo que falta termina solo en segundo plano y queda en la cola si no hay respuesta.
     const guardarGuionDelModal = async () => {

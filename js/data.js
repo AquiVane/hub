@@ -1039,13 +1039,13 @@ export async function traducirTexto(texto, de) {
   return r && r.texto ? { ...r, texto: espaciarOraciones(r.texto) } : r;
 }
 
-// Parte un texto largo en párrafos (de ~3 oraciones o ~330 caracteres) para leerlo mejor.
+// Parte un texto largo en párrafos (de 2 a 3 oraciones) para leerlo mejor.
 export function ordenarTexto(t) {
   const oraciones = espaciarOraciones(t).replace(/[ \t]*\n[ \t]*/g, ' ').trim().split(/(?<=[.!?…])\s+/).filter(Boolean);
   const parrafos = []; let actual = [], largo = 0;
-  oraciones.forEach(o => { actual.push(o); largo += o.length; if (actual.length >= 3 || largo >= 330) { parrafos.push(actual.join(' ')); actual = []; largo = 0; } });
-  if (actual.length) parrafos.push(actual.join(' '));
-  return parrafos.join('\n\n');
+  oraciones.forEach(o => { actual.push(o); largo += o.length; if (actual.length >= 3 || (actual.length >= 2 && largo >= 300)) { parrafos.push(actual); actual = []; largo = 0; } });
+  if (actual.length) { if (actual.length === 1 && parrafos.length) parrafos[parrafos.length - 1].push(actual[0]); else parrafos.push(actual); } // nunca un párrafo de una sola oración
+  return parrafos.map(p => p.join(' ')).join('\n\n');
 }
 // Guion nuevo: 7 renglones libres arriba (para gancho, notas, etc.) y después el texto en párrafos.
 export function guionConEspacio(t) { return '\n'.repeat(7) + ordenarTexto(t); }
