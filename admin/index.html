@@ -515,6 +515,8 @@
         <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-start;">
           <textarea id="trLinks" rows="2" placeholder="https://www.instagram.com/reel/..." style="flex:1 1 280px;min-width:0;padding:10px 12px;border-radius:8px;border:1px solid var(--border,#2a3a5c);background:var(--surface,#0b1730);color:inherit;font:inherit;resize:vertical;"></textarea>
           <button class="btn btn-primary" id="trBtn" onclick="transcribirLinks()" style="flex:0 0 auto;">Transcribir</button>
+          <button class="btn btn-secondary" id="trDocBtn" type="button" onclick="document.getElementById('trDoc').click()" style="flex:0 0 auto;">📎 Subir documento</button>
+          <input type="file" id="trDoc" accept=".txt,.csv,.xlsx,.xls,.docx,.md,.html" class="hidden" onchange="trSubirDocumento(this)">
         </div>
         <p class="text-muted text-sm" id="trCuenta" style="margin:6px 0 16px;">0 links detectados · uno por línea</p>
         <div class="flex items-center gap-8" style="flex-wrap:wrap;margin-bottom:10px;">
@@ -3456,6 +3458,47 @@
       it.traduciendo = false; trPintar();
     }
   }
+  // Subir un documento (Excel, Word, CSV o texto) con links de Instagram: se leen todos, se muestran en el cuadro y, con tu OK, se transcriben y traducen uno por uno.
+  function trCargarLib(src, test) {
+    if (test()) return Promise.resolve();
+    return new Promise((ok, mal) => { const sc = document.createElement('script'); sc.src = src; sc.onload = ok; sc.onerror = () => mal(new Error('No se pudo cargar el lector de documentos.')); document.head.appendChild(sc); });
+  }
+  async function trTextoDeDocumento(file) {
+    const nombre = file.name.toLowerCase();
+    if (/\.(xlsx|xls)$/.test(nombre)) {
+      await trCargarLib('https://unpkg.com/xlsx@0.18.5/dist/xlsx.full.min.js', () => window.XLSX);
+      const wb = XLSX.read(await file.arrayBuffer(), { type: 'array' });
+      const partes = [];
+      wb.SheetNames.forEach(n => { Object.entries(wb.Sheets[n]).forEach(([k, c]) => { if (k[0] === '!' || !c) return; if (c.l && c.l.Target) partes.push(c.l.Target); if (c.v != null) partes.push(String(c.v)); }); });
+      return partes.join('\n');
+    }
+    if (/\.docx$/.test(nombre)) {
+      await trCargarLib('https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js', () => window.JSZip);
+      const zip = await JSZip.loadAsync(await file.arrayBuffer());
+      const doc = zip.file('word/document.xml'), rels = zip.file('word/_rels/document.xml.rels');
+      const xml = (doc ? await doc.async('string') : '') + '\n' + (rels ? await rels.async('string') : '');
+      return xml.replace(/<[^>]+(Target|href)="([^"]+)"[^>]*>/g, ' $2 ').replace(/<[^>]+>/g, ' ').replace(/&amp;/g, '&');
+    }
+    return await file.text();
+  }
+  window.trSubirDocumento = async function(inp) {
+    const file = inp.files && inp.files[0]; inp.value = '';
+    if (!file) return;
+    const btn = document.getElementById('trDocBtn'); const txt0 = btn.textContent; btn.disabled = true; btn.textContent = 'Leyendo…';
+    try {
+      const texto = await trTextoDeDocumento(file);
+      const hallados = [...new Set((texto.match(/https?:\/\/(?:www\.)?(?:instagram\.com|instagr\.am)\/(?:reels?|p|tv)\/[^\s"'<>)\]]+/gi) || []).map(u => u.replace(/[.,;]+$/, '')))];
+      const yaHechos = new Set(trItems.filter(i => i.estado === 'ok').map(i => i.url));
+      const links = hallados.filter(u => !yaHechos.has(u));
+      if (!hallados.length) return alert('No encontré links de Instagram (reels o posts) en ese documento.');
+      if (!links.length) return alert('Los ' + hallados.length + ' links de ese documento ya están transcriptos más abajo.');
+      document.getElementById('trLinks').value = links.join('\n'); document.getElementById('trLinks').dispatchEvent(new Event('input'));
+      const omitidos = hallados.length - links.length;
+      if (!confirm('Encontré ' + links.length + ' link' + (links.length > 1 ? 's' : '') + ' de Instagram' + (omitidos ? ' (' + omitidos + ' ya estaban transcriptos y los salteo)' : '') + '.\n\nCada uno tarda unos 25 segundos y usa un pedido del plan gratis del proveedor (1.000 por mes). Tenés que dejar esta pantalla abierta mientras trabaja.\n\n¿Transcribir y traducir ahora?')) return;
+      await window.transcribirLinks();
+    } catch (e) { alert('No se pudo leer el documento: ' + (e.message || 'probá con otro archivo.')); }
+    finally { btn.disabled = false; btn.textContent = txt0; }
+  };
   window.transcribirLinks = async function() {
     const links = trLinks();
     if (!links.length) return alert('Pegá al menos un link de Instagram.');
