@@ -1,5 +1,6 @@
 import { requireAuth, logoutUser, changePassword } from './auth.js';
 import { montarConectorClaude } from './claude-conector.js?v=1';
+import { montarEstadisticas } from './estadisticas.js?v=3';
 import { acomodarUbicFormato, ESTADOS_CONT, ESTADOS_EN_CURSO, tipoPieza, tipoDe, estadosPara, normEstado, normContenidos, convertirEstado, estadoClase, estadoColor, opcionesEstado, aplicarEstadosSelect } from './estados.js?v=1';
 import './kanban-movil.js?v=1'; // Kanban en celular: barra de estados, botones y arrastre con el dedo
 import { montarPlay, montarPlayBoton, detenerPlay, armarNarracionReporte, armarNarracionDashboard } from './play.js?v=2';
@@ -17,9 +18,9 @@ import {
   uploadArchivo, abrirArchivo, mostrarVisorArchivo, getArchivoBlobUrl, getAllClients, getEquipo,
   borrarArchivoR2, getAlmacenamiento, setPacksAlmacenamiento,
   getAlmacenamientoCliente, pagarEspacioMP, planPaypalEspacio, confirmarPaypalEspacio, cancelarEspacioCliente,
-  getNotificaciones, actualizarNotificacion,
+  getNotificaciones, actualizarNotificacion, transcribirReel, getPlanLink, crearPlanLink, quitarPlanLink,
   optimizarCargaCliente
-} from './data.js?v=36';
+} from './data.js?v=51';
 
 // HOSTED: este mismo módulo corre DENTRO de admin/index.html (sección "Contenidos propios"), en la
 // misma página -- sin iframe (Vaneh, 22/10: "tiene que estar ahí como todo lo demás"). En ese modo
@@ -261,19 +262,19 @@ async function init() {
         document.getElementById('fab-btn').style.display = 'none';
         document.getElementById('mobile-bottom-nav').style.display = 'none';
       }
-      const EMBED_TABS = [['contenidos', 'Contenidos'], ['guiones', 'Guiones'], ['pauta', 'Pauta Digital'], ['dashboard', 'Dashboard'], ['links', 'Links y Archivos']];
+      const EMBED_TABS = [['contenidos', 'Contenidos'], ['guiones', 'Guiones'], ['pauta', 'Pauta Digital'], ['dashboard', 'Dashboard'], ['links', 'Links'], ['archivos', 'Archivos']];
       const tabBar = document.createElement('div');
       tabBar.id = 'embed-tabs';
       tabBar.className = 'tabs';
       tabBar.style.cssText = 'margin:16px 24px 0;flex-shrink:0;';
       tabBar.innerHTML = EMBED_TABS.map(([sec, label], i) => `<button type="button" class="tab-btn${i === 0 ? ' active' : ''}" data-embed-sec="${sec}">${label}</button>`).join('');
-      tabBar.querySelectorAll('.tab-btn').forEach(btn => {
-        btn.addEventListener('click', () => {
-          tabBar.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
-          btn.classList.add('active');
-          renderSection(btn.dataset.embedSec);
-        });
-      });
+      const _activarEmbedTab = sec => {
+        tabBar.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.embedSec === sec));
+        renderSection(sec);
+      };
+      tabBar.querySelectorAll('.tab-btn').forEach(btn => btn.addEventListener('click', () => _activarEmbedTab(btn.dataset.embedSec)));
+      // En el admin (HOSTED) la barra de pestañas la maneja el menú del admin (Contenidos / Pauta / Recursos útiles): esta queda oculta y se la maneja desde afuera.
+      if (HOSTED) { tabBar.style.display = 'none'; window.__hubEmbedTab = _activarEmbedTab; }
       const _mc = document.getElementById('main-content');
       _mc.parentNode.insertBefore(tabBar, _mc);
     }
@@ -308,6 +309,7 @@ async function init() {
         document.querySelector(`.nav-item[data-section="${sec}"]`)?.classList.add('hidden');
       });
     }
+    if (esPropioAgencia || embedMode) document.querySelector('.nav-item[data-section="estadisticas"]')?.classList.add('hidden');   // las estadísticas son del Instagram propio de cada cliente
     if (!esPropioAgencia && !embedMode) {
       if (user.role !== 'client') setupClientSwitcher();
       else document.getElementById('sb-client-switcher-trigger').style.cursor = 'default';
@@ -319,7 +321,9 @@ async function init() {
     iniciarCrmNuevo();
     const openTipo = params.get('open');
     const openId = params.get('id');
-    if (openTipo === 'contenido' && openId && STATE.contenidos.some(c => c.id === openId)) {
+    if (params.get('ig') && NAV_SCOPE.querySelector('.nav-item[data-section="estadisticas"]:not(.hidden)')) {
+      renderSection('estadisticas');   // vuelta del login de Instagram
+    } else if (openTipo === 'contenido' && openId && STATE.contenidos.some(c => c.id === openId)) {
       renderSection('contenidos');
       openContenidoModalById(openId);
     } else if (openTipo === 'tarea' && openId && STATE.tareas.some(t => t.id === openId)) {
@@ -328,6 +332,11 @@ async function init() {
     } else if (openTipo === 'web' && openId && (STATE.home.webTareas || []).some(t => String(t.id) === String(openId))) {
       renderSection('web');
       openWebTaskModal(openId);
+    } else if ((openTipo === 'plan' || openTipo === 'reportes') && NAV_SCOPE.querySelector(`.nav-item[data-section="${openTipo}"]:not(.hidden)`)) {
+      renderSection(openTipo); // link directo a una sección (ej. el plan de marketing)
+    } else if (openTipo === 'planes' && NAV_SCOPE.querySelector('.nav-item[data-section="pauta"]:not(.hidden)')) {
+      activePautaTab = 'planes'; // link directo a Pauta Digital → Planes de campaña
+      renderSection('pauta');
     } else if (esPropioAgencia) {
       renderSection('contenidos');
     } else {
@@ -699,7 +708,7 @@ window.addEventListener('hub-datos-remotos', async e => {
   if (currentSection === 'tareas') refreshTareasView();
   else if (currentSection === 'contenidos' && document.getElementById('cont-tab-body')) renderContTab(activeContTab);
   else if (currentSection === 'crm' && STATE.leads) renderCrm(document.getElementById('crm-cuerpo') || document.getElementById('main-content'));
-  else if (['home', 'pauta', 'ideas', 'guiones', 'dashboard', 'links'].includes(currentSection)) renderSection(currentSection);
+  else if (['home', 'pauta', 'ideas', 'guiones', 'dashboard', 'links', 'archivos'].includes(currentSection)) renderSection(currentSection);
 });
 
 function applyClientLogo(src) {
@@ -983,14 +992,17 @@ function renderSection(sec) {
   // Sincronizar bottom nav y FAB en mobile
   if (typeof updateBottomNav === 'function') updateBottomNav(sec);
   if (typeof updateFab === 'function') updateFab(sec);
-  const titles = { home: 'Inicio', dashboard: 'Dashboard Editorial', contenidos: 'Contenidos', guiones: 'Guiones', tareas: 'Tareas', pauta: 'Pauta Digital', links: 'Links y Archivos', web: 'Sitio Web', plan: 'Plan de ejecución', reportes: 'Reportes', instrucciones: 'Instrucciones', crm: 'CRM' };
+  const titles = { home: 'Inicio', dashboard: 'Dashboard Editorial', contenidos: 'Contenidos', guiones: 'Guiones', tareas: 'Tareas', pauta: 'Pauta Digital', links: HOSTED ? 'Links' : 'Links y Archivos', archivos: 'Archivos', web: 'Sitio Web', plan: 'Plan de ejecución', reportes: 'Reportes', instrucciones: 'Instrucciones', crm: 'CRM', estadisticas: 'Estadísticas' };
   const subs = { home: 'Resumen y prioridades del mes', dashboard: 'Calendario editorial y métricas de contenido', contenidos: 'Gestión de contenidos para redes sociales', guiones: 'Repositorio de guiones para grabar, vinculados o no a un contenido', tareas: 'Tareas internas del equipo', pauta: 'Campañas y métricas de pauta digital', links: 'Atajos rápidos y documentos clave del cliente', web: 'Gestión del sitio web: contenidos, arreglos y métricas', plan: 'Plan estratégico del cliente', reportes: 'Reportes mensuales de resultados', instrucciones: 'Guía de uso del Marketing Hub' };
   subs.crm = 'Contactos interesados en tu negocio, por etapa';
+  subs.estadisticas = 'Cómo le va a tu Instagram: visualizaciones, seguidores y contenido';
+  subs.archivos = 'Archivos subidos'; if (subs.links == null) subs.links = 'Atajos a tus recursos';
   document.getElementById('topbar-title').textContent = titles[sec];
   document.getElementById('topbar-sub').textContent = subs[sec];
 
   const actions = document.getElementById('topbar-actions');
   actions.innerHTML = '';
+  actions.style.display = '';
 
   const content = document.getElementById('main-content');
 
@@ -1044,6 +1056,10 @@ function renderSection(sec) {
     else renderTareas(content);
     setTimeout(refreshIcons, 50);
   }
+  else if (sec === 'estadisticas') {
+    content.innerHTML = '<div id="estRootCli"></div>';
+    montarEstadisticas(document.getElementById('estRootCli'), { modo: 'cliente', clientId });
+  }
   else if (sec === 'crm') {
     marcarCrmVisto();
     montarAccionesCrm(actions);
@@ -1058,33 +1074,35 @@ function renderSection(sec) {
     actions.appendChild(importBtn);
     const btn = document.createElement('button');
     btn.className = 'btn btn-primary';
+    btn.style.cssText = 'background:#E02020;border-color:#E02020;color:#fff;';
     btn.textContent = '+ Nueva campaña';
     btn.onclick = () => openCampanaModal(null);
     actions.appendChild(btn);
     renderPauta(content);
     setTimeout(refreshIcons, 50);
   }
-  else if (sec === 'links') {
+  else if (sec === 'links' || sec === 'archivos') {
+    const soloLinks = HOSTED && sec === 'links', soloArch = HOSTED && sec === 'archivos';
     const linkBtn = document.createElement('button');
     linkBtn.className = 'btn btn-secondary alm-w';
     linkBtn.textContent = '+ Nuevo link';
     linkBtn.onclick = () => openLinkModal(null);
-    actions.appendChild(linkBtn);
+    if (!soloArch) actions.appendChild(linkBtn);
     const archivoBtn = document.createElement('button');
     archivoBtn.className = 'btn btn-primary alm-w';
     archivoBtn.textContent = '+ Nuevo archivo';
     archivoBtn.onclick = () => openArchivoModal(null);
-    actions.appendChild(archivoBtn);
+    if (!soloLinks) actions.appendChild(archivoBtn);
     content.innerHTML = `
-      <div class="links-archivos-split">
-        <div class="links-archivos-col">
+      <div class="links-archivos-split"${(soloLinks || soloArch) ? ' style="grid-template-columns:1fr;"' : ''}>
+        ${soloArch ? '' : `<div class="links-archivos-col">
           <h3 class="links-archivos-col-title"><i data-lucide="link" style="width:15px;height:15px;"></i> Links</h3>
           <div id="links-col-body"></div>
-        </div>
-        <div class="links-archivos-col">
+        </div>`}
+        ${soloLinks ? '' : `<div class="links-archivos-col">
           <h3 class="links-archivos-col-title"><i data-lucide="folder-open" style="width:15px;height:15px;"></i> Archivos</h3>
           <div id="archivos-col-body"></div>
-        </div>
+        </div>`}
       </div>
       ${esPropioAgencia ? '' : `<button class="btn btn-primary contactos-fab" onclick="openEquipoModal()">
         <i data-lucide="contact" style="width:16px;height:16px;"></i> Contactos
@@ -1120,6 +1138,14 @@ function renderSection(sec) {
       btn.textContent = STATE.plan?.html ? '↻ Actualizar plan' : '+ Cargar plan';
       btn.onclick = openPlanModal;
       actions.appendChild(btn);
+      if (STATE.plan?.html && !esPropioAgencia) {
+        const lk = document.createElement('button');
+        lk.className = 'btn btn-secondary';
+        lk.textContent = '🔗 Link de lectura';
+        lk.title = 'Un link para que el cliente vea el plan sin iniciar sesión (solo lectura)';
+        lk.onclick = () => abrirPlanLinkModal();
+        actions.appendChild(lk);
+      }
     }
     renderPlan(content);
   }
@@ -1142,6 +1168,41 @@ function renderSection(sec) {
     setTimeout(refreshIcons, 50);
   }
 }
+
+// ── Link de lectura al Plan (sin login) ──
+window.abrirPlanLinkModal = async function() {
+  let m = document.getElementById('planLinkModal');
+  if (!m) { m = document.createElement('div'); m.id = 'planLinkModal'; m.className = 'modal-overlay'; document.body.appendChild(m); }
+  const cerrar = () => m.classList.add('hidden');
+  const pintar = (st, msg) => {
+    const url = st && st.activo ? `${location.origin}/plan.html?t=${st.token}` : '';
+    const vence = st && st.activo && !st.permanente ? new Date(st.expiraEn).toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit', year: 'numeric' }) : '';
+    m.innerHTML = `<div class="modal" style="max-width:520px;"><div class="modal-header"><h3>🔗 Link de lectura del plan</h3><button class="modal-close" id="plk-x">×</button></div>
+      <div class="modal-body">
+        <p style="font-size:13px;color:var(--text-muted);margin:0 0 12px;">Es un link para que ${_remixEsc(STATE.client.nombre || 'el cliente')} vea el Plan de ejecución <strong>sin iniciar sesión</strong>. Es solo de lectura y muestra únicamente el plan: no se puede editar nada ni entrar a otras partes del Hub. Cualquiera que tenga el link puede verlo, así que compartilo solo con quien corresponda.</p>
+        ${url ? `<input id="plk-url" class="form-control" readonly value="${_remixEsc(url)}" onclick="this.select()">
+          <p style="font-size:12px;color:var(--text-muted);margin:8px 0 0;">${st.permanente ? '<strong>Sin vencimiento</strong>: sigue funcionando hasta que lo desactives.' : `Vence el <strong>${vence}</strong> (30 días).`} Si lo desactivás o generás uno nuevo, el anterior deja de funcionar al instante.</p>`
+        : '<p style="font-size:13px;margin:0;">Todavía no hay un link activo.</p>'}
+        <label class="check-label" style="margin-top:10px;display:flex;gap:6px;align-items:center;font-size:13px;"><input type="checkbox" id="plk-perm"${st && st.activo && st.permanente ? ' checked' : ''}> Sin vencimiento (hasta que lo desactive a mano)</label>
+        <p id="plk-msg" style="font-size:12px;margin:8px 0 0;min-height:16px;color:var(--text-muted);">${msg || ''}</p>
+      </div>
+      <div class="modal-footer">
+        ${url ? '<button class="btn btn-danger" id="plk-off">Desactivar</button><button class="btn btn-secondary" id="plk-nuevo">Generar uno nuevo</button><button class="btn btn-primary" id="plk-copiar">Copiar link</button>' : '<button class="btn btn-secondary" id="plk-cerrar">Cerrar</button><button class="btn btn-primary" id="plk-nuevo">Generar link de lectura</button>'}
+      </div></div>`;
+    m.classList.remove('hidden');
+    m.querySelector('#plk-x').onclick = cerrar;
+    m.querySelector('#plk-cerrar')?.addEventListener('click', cerrar);
+    const accion = async (fn, texto) => { const msgEl = m.querySelector('#plk-msg'); msgEl.textContent = texto; try { pintar(await fn(), ''); } catch (e) { msgEl.textContent = e.message || 'No se pudo. Probá de nuevo.'; } };
+    m.querySelector('#plk-nuevo')?.addEventListener('click', () => accion(() => crearPlanLink(clientId, !!m.querySelector('#plk-perm')?.checked), 'Generando…'));
+    m.querySelector('#plk-off')?.addEventListener('click', () => { if (confirm('¿Desactivar el link? Quien lo tenga ya no va a poder ver el plan.')) accion(async () => { await quitarPlanLink(clientId); return { activo: false }; }, 'Desactivando…'); });
+    m.querySelector('#plk-copiar')?.addEventListener('click', async () => {
+      try { await navigator.clipboard.writeText(url); m.querySelector('#plk-msg').textContent = '✓ Link copiado.'; }
+      catch (e) { m.querySelector('#plk-url').select(); m.querySelector('#plk-msg').textContent = 'Seleccionado: copialo con Ctrl+C.'; }
+    });
+  };
+  pintar({ activo: false }, 'Cargando…');
+  try { pintar(await getPlanLink(clientId), ''); } catch (e) { pintar({ activo: false }, e.message || ''); }
+};
 
 function renderPlan(container) {
   const html = (STATE.plan && STATE.plan.html) || '';
@@ -1587,7 +1648,7 @@ function renderDashboard(container) {
     <div class="dash-header">
       <div>
         <div class="dash-title">Dashboard Calendario Editorial</div>
-        <div class="dash-meta">Cliente: <strong>${escapeHtml(STATE.client.nombre || STATE.client.name || clientId)}</strong></div>
+        ${esPropioAgencia ? '' : `<div class="dash-meta">Cliente: <strong>${escapeHtml(STATE.client.nombre || STATE.client.name || clientId)}</strong></div>`}
       </div>
       <div class="dash-header-right">
       <span id="dash-play-slot"></span>
@@ -2064,6 +2125,7 @@ let _bancoFiltroPlataforma = 'todas';
 let _bancoOrden = (() => { try { return localStorage.getItem('hub_banco_orden') === 'desc' ? 'desc' : 'asc'; } catch (e) { return 'asc'; } })();
 let _bancoFiltroFechaDesde = '';
 let _bancoFiltroFechaHasta = '';
+let _filtroAsignado = 'todos'; // 'todos' | 'sin' | email de la persona asignada
 const BANCO_PLATAFORMAS = ['Instagram', 'Facebook', 'LinkedIn', 'Twitter / X', 'TikTok', 'YouTube', 'Sitio Web', 'Blog'];
 
 // ── Barra de Contenidos (18/10, pedido de Vaneh) ─────────────────────
@@ -2103,12 +2165,19 @@ function matchFiltrosCont(c) {
   if (_filtroEstado !== 'todos' && c.estado !== _filtroEstado) return false;
   if (_filtroUbicacion !== 'todas' && !_ubicDe(c).some(u => u.toLowerCase() === _filtroUbicacion.toLowerCase())) return false;
   if (_filtroClase === 'sin' ? !!c.clase : (_filtroClase !== 'todas' && c.clase !== _filtroClase)) return false;
+  if (_filtroAsignado !== 'todos') { const em = String(c.asignado?.email || '').toLowerCase(); if (_filtroAsignado === 'sin' ? !!em : em !== _filtroAsignado) return false; }
   if (_bancoFiltroFechaDesde && !(c.fechaPub && c.fechaPub >= _bancoFiltroFechaDesde)) return false;
   if (_bancoFiltroFechaHasta && !(c.fechaPub && c.fechaPub <= _bancoFiltroFechaHasta)) return false;
   return true;
 }
+// Personas con contenidos asignados (para el filtro "Asignado a")
+function asignadosDisponibles() {
+  const m = new Map();
+  STATE.contenidos.forEach(c => { const e = String(c.asignado?.email || '').toLowerCase(); if (e && !m.has(e)) m.set(e, c.asignado.nombre || e); });
+  return [...m].sort((a, b) => a[1].localeCompare(b[1]));
+}
 function contFiltrosActivos() {
-  return [_bancoFiltroPlataforma !== 'todas', _filtroEstado !== 'todos', _filtroUbicacion !== 'todas', _filtroClase !== 'todas', !!_bancoFiltroFechaDesde, !!_bancoFiltroFechaHasta].filter(Boolean).length;
+  return [_filtroAsignado !== 'todos', _bancoFiltroPlataforma !== 'todas', _filtroEstado !== 'todos', _filtroUbicacion !== 'todas', _filtroClase !== 'todas', !!_bancoFiltroFechaDesde, !!_bancoFiltroFechaHasta].filter(Boolean).length;
 }
 function contResultados() {
   return STATE.contenidos.filter(c => !c.archivado).filter(matchPautaFilter).filter(matchFiltrosCont).length;
@@ -2136,43 +2205,21 @@ function renderContenidos(container) {
         <select id="cont-bloque-sel" class="cont-sel-grande" aria-label="Sección de contenidos">
           ${CONT_BLOQUES.map(([k, l]) => `<option value="${k}" ${(CONT_BLOQUES.some(x => x[0] === activeContTab) ? activeContTab : 'banco') === k ? 'selected' : ''}>${l}</option>`).join('')}
         </select>
-        <select id="cont-pauta-sel" class="cont-sel-grande" aria-label="Orgánico o pauta">
-          <option value="organico" ${pautaFiltroSel === 'organico' ? 'selected' : ''}>Orgánico</option>
-          <option value="pauta" ${pautaFiltroSel === 'pauta' ? 'selected' : ''}>Pauta</option>
-        </select>
       </div>
       <div class="cont-bar-acciones">
         <input type="search" id="cont-buscar" class="form-control cont-buscar" placeholder="🔎 Buscar contenido..." aria-label="Buscar contenido" autocomplete="off" value="${_contBusqueda.replace(/"/g, '&quot;')}">
-        <label class="cont-vistas"><span>Vistas:</span>
-          <select id="cont-vistas-sel" class="form-control${enKanban ? ' activa' : ''}">
-            ${CONT_VISTAS.map(([k, l]) => `<option value="${k}" ${(enKanban ? 'estados' : 'lista') === k ? 'selected' : ''}>${l}</option>`).join('')}
-          </select>
-        </label>
-        <button type="button" class="btn btn-secondary cont-filtros-btn${nFil ? ' con-filtros' : ''}" id="cont-filtros-btn">Filtros${nFil ? ` (${nFil})` : ''}</button>
+        <button type="button" class="btn btn-secondary cont-filtros-btn${nFil ? ' con-filtros' : ''}" id="cont-filtros-btn" aria-label="Filtros" title="Filtros"><i data-lucide="filter" style="width:17px;height:17px;"></i><span class="cont-filtros-n">${nFil || ''}</span></button>
       </div>
     </div>
     <div id="cont-tab-body"></div>
   `;
+  { const _sel = document.getElementById('cont-selectores'); if (_sel && window.__contExcelBtn) _sel.appendChild(window.__contExcelBtn); }
 
   document.getElementById('cont-bloque-sel').addEventListener('change', e => {
     activeContTab = e.target.value;
-    const sel = document.getElementById('cont-vistas-sel');
-    if (sel) { sel.value = 'lista'; sel.classList.remove('activa'); }
     renderContTab(activeContTab);
   });
 
-  document.getElementById('cont-vistas-sel').addEventListener('change', e => {
-    const kanban = e.target.value === 'estados';
-    activeContTab = kanban ? 'estados' : 'banco';
-    e.target.classList.toggle('activa', kanban);
-    syncBloqueSel();
-    renderContTab(activeContTab);
-  });
-
-  document.getElementById('cont-pauta-sel').addEventListener('change', e => {
-    pautaFiltroSel = e.target.value;
-    renderContTab(activeContTab);
-  });
 
   document.getElementById('cont-filtros-btn').addEventListener('click', abrirFiltrosCont);
 
@@ -2188,7 +2235,7 @@ function actualizarBotonFiltrosCont() {
   const btn = document.getElementById('cont-filtros-btn');
   if (!btn) return;
   const n = contFiltrosActivos();
-  btn.textContent = 'Filtros' + (n ? ` (${n})` : '');
+  const nEl = btn.querySelector('.cont-filtros-n'); if (nEl) nEl.textContent = n || '';
   btn.classList.toggle('con-filtros', !!n);
 }
 
@@ -2211,6 +2258,12 @@ function abrirFiltrosCont() {
     <aside class="filtros-drawer" role="dialog" aria-label="Filtros">
       <div class="filtros-head"><strong>Filtros</strong><button type="button" class="filtros-x" id="f-cerrar" aria-label="Cerrar">×</button></div>
       <div class="filtros-body">
+        ${activeContTab === 'banco' ? `<div class="filtros-campo"><label for="f-orden">Orden</label>
+          <select id="f-orden" class="form-control">${opt('desc', 'Nuevos primero', _bancoOrden === 'desc')}${opt('asc', 'Antiguos primero', _bancoOrden === 'asc')}</select></div>` : ''}
+        <div class="filtros-campo"><label for="f-asig">Asignado a</label>
+          <select id="f-asig" class="form-control">${opt('todos', 'Todos', _filtroAsignado === 'todos')}${opt('sin', 'Sin asignar', _filtroAsignado === 'sin')}${asignadosDisponibles().map(([e, n]) => opt(e, n, _filtroAsignado === e)).join('')}</select></div>
+        <div class="filtros-campo"><label for="f-pauta">Orgánico o pauta</label>
+          <select id="f-pauta" class="form-control">${opt('organico', 'Orgánico', pautaFiltroSel === 'organico')}${opt('pauta', 'Pauta', pautaFiltroSel === 'pauta')}</select></div>
         <div class="filtros-campo"><label for="f-plat">Plataforma</label>
           <select id="f-plat" class="form-control">${opt('todas', 'Todas las plataformas', _bancoFiltroPlataforma === 'todas')}${BANCO_PLATAFORMAS.map(p => opt(p, p, _bancoFiltroPlataforma === p)).join('')}</select></div>
         <div class="filtros-campo"><label for="f-estado">Estado</label>
@@ -2238,6 +2291,9 @@ function abrirFiltrosCont() {
   o.addEventListener('click', e => { if (e.target === o) cerrarFiltrosCont(); });
   document.getElementById('f-cerrar').onclick = cerrarFiltrosCont;
   document.getElementById('f-ver').onclick = cerrarFiltrosCont;
+  const fOrden = document.getElementById('f-orden'); if (fOrden) fOrden.onchange = e => { cambiarBancoOrden(e.target.value); document.getElementById('f-ver').textContent = `Ver resultados (${contResultados()})`; };
+  document.getElementById('f-asig').onchange = e => { _filtroAsignado = e.target.value; refrescar(); };
+  document.getElementById('f-pauta').onchange = e => { pautaFiltroSel = e.target.value; refrescar(); };
   document.getElementById('f-plat').onchange = e => { _bancoFiltroPlataforma = e.target.value; refrescar(); };
   document.getElementById('f-estado').onchange = e => { _filtroEstado = e.target.value; refrescar(); };
   document.getElementById('f-ubic').onchange = e => { _filtroUbicacion = e.target.value; refrescar(); };
@@ -2245,8 +2301,8 @@ function abrirFiltrosCont() {
   document.getElementById('f-desde').onchange = e => { _bancoFiltroFechaDesde = e.target.value; refrescar(); };
   document.getElementById('f-hasta').onchange = e => { _bancoFiltroFechaHasta = e.target.value; refrescar(); };
   document.getElementById('f-limpiar').onclick = () => {
-    _bancoFiltroPlataforma = 'todas'; _filtroEstado = 'todos'; _filtroUbicacion = 'todas'; _filtroClase = 'todas'; _bancoFiltroFechaDesde = ''; _bancoFiltroFechaHasta = '';
-    document.getElementById('f-clase').value = 'todas'; document.getElementById('f-plat').value = 'todas'; document.getElementById('f-estado').value = 'todos'; document.getElementById('f-ubic').value = 'todas';
+    _bancoFiltroPlataforma = 'todas'; _filtroEstado = 'todos'; _filtroUbicacion = 'todas'; _filtroClase = 'todas'; _bancoFiltroFechaDesde = ''; _bancoFiltroFechaHasta = ''; pautaFiltroSel = 'organico'; _filtroAsignado = 'todos';
+    document.getElementById('f-asig').value = 'todos'; document.getElementById('f-pauta').value = 'organico'; document.getElementById('f-clase').value = 'todas'; document.getElementById('f-plat').value = 'todas'; document.getElementById('f-estado').value = 'todos'; document.getElementById('f-ubic').value = 'todas';
     document.getElementById('f-desde').value = ''; document.getElementById('f-hasta').value = '';
     refrescar();
   };
@@ -2352,9 +2408,28 @@ function bancoRowHtml(c) {
   `;
 }
 
+// Meses/años del banco: se recuerda cuáles abrió o cerró la persona (también al volver a entrar) y la posición de la pantalla,
+// para que al cambiar un estado/fecha NO se mueva a otro mes (28/11, pedido de Vaneh: "tiene que quedarse donde estoy").
+let _bkMap = (() => { try { return JSON.parse(localStorage.getItem('mh_banco_ab_' + clientId) || '{}'); } catch (e) { return {}; } })();
+const _bkAbierto = (k, porDefecto) => (k in _bkMap) ? !!_bkMap[k] : porDefecto;
+document.addEventListener('toggle', e => {
+  const d = e.target;
+  if (d && d.dataset && d.dataset.bk) { _bkMap[d.dataset.bk] = d.open; try { localStorage.setItem('mh_banco_ab_' + clientId, JSON.stringify(_bkMap)); } catch (err) {} }
+}, true);
+function _scrollGuardar() {
+  const out = [{ el: window, y: window.scrollY }];
+  let n = document.getElementById('cont-tab-body');
+  while (n && n !== document.body) { if (n.scrollHeight > n.clientHeight) out.push({ el: n, y: n.scrollTop }); n = n.parentElement; }
+  return out;
+}
+function _scrollRestaurar(pos) {
+  const ir = () => pos.forEach(p => { if (p.el === window) window.scrollTo(0, p.y); else p.el.scrollTop = p.y; });
+  ir(); requestAnimationFrame(ir); setTimeout(ir, 80);
+}
+
 function bancoMesGroupHtml(label, items, abierto) {
   return `
-    <details class="banco-mes-group" ${abierto ? 'open' : ''}>
+    <details class="banco-mes-group" data-bk="m:${String(label).replace(/"/g, '')}" ${_bkAbierto('m:' + String(label).replace(/"/g, ''), abierto) ? 'open' : ''}>
       <summary class="banco-mes-header">${label} <span class="banco-mes-count">${items.length}</span></summary>
       <div class="banco-cards-mobile">${items.map(bancoCardHtml).join('')}</div>
       <div class="banco-table-desktop">
@@ -2412,7 +2487,7 @@ function renderBancoContenidos(container) {
     const totalAnio = clavesDelAnio.reduce((n, c) => n + grupos.get(c).length, 0);
     const abiertoAnio = anio === anioActual;
     return `
-      <details class="banco-anio-group" ${abiertoAnio ? 'open' : ''}>
+      <details class="banco-anio-group" data-bk="a:${anio}" ${_bkAbierto('a:' + anio, abiertoAnio) ? 'open' : ''}>
         <summary class="banco-anio-header">${anio} <span class="banco-mes-count">${totalAnio}</span></summary>
         <div class="banco-anio-body">
           ${clavesDelAnio.map(clave => bancoMesGroupHtml(mesAnioLabel(clave), grupos.get(clave), clave === claveActual)).join('')}
@@ -2426,12 +2501,6 @@ function renderBancoContenidos(container) {
   const filtrosHtml = `
     <div class="banco-resumen">
       <span>${all.length} contenido${all.length !== 1 ? 's' : ''}</span>
-      <label style="display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--text-muted);">Orden
-        <select class="form-control" style="width:auto;padding:4px 8px;font-size:12px;" onchange="cambiarBancoOrden(this.value)">
-          <option value="asc" ${_bancoOrden === 'asc' ? 'selected' : ''}>Más antiguos primero</option>
-          <option value="desc" ${_bancoOrden === 'desc' ? 'selected' : ''}>Más nuevos primero</option>
-        </select>
-      </label>
       ${hayFiltroActivo ? `<button type="button" class="btn btn-secondary btn-sm" onclick="limpiarBancoFiltros()">✕ Limpiar filtros</button>` : ''}
     </div>`;
 
@@ -2476,7 +2545,7 @@ window.cambiarBancoFiltroFecha = function(cual, val) {
 };
 
 window.limpiarBancoFiltros = function() {
-  _filtroEstado = 'todos'; _filtroUbicacion = 'todas'; _filtroClase = 'todas';
+  _filtroEstado = 'todos'; _filtroUbicacion = 'todas'; _filtroClase = 'todas'; _filtroAsignado = 'todos';
   _bancoFiltroPlataforma = 'todas';
   _bancoFiltroFechaDesde = '';
   _bancoFiltroFechaHasta = '';
@@ -2509,7 +2578,9 @@ window.bancoUpdateEstado = async function(id, estado) {
   const i = STATE.contenidos.findIndex(x => x.id === id);
   STATE.contenidos[i] = saved;
   await estadoContenidoAGuion(saved);
+  const _pos = _scrollGuardar();
   renderContTab(activeContTab);
+  _scrollRestaurar(_pos);
   if (currentSection === 'home') renderSection('home');
 };
 
@@ -3438,6 +3509,7 @@ function syncVideoPorReel() {
 }
 // Habilita/deshabilita los estados del modal según plataforma, ubicación y formato.
 function syncEstadosModal() {
+  actualizarDimResumen();
   const f = Array.from(document.querySelectorAll('.fmt-check:checked')).map(cb => cb.value);
   const u = Array.from(document.querySelectorAll('.ubic-check:checked')).map(cb => cb.value);
   aplicarEstadosSelect(document.getElementById('cf-estado'), tipoPieza(f, u));
@@ -3502,10 +3574,17 @@ function renderRemixes() {
         ${REMIX_ESTADOS.map(e => `<option value="${e}" ${est === e ? 'selected' : ''}>${e}</option>`).join('')}
       </select>
       <button type="button" onclick="removeRemix(${i})" style="background:none;border:none;color:var(--text-muted);cursor:pointer;font-size:16px;line-height:1;padding:0 4px;flex-shrink:0;" title="Quitar este remix">×</button>
+
+      <details class="cm-det" style="flex:1 1 100%;" ${_remixAbiertos.has(r.id) ? 'open' : ''} ontoggle="toggleRemixCopy('${r.id}', this.open)">
+        <summary><span class="cm-lbl">Copy del remix</span><span class="cm-dot">${r.copy && String(r.copy).trim() ? '● con contenido' : ''}</span></summary>
+        <textarea class="form-control" rows="3" placeholder="El copy (texto del posteo) de este remix..." oninput="updateRemix(${i},'copy',this.value)">${_remixEsc(r.copy || '')}</textarea>
+      </details>
     </div>`;
   }).join('') || '<p style="font-size:12px;color:var(--text-muted);margin:0;">Sin remix. Agregá uno.</p>';
 }
 window.renderRemixes = renderRemixes;
+const _remixAbiertos = new Set(); // qué "Copy del remix" están desplegados (por defecto todos contraídos)
+window.toggleRemixCopy = (id, abierto) => { if (abierto) _remixAbiertos.add(id); else _remixAbiertos.delete(id); };
 window.addRemix = function() {
   _remixes.push({ id: 'rx' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), fecha: '', link: '', estado: 'Idea' });
   renderRemixes();
@@ -3666,8 +3745,77 @@ function populateCuentaSelect(selected, esNuevo) {
   customInput.style.display = sel.value === '__custom__' ? '' : 'none';
 }
 
+
+// Modo según "¿Remix o contenido original?" (28/11, pedido de Vaneh):
+//  · Remix → solo título, objetivo, copy, texto en pantalla, asignar a, notas y comentarios + la lista de remix. Sin formato, ubicación, plataforma, etc.
+//  · Contenido original → todo lo de siempre, SIN la lista de remix.
+//  · Contenidos propios → no existe la parte de Remix (ni el desplegable ni la lista).
+const _CM_SOLO_REMIX = ['cf-titulo', 'cf-clase', 'remix-section', 'cf-objetivo', 'cf-copy', 'cf-texto-pantalla', 'cont-asignado', 'cf-notas'];
+function aplicarModoClase() {
+  const modal = document.getElementById('contenidoModal'); if (!modal) return;
+  const clase = document.getElementById('cf-clase')?.value || '';
+  const esRemix = clase === 'Remix';
+  modal.querySelectorAll('.form-grid .form-group').forEach(g => {
+    const mantiene = _CM_SOLO_REMIX.some(id => g.id === id || g.querySelector('#' + id));
+    let oculto = esRemix && !mantiene;
+    if (g.id === 'remix-section') oculto = !(esRemix || (Array.isArray(_remixes) && _remixes.length > 0)); // también se ve si el contenido YA tiene remix cargados // la lista de remix (agregar de a uno, con su fecha, link y estado) aparece cuando se elige Remix
+    g.classList.toggle('cm-oculto', oculto);
+  });
+  // En celular las opciones avanzadas están plegadas: con Remix se abren solas para que la lista de remix se vea.
+  if (esRemix) { const adv = document.getElementById('cont-advanced'); if (adv && !adv.classList.contains('open')) window.toggleContAdvanced?.(); }
+}
+document.getElementById('cf-clase')?.addEventListener('change', aplicarModoClase);
+
+// Dimensión: desplegable de selección múltiple (muestra lo elegido) + campos largos (copy, texto, guion, prompt, sugerencia) contraídos por defecto.
+function actualizarDimResumen() {
+  [['cf-dim-resumen', '.dim-check'], ['res-plat', '.plat-check'], ['res-ubic', '.ubic-check'], ['res-fmt', '.fmt-check']].forEach(([id, sel]) => {
+    const el = document.getElementById(id); if (!el) return;
+    const v = Array.from(document.querySelectorAll(sel + ':checked')).map(cb => cb.value);
+    el.textContent = v.length ? v.join(' · ') : (id === 'res-plat' ? 'Elegir…' : (document.querySelector(sel) ? 'Elegir…' : 'Primero elegí plataforma'));
+  });
+}
+document.addEventListener('change', e => { if (e.target.matches?.('.dim-check, .plat-check, .ubic-check, .fmt-check')) actualizarDimResumen(); });
+// Los desplegables del formulario (<details>/<summary>) se abren y cierran por JS: en iPhone/Safari tocar el <summary> a veces no hace nada.
+document.addEventListener('click', e => {
+  const sm = e.target.closest && e.target.closest('#contenidoModal summary');
+  const d = sm && sm.parentElement;
+  if (d && d.tagName === 'DETAILS') {
+    e.preventDefault();
+    if (d.classList.contains('cm-multi') && !d.open) document.querySelectorAll('.cm-multi[open]').forEach(o => { if (o !== d) o.open = false; });
+    d.open = !d.open;
+    return;
+  }
+  document.querySelectorAll('.cm-multi[open]').forEach(o => { if (!o.contains(e.target)) o.open = false; });
+});
+function marcarCamposLargos() {
+  document.querySelectorAll('#contenidoModal .cm-det').forEach(d => {
+    const ta = d.querySelector('textarea'), dot = d.querySelector('.cm-dot');
+    d.open = false; // siempre contraídos al abrir
+    if (dot) dot.textContent = ta && ta.value.trim() ? '● con contenido' : '';
+    if (ta && !ta.dataset.dotBound) { ta.dataset.dotBound = '1'; ta.addEventListener('input', () => { if (dot) dot.textContent = ta.value.trim() ? '● con contenido' : ''; }); }
+  });
+}
+
+// Botón "Transcribir" (bajo el material de referencia): transcribe el video del primer link de referencia y lo deja en el Guion.
+window.transcribirReferencia = async function() {
+  const url = (_refLinks || []).map(u => String(u || '').trim()).find(u => /^https?:\/\//i.test(u));
+  if (!url) { alert('Pegá primero un link de referencia (ej. un reel de Instagram).'); return; }
+  const btn = document.getElementById('cf-transcribir'), txt = btn ? btn.textContent : '';
+  if (btn) { btn.disabled = true; btn.textContent = 'Transcribiendo…'; }
+  try {
+    const r = await transcribirReel(url);
+    if (!r || !r.texto) throw new Error('No se pudo obtener el texto de ese video.');
+    const g = document.getElementById('cf-guion');
+    g.value = g.value.trim() ? g.value.replace(/\s+$/, '') + '\n\n— Transcripción del material de referencia —\n' + r.texto : r.texto;
+    const d = document.getElementById('det-cf-guion'); if (d) { d.open = true; d.querySelector('.cm-dot').textContent = '● con contenido'; }
+    g.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  } catch (e) { alert('No se pudo transcribir: ' + (e.message || 'probá de nuevo.')); }
+  if (btn) { btn.disabled = false; btn.textContent = txt; }
+};
+
 window.openContenidoModal = function(defaults = {}) {
   defaults = defaults || {};
+  { const bt = document.getElementById('cf-transcribir'); if (bt) bt.style.display = (user.agencyId && user.agencyId !== 'cosmart') ? 'none' : ''; } // el transcriptor es solo de COSMART por ahora
   editingContenido = defaults?.id ? STATE.contenidos.find(c => c.id === defaults.id) : null;
   const c = editingContenido || {};
 
@@ -3676,9 +3824,9 @@ window.openContenidoModal = function(defaults = {}) {
   { const cl = document.getElementById('cf-clase'); if (cl) { cl.value = c.clase || ''; cl.classList.remove('campo-error'); } } // sin valor por defecto: hay que elegir
   document.getElementById('cf-fecha').value = c.fechaPub || defaults.fechaPub || '';
   document.getElementById('cf-estado').value = normEstado({ ...c, estado: c.estado || defaults.estado || 'Sin empezar' });
-  document.getElementById('cf-eje').value = c.eje || 'Institucional';
-  document.getElementById('cf-tipo').value = c.tipo || 'Informativo';
-  document.getElementById('cf-objetivo').value = c.objetivo || 'Notoriedad';
+  document.getElementById('cf-eje').value = ({ Institucional: 'Informar', Entretenimiento: 'Entretener', Comercial: 'Informar', 'Interacción': 'Entretener', Educativo: 'Informar', Inspiracional: 'Inspirar' })[c.eje] || c.eje || 'Informar'; // ejes viejos -> Entretener / Informar / Inspirar
+  document.getElementById('cf-tipo').value = ({ Informativo: 'Comunicacional', Promocional: 'De venta', Sorteo: 'Interactivo', Viral: 'Viral', Evento: 'Comunicacional', 'Celebración': 'Comunicacional', Tutorial: 'Comunicacional' })[c.tipo] || c.tipo || 'Comunicacional'; // tipos viejos -> Comunicacional / Interactivo / De venta / Viral
+  document.getElementById('cf-objetivo').value = ({ Engagement: 'Interacción', Alcance: 'Notoriedad', 'Conversión': 'Acción', 'Tráfico': 'Acción' })[c.objetivo] || c.objetivo || 'Notoriedad'; // objetivos viejos -> los 3 vigentes
   document.getElementById('cf-copy').value = c.copy || '';
   document.getElementById('cf-texto-pantalla').value = c.textoPantalla || '';
   document.getElementById('cf-prompt-ia').value = c.promptIA || '';
@@ -3718,11 +3866,11 @@ window.openContenidoModal = function(defaults = {}) {
   // Dimensiones
   const dimArr = Array.isArray(c.dimensiones) ? c.dimensiones : [];
   document.querySelectorAll('.dim-check').forEach(cb => cb.checked = dimArr.includes(cb.value));
+  actualizarDimResumen();
 
   // Pauta
   const pautaVal = c.pauta || 'organico';
-  const pautaRadio = document.querySelector(`input[name="cf-pauta"][value="${pautaVal}"]`);
-  if (pautaRadio) pautaRadio.checked = true;
+  document.getElementById('cf-pauta').value = ['organico', 'dark', 'dark-organico'].includes(pautaVal) ? pautaVal : 'organico';
   document.getElementById('pauta-hint').style.display = pautaVal !== 'organico' ? '' : 'none';
 
   // Multiple links
@@ -3758,6 +3906,9 @@ window.openContenidoModal = function(defaults = {}) {
   _copyLinkContBtn.classList.toggle('hidden', !editingContenido);
   _copyLinkContBtn.onclick = () => copiarLinkItem('contenido', c.id);
   document.getElementById('contenidoModal').classList.remove('hidden');
+  aplicarModoClase();
+  marcarCamposLargos();
+  { const mb = document.querySelector('#contenidoModal .modal-body'); if (mb) mb.scrollTop = 0; document.getElementById('contenidoModal').scrollTop = 0; } // siempre abre ARRIBA (no donde se dejó)
 };
 
 window.openContenidoModalById = function(id) { openContenidoModal({ id }); };
@@ -3778,10 +3929,8 @@ function updateDuracionVisibility() {
 }
 
 // Pauta radios → show/hide hint
-document.querySelectorAll('input[name="cf-pauta"]').forEach(r => {
-  r.addEventListener('change', () => {
-    document.getElementById('pauta-hint').style.display = r.value !== 'organico' ? '' : 'none';
-  });
+document.getElementById('cf-pauta').addEventListener('change', e => {
+  document.getElementById('pauta-hint').style.display = e.target.value !== 'organico' ? '' : 'none';
 });
 
 // Image paste & file pick — upload via button onclick in HTML, paste via Ctrl+V listener below
@@ -3824,24 +3973,25 @@ document.getElementById('saveContenidoBtn').addEventListener('click', async (e) 
   const titulo = document.getElementById('cf-titulo').value.trim();
   if (!titulo) { alert('El título es obligatorio.'); document.getElementById('cf-titulo').focus(); return; }
   const claseSel = document.getElementById('cf-clase');
+  const _esRemix = claseSel.value === 'Remix'; // en Contenidos propios no hay Remix; un Remix solo lleva título, objetivo, copy, texto en pantalla, asignado y notas
   if (!claseSel.value) { claseSel.classList.add('campo-error'); alert('Elegí si es Remix o Contenido original antes de guardar.'); claseSel.focus(); return; }
   if (_imgList.some(i => i.subiendo)) { alert('Esperá a que termine de subir el archivo.'); return; }
 
   const cuentaSel = document.getElementById('cf-cuenta');
   const cuentaCustom = document.getElementById('cf-cuenta-custom');
   const cuenta = cuentaSel.value === '__custom__' ? cuentaCustom.value.trim() : cuentaSel.value;
-  if (!cuenta) { alert('Seleccioná o ingresá una cuenta.'); cuentaSel.focus(); return; }
+  if (!cuenta && !_esRemix) { alert('Seleccioná o ingresá una cuenta.'); cuentaSel.focus(); return; }
 
   const plats = Array.from(document.querySelectorAll('.plat-check:checked')).map(cb => cb.value);
-  if (!plats.length) { alert('Seleccioná al menos una plataforma.'); return; }
+  if (!plats.length && !_esRemix) { alert('Seleccioná al menos una plataforma.'); return; }
 
   const formatos = Array.from(document.querySelectorAll('.fmt-check:checked')).map(cb => cb.value);
-  if (!formatos.length) { alert('Seleccioná al menos un formato.'); return; }
+  if (!formatos.length && !_esRemix) { alert('Seleccioná al menos un formato.'); return; }
   btn.disabled = true; btn.textContent = 'Guardando…';
 
   const ubicacion = Array.from(document.querySelectorAll('.ubic-check:checked')).map(cb => cb.value);
   const dimensiones = Array.from(document.querySelectorAll('.dim-check:checked')).map(cb => cb.value);
-  const pauta = document.querySelector('input[name="cf-pauta"]:checked')?.value || 'organico';
+  const pauta = document.getElementById('cf-pauta').value || 'organico';
   const contAsignadoEl = document.getElementById('cont-asignado');
   const contAsignadoEmail = contAsignadoEl ? contAsignadoEl.value : '';
   const contAsignadoNombre = contAsignadoEl ? (contAsignadoEl.selectedOptions[0]?.dataset.nombre || '') : '';
@@ -4270,6 +4420,8 @@ window.traerGuionDeContenido = async function(contenidoId) {
 // ──────────────────────────────────────────────────────
 const IMPORT_ESTADOS = ESTADOS_CONT;
 const IMPORT_PAUTA_MAP = {
+  pauta: 'dark', // desplegable nuevo: Orgánico / Pauta / Ambos
+  ambos: 'dark-organico',
   'solo organico': 'organico',
   'si dark post': 'dark',
   'si dark + organico': 'dark-organico',
@@ -4278,7 +4430,7 @@ const IMPORT_PAUTA_MAP = {
   dark: 'dark',
   'dark-organico': 'dark-organico',
 };
-const EXPORT_PAUTA_LABEL = { organico: 'Solo orgánico', dark: 'Sí – Dark post', 'dark-organico': 'Sí – Dark + orgánico' };
+const EXPORT_PAUTA_LABEL = { organico: 'Orgánico', dark: 'Pauta', 'dark-organico': 'Ambos' };
 // header normalizado (sin acentos, minúscula) -> campo del contenido
 const IMPORT_HEADER_MAP = {
   'titulo del contenido': 'titulo',
@@ -4324,6 +4476,25 @@ const IMPORT_HEADER_MAP = {
   responsable: 'asignado',
   'responsable sugerido': 'asignado',
 };
+
+// Columnas de los remix del Excel: "Remix 1 · Fecha / Link / Estado / Copy" (hasta 3 remix por fila).
+[1, 2, 3].forEach(n => { ['fecha', 'link', 'estado', 'copy'].forEach(c => { IMPORT_HEADER_MAP[`remix ${n} ${c}`] = `rx${n}_${c}`; }); });
+// Valores viejos de Objetivo / Eje / Tipo -> los vigentes (mismo criterio que el formulario de contenido).
+const _IMP_OBJ = { Engagement: 'Interacción', Alcance: 'Notoriedad', 'Conversión': 'Acción', 'Tráfico': 'Acción', Interaccion: 'Interacción', Accion: 'Acción' };
+const _IMP_EJE = { Institucional: 'Informar', Entretenimiento: 'Entretener', Comercial: 'Informar', 'Interacción': 'Entretener', Educativo: 'Informar', Inspiracional: 'Inspirar' };
+const _IMP_TIPO = { Informativo: 'Comunicacional', Promocional: 'De venta', Sorteo: 'Interactivo', Evento: 'Comunicacional', 'Celebración': 'Comunicacional', Tutorial: 'Comunicacional', Venta: 'De venta' };
+const _impMap = (m, v) => { const t = String(v || '').trim(); return m[t] || t; };
+// Remix de la fila: [{ id, fecha, link, estado: Idea|En proceso|Publicado, copy }]
+function importParseRemixes(obj) {
+  const out = [];
+  [1, 2, 3].forEach(n => {
+    const fecha = importParseFecha(obj[`rx${n}_fecha`]), link = String(obj[`rx${n}_link`] || '').trim(), copy = String(obj[`rx${n}_copy`] || '').trim();
+    const e = String(obj[`rx${n}_estado`] || '').trim().toLowerCase();
+    if (!fecha && !link && !copy && !e) return;
+    out.push({ id: 'rx' + Date.now().toString(36) + n + Math.random().toString(36).slice(2, 4), fecha: fecha || '', link, copy, estado: e.startsWith('public') ? 'Publicado' : (e.includes('proceso') ? 'En proceso' : 'Idea') });
+  });
+  return out;
+}
 
 const ACCENT_MAP = { á: 'a', é: 'e', í: 'i', ó: 'o', ú: 'u', ñ: 'n', ü: 'u' };
 
@@ -4665,9 +4836,10 @@ function closeImportModal() {
 // para hacer modificaciones masivas afuera y volver a subirlo. Mismas
 // columnas y mismo orden que la plantilla de importación, para que el
 // archivo exportado se pueda volver a importar sin tocar encabezados.
-const EXPORT_CONTENIDOS_HEADERS = ['Título del contenido', 'Remix o contenido original', 'Fecha de publicación', 'Estado', 'Cuenta', 'Plataformas', 'Ubicación', 'Formato', 'Dimensiones', 'Eje de comunicación', 'Tipo de contenido', 'Objetivo', 'Copy', 'Texto en pantalla', 'Prompt sugerido para IA', 'Sugerencia de pieza creativa', 'Guion', 'Pauta', 'Link pieza terminada', 'Link material de referencia', 'Notas internas', 'Asignado a', 'Detalle de los remix (solo lectura)'];
+const EXPORT_CONTENIDOS_HEADERS = ['Título del contenido', 'Remix o contenido original', 'Fecha de publicación', 'Estado', 'Cuenta', 'Plataformas', 'Ubicación', 'Formato', 'Dimensiones', 'Objetivo', 'Eje de comunicación', 'Tipo de contenido', 'Copy', 'Texto en pantalla', 'Prompt sugerido para IA', 'Sugerencia de pieza creativa', 'Guion', 'Pauta', 'Link pieza terminada', 'Link material de referencia', 'Notas internas', 'Asignar a', 'Remix 1 · Fecha', 'Remix 1 · Link', 'Remix 1 · Estado', 'Remix 1 · Copy', 'Remix 2 · Fecha', 'Remix 2 · Link', 'Remix 2 · Estado', 'Remix 2 · Copy', 'Remix 3 · Fecha', 'Remix 3 · Link', 'Remix 3 · Estado', 'Remix 3 · Copy'];
 
 function contenidoAFilaExport(c) {
+  const rx = [0, 1, 2].flatMap(i => { const r = (c.remixes || [])[i]; return r ? [r.fecha || '', r.link || '', remixEstadoDe(r), r.copy || ''] : ['', '', '', '']; });
   return [
     c.titulo || '',
     c.clase || '',
@@ -4678,9 +4850,9 @@ function contenidoAFilaExport(c) {
     (c.ubicacion || []).join(', '),
     (c.formato || []).join(', '),
     (c.dimensiones || []).join(', '),
+    c.objetivo || '',
     c.eje || '',
     c.tipo || '',
-    c.objetivo || '',
     c.copy || '',
     c.textoPantalla || '',
     c.promptIA || '',
@@ -4691,7 +4863,7 @@ function contenidoAFilaExport(c) {
     (c.linkDriveRef || []).join(', '),
     c.notas || '',
     c.asignado ? (c.asignado.nombre || c.asignado.email) : '',
-    (c.remixes || []).map((r, i) => `Remix ${i + 1}: ${r.fecha || 'sin fecha'} · ${remixEstadoDe(r)}${r.link ? ' · ' + r.link : ''}`).join('\n'),
+    ...rx,
   ];
 }
 
@@ -4771,7 +4943,7 @@ async function exportarContenidosExcel() {
   await loadXLSXLib();
   const aoa = [EXPORT_CONTENIDOS_HEADERS, ...STATE.contenidos.map(contenidoAFilaExport)];
   const ws = XLSX.utils.aoa_to_sheet(aoa);
-  ws['!cols'] = EXPORT_CONTENIDOS_HEADERS.map((h, i) => ({ wch: [30, 22, 14, 12, 14, 16, 14, 12, 12, 18, 16, 12, 40, 40, 40, 40, 40, 18, 28, 28, 30, 20, 40][i] || 16 }));
+  ws['!cols'] = EXPORT_CONTENIDOS_HEADERS.map((h, i) => ({ wch: [30, 22, 14, 18, 14, 16, 14, 12, 12, 14, 16, 16, 40, 40, 40, 40, 40, 12, 28, 28, 30, 20][i] || 18 }));
   const wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, ws, 'Contenidos');
   const nombreCliente = (STATE.client?.nombre || STATE.client?.name || clientId || 'cliente').replace(/[^a-z0-9]+/gi, '_');
@@ -4980,8 +5152,9 @@ document.getElementById('import-file-input').addEventListener('change', async (e
       const plataformas = importSplitMulti(obj.plataformas);
       const formato = importSplitMulti(obj.formato);
 
-      if (!titulo || !cuenta || !plataformas.length || !formato.length) {
-        errores.push(`Fila ${r + 1}: faltan datos obligatorios (título, cuenta, plataformas o formato).`);
+      const _esRemixFila = importParseClase(obj.clase) === 'Remix'; // un Remix solo necesita título (como en el formulario)
+      if (!titulo || (!_esRemixFila && (!cuenta || !plataformas.length || !formato.length))) {
+        errores.push(`Fila ${r + 1}: faltan datos obligatorios (título; y para contenidos originales: cuenta, plataformas y formato).`);
         continue;
       }
 
@@ -5000,9 +5173,9 @@ document.getElementById('import-file-input').addEventListener('change', async (e
         ubicacion: _uf.ubicacion,
         formato: _uf.formato,
         dimensiones: importSplitMulti(obj.dimensiones),
-        eje: String(obj.eje || '').trim(),
-        tipo: String(obj.tipo || '').trim(),
-        objetivo: String(obj.objetivo || '').trim(),
+        eje: _impMap(_IMP_EJE, obj.eje),
+        tipo: _impMap(_IMP_TIPO, obj.tipo),
+        objetivo: _impMap(_IMP_OBJ, obj.objetivo),
         copy: String(obj.copy || '').trim(),
         textoPantalla: String(obj.textoPantalla || '').trim(),
         promptIA: String(obj.promptIA || '').trim(),
@@ -5012,6 +5185,7 @@ document.getElementById('import-file-input').addEventListener('change', async (e
         linkDrive: importSplitMulti(obj.linkDrive),
         linkDriveRef: importSplitMulti(obj.linkDriveRef),
         notas: String(obj.notas || '').trim(),
+        ...(importParseRemixes(obj).length ? { remixes: importParseRemixes(obj) } : {}),
         comentarios: [],
         asignado: importResolverAsignado(obj.asignado),
         asignadoOriginal: obj.asignado ? String(obj.asignado).trim() : '',
@@ -5166,6 +5340,7 @@ document.getElementById('confirmImportBtn').addEventListener('click', async () =
     const actualizacionesPrevias = aActualizar.map(r => {
       const prev = { id: r.match.id };
       IMPORT_DIFF_FIELDS.forEach(f => { prev[f.key] = r.match[f.key]; });
+      prev.remixes = r.match.remixes;
       return prev;
     });
     let nuevosIds = [];
@@ -5182,6 +5357,7 @@ document.getElementById('confirmImportBtn').addEventListener('click', async () =
       const actualizaciones = aActualizar.map(r => {
         const u = { id: r.match.id };
         IMPORT_DIFF_FIELDS.forEach(f => { u[f.key] = (f.key === 'clase' && !r.row.clase) ? r.match.clase : r.row[f.key]; });
+        if (r.row.remixes) u.remixes = r.row.remixes; // los remix del Excel solo se pisan si la fila trae alguno
         return u;
       });
       const actualizados = await updateContenidosBulk(clientId, actualizaciones);
@@ -6062,7 +6238,7 @@ document.getElementById('tarea-archivo-input')?.addEventListener('change', async
     await saveHomeData(clientId, STATE.home);
     _tareaArchivosPendientes.push(obj.id);
     renderTareaArchivosChips();
-    if (currentSection === 'links') renderArchivos(document.getElementById('archivos-col-body'));
+    if (currentSection === 'links' || currentSection === 'archivos') renderArchivos(document.getElementById('archivos-col-body'));
   } catch (err) {
     alert('Error al subir el archivo: ' + err.message);
   }
@@ -6110,7 +6286,7 @@ document.getElementById('tarea-archivo-folder-input')?.addEventListener('change'
   _tareaArchivosPendientes.push(...nuevosIds);
   if (statusEl) statusEl.textContent = '';
   renderTareaArchivosChips();
-  if (currentSection === 'links') renderArchivos(document.getElementById('archivos-col-body'));
+  if (currentSection === 'links' || currentSection === 'archivos') renderArchivos(document.getElementById('archivos-col-body'));
   if (saltados) alert(`Se subieron ${ok} archivo${ok !== 1 ? 's' : ''}. ${saltados} se saltearon (pesan más de 50 MB o falló la subida).`);
 });
 
@@ -6535,7 +6711,7 @@ function pautaTabsHtml(activa) {
   const plats = ['Todas', 'Meta Ads', 'Google Ads', 'TikTok Ads', 'LinkedIn Ads'];
   return `<div class="tabs" id="pauta-tabs" style="margin-bottom:16px;">
     ${plats.map(p => { const k = p === 'Todas' ? 'todas' : p; return `<button class="tab-btn ${activa === k ? 'active' : ''}" data-tab="${k}">${p}</button>`; }).join('')}
-    <button class="tab-btn ${activa === 'planes' ? 'active' : ''}" data-tab="planes">📋 Planes de campaña</button>
+    <button class="tab-btn tab-btn-planes ${activa === 'planes' ? 'active' : ''}" data-tab="planes">📋 Planes de campaña</button>
   </div>`;
 }
 function bindPautaTabs() {
@@ -6767,6 +6943,7 @@ window.setLinkCatFilter = function(cat) {
 };
 
 function renderLinks(container) {
+  if (!container) return;
   const links = STATE.links || [];
   const cats = ['Todas', ...new Set(links.map(l => l.categoria).filter(Boolean))];
   if (!window._linkCatFilter) window._linkCatFilter = 'Todas';
@@ -6999,7 +7176,7 @@ async function espacioConfirmado() {
   const m = document.getElementById('almc-msg');
   if (m) { m.style.color = '#16a34a'; m.textContent = '¡Listo! Ya tenés 5 GB más para tus archivos.'; }
   await cargarAlmacenamiento();
-  if (currentSection === 'links') { renderLinks(document.getElementById('links-col-body')); renderArchivos(document.getElementById('archivos-col-body')); }
+  if (currentSection === 'links' || currentSection === 'archivos') { renderLinks(document.getElementById('links-col-body')); renderArchivos(document.getElementById('archivos-col-body')); }
   setTimeout(cerrarModalEspacio, 2200);
 }
 
@@ -7031,7 +7208,7 @@ window.cancelarEspacioExtra = async function() {
   try {
     _almacenamiento = await cancelarEspacioCliente();
     await cargarAlmacenamiento();
-    if (currentSection === 'links') { renderLinks(document.getElementById('links-col-body')); renderArchivos(document.getElementById('archivos-col-body')); }
+    if (currentSection === 'links' || currentSection === 'archivos') { renderLinks(document.getElementById('links-col-body')); renderArchivos(document.getElementById('archivos-col-body')); }
   } catch (e) { alert('No se pudo cancelar: ' + e.message); }
 };
 
@@ -7078,6 +7255,7 @@ function archivoCardHtml(a) {
 }
 
 function renderArchivos(container) {
+  if (!container) return;
   const todos = STATE.home.archivos || [];
 
   if (_archivoBusqueda) {
@@ -8930,7 +9108,7 @@ function showMustChangePasswordModal() {
     const nueva = document.getElementById('mcp-nueva').value;
     const confirmar = document.getElementById('mcp-confirmar').value;
     if (!actual || !nueva) { err.textContent = 'Completá los dos campos.'; err.style.display = ''; return; }
-    if (nueva.length < 6) { err.textContent = 'La contraseña nueva debe tener al menos 6 caracteres.'; err.style.display = ''; return; }
+    if (nueva.length < 8) { err.textContent = 'La contraseña nueva debe tener al menos 8 caracteres.'; err.style.display = ''; return; }
     if (nueva !== confirmar) { err.textContent = 'Las contraseñas nuevas no coinciden.'; err.style.display = ''; return; }
     btn.disabled = true; btn.textContent = 'Guardando…';
     try {
@@ -9081,18 +9259,11 @@ function montarAccionesContenidos(actions) {
     panel.append(plantilla,
       item('📥 Importar desde Excel', () => openImportModal()),
       item('📤 Exportar a Excel', () => exportarContenidosExcel(), 'Bajar el calendario de contenidos cargado, con las mismas columnas que la plantilla'));
+    if (user.role !== 'client') panel.append(item('🧹 Buscar duplicados', () => abrirDuplicadosContenidoModal(), 'Buscar contenidos cargados dos veces con el mismo título'));
     if (user.role !== 'client') panel.append(item('⚡ Actualizar estado/notas', () => openQuickUpdateModal(), 'Subí un Excel simple (Título + Estado/Notas/Comentario) para actualizar contenidos ya cargados sin tocar el resto de los campos'));
     abrirPopAcciones(excelBtn, panel);
   };
-  actions.appendChild(excelBtn);
-  if (user.role !== 'client') {
-    const dupBtn = document.createElement('button');
-    dupBtn.className = 'btn btn-secondary';
-    dupBtn.textContent = '🧹 Duplicados';
-    dupBtn.title = 'Buscar contenidos cargados dos veces con el mismo título';
-    dupBtn.onclick = () => abrirDuplicadosContenidoModal();
-    actions.appendChild(dupBtn);
-  }
+  window.__contExcelBtn = excelBtn; // el botón Excel va al lado del desplegable "Banco de contenidos" (ver renderContenidos)
   const btn = document.createElement('button');
   btn.className = 'btn btn-primary btn-rojo';
   btn.textContent = '+ Nuevo contenido';
@@ -9181,9 +9352,22 @@ function montarAccionesCrm(actions) {
   actions.appendChild(nuevo);
 }
 
+// Pestañas extra del CRM según la categoría del cliente (hoy: artista → «Prospección»). Los demás clientes no ven nada distinto.
+let _crmTab = 'contactos';
+window.crmTab = function (t) { _crmTab = t; window._crmTabActual = t; renderSection('crm'); };
 async function renderCrmSeccion(container) {
-  container.innerHTML = '<div id="crm-cuerpo"></div>';
+  const conProspeccion = STATE.client?.categoria === 'artista';
+  if (!conProspeccion) _crmTab = 'contactos';
+  const accionesBar = document.getElementById('topbar-actions');
+  if (accionesBar) accionesBar.style.display = _crmTab === 'contactos' ? '' : 'none';
+  const tabs = conProspeccion ? `<div class="crm-tabs-cat"><button type="button" class="${_crmTab === 'contactos' ? 'on' : ''}" onclick="crmTab('contactos')">Contactos</button><button type="button" class="${_crmTab === 'prospeccion' ? 'on' : ''}" onclick="crmTab('prospeccion')">Prospección</button><button type="button" class="${_crmTab === 'postulaciones' ? 'on' : ''}" onclick="crmTab('postulaciones')">Postulaciones</button></div>` : '';
+  container.innerHTML = tabs + '<div id="crm-cuerpo"></div>';
   const cuerpo = document.getElementById('crm-cuerpo');
+  if (conProspeccion && (_crmTab === 'prospeccion' || _crmTab === 'postulaciones')) {
+    try { const post = _crmTab === 'postulaciones'; const m = await import(post ? './postulaciones.js?v=4' : './busquedas.js?v=4'); if (currentSection === 'crm') await (post ? m.montarPostulaciones : m.montarBusquedas)(cuerpo, clientId); }
+    catch (e) { cuerpo.innerHTML = '<div class="crm-vacio">No se pudo cargar la Prospección. <button class="btn btn-secondary btn-sm" onclick="crmTab(window._crmTabActual)">Reintentar</button></div>'; }
+    return;
+  }
   if (!STATE.leads) {
     cuerpo.innerHTML = '<div class="crm-vacio">Cargando contactos…</div>';
     try { STATE.leads = await getLeadsCliente(clientId); if (!Array.isArray(STATE.leads)) STATE.leads = []; }

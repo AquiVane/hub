@@ -1,5 +1,5 @@
 import { WORKER_URL, DEMO_MODE } from './firebase.js';
-import { beforeLogout } from './offline.js?v=20'; // MISMA versión que importa data.js: si difieren se cargan dos copias del módulo (dos carteles, una sin conexión al servidor)
+import { beforeLogout } from './offline.js?v=21'; // MISMA versión que importa data.js: si difieren se cargan dos copias del módulo (dos carteles, una sin conexión al servidor)
 
 // ── Demo users (modo sin worker configurado) ──────────────────
 const DEMO_USERS = {
@@ -94,6 +94,8 @@ export function requireAuth(requiredRole) {
   const user = getCurrentUser();
   if (!user) {
     if (window.location.pathname !== '/login.html') {
+      // Se recuerda a dónde iba (ej. un link directo al plan de marketing) para volver ahí después de iniciar sesión.
+      try { sessionStorage.setItem('mh_next', window.location.pathname + window.location.search); } catch (e) {}
       window.location.href = '/login.html';
     }
     return null;

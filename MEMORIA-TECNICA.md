@@ -58,6 +58,9 @@ El sistema nació como herramienta interna de COSMART para reemplazar el uso dis
 - Tablero Kanban (Potencial → Email Marketing/WhatsApp → Nuevo Cliente → Seguimiento), con alta manual y alimentación automática desde eventos reales del negocio (carritos abandonados, formularios de contacto, imanes de leads, pagos fallidos/exitosos) en las distintas verticales de COSMART.
 - Filtro por vertical de negocio y buscador.
 
+### Mapas de calor y analítica de páginas
+Sección del panel de administración que muestra, para todas las páginas públicas de la marca, cómo las usa la gente: en qué lugar de la pantalla toca (mapa de clics), hasta dónde baja (mapa de scroll), cuánto tiempo permanece, cuántas veces vuelve, de qué fuente de tráfico llega (redes, buscadores, correo, acceso directo), en qué días y horarios entra y a qué otra página pasa después y qué hace allí. Permite filtrar por vertical de negocio, por página, por dispositivo, por botón, por día y hora, y por fuente. La medición es propia, no utiliza cookies de terceros ni almacena datos personales (solo un identificador anónimo y datos de uso agregados), y respeta la preferencia de "no rastrear" del navegador.
+
 ### Facturación e informes
 - Recordatorio automático a la agencia para emitir la factura mensual de cada cliente, y recordatorio automático al cliente si no se registra el pago pasado el vencimiento.
 - Generación de informes mensuales por cliente (aprobación manual antes de enviarse) y resumen cualitativo periódico para el equipo.
@@ -97,9 +100,16 @@ El sistema nació como herramienta interna de COSMART para reemplazar el uso dis
 - **02/10/2026**: se agregó una interfaz de consulta de **solo lectura** para conectar asistentes externos de inteligencia artificial (ChatGPT) a los datos de la propia agencia. La administración genera una credencial propia y revocable, distinta del acceso normal de las personas, que permite únicamente consultar (nunca modificar) información de clientes y de la operación interna, mediante una lista cerrada de campos y con aislamiento estricto entre agencias.
 - **03/09/2026 y anteriores**: ver `HANDOFF.md` de este repo y de `cosmart-workers` para el detalle completo, tanda por tanda, de todo lo construido desde el inicio del proyecto (multi-tenancy, CRM de leads, tareas asignadas a IA, sistema de comentarios y menciones, importación de Excel, dashboard editorial, etc.).
 
+
+## Estadísticas de Instagram y conexión de cuentas por cliente (29/11/2026)
+Nueva sección «Estadísticas» del sistema: muestra al administrador de la agencia, y a cada cliente en su propio panel, las estadísticas orgánicas de Instagram (visualizaciones, espectadores, interacciones, seguidores y su evolución a 7, 14, 30, 60 y 90 días, rendimiento por tipo de contenido, público y detalle de cada publicación, con el porcentaje de omisiones de los reels) y las métricas de la publicidad paga. Cada cliente autoriza con su propio usuario de Instagram un acceso de solo lectura que puede retirar cuando quiera; la agencia ve únicamente a sus clientes y cada cliente solo lo suyo. El sistema no publica ni responde nada con esa autorización.
+
 ---
 
 *Documento de uso interno para trámites de registro de propiedad intelectual. No contiene código fuente ni información sensible de clientes.*
 
 ## Conector de inteligencia artificial (Claude) por usuario (29/10/2026)
 El sistema permite que cada persona usuaria (la dueña, colaboradores y clientes), si la dueña se lo habilita, conecte su propia cuenta de Claude al Marketing Hub iniciando sesión con su usuario. El asistente opera en el Hub únicamente con los permisos de esa persona, usa la cuota de su propia cuenta de Claude y puede ser desconectado en cualquier momento por la persona o por la dueña. No se comparten credenciales ni se entregan claves fijas.
+
+## Seguidores de Instagram (CRM privado)
+Funcionalidad del panel de administración que permite a la agencia armar un inventario privado de los seguidores de su cuenta de Instagram a partir de los archivos oficiales de exportación que entrega Meta. Permite importar varias veces sin duplicar, comparar fotos fechadas de la lista, marcar quién dejó de figurar sin borrar el historial, registrar datos de cada cuenta con su fuente y fecha, y ver un panel de cobertura y de evolución del nicho por cohortes. No se conecta a Instagram ni envía mensajes. Los datos quedan aislados por agencia y solo los ve el administrador.

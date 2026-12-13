@@ -1,5 +1,86 @@
 # HANDOFF — hub (frontend, Marketing Hub de COSMART)
 
+## 10/12/2026 — Solapa «Interesados Apps» en el CRM — EN PRODUCCIÓN (hub#25 mergeado; `marketing-hub` desplegado el 10/12, run 48447722712)
+
+## 11/12/2026 — Google Ads en Estadísticas → Pauta (rama `claude/google-ads-script`, NO mergear antes de desplegar `marketing-hub`)
+- Pedido de Vaneh: ver las campañas de Google Ads de Ando Reciclaje en el Hub (la cuenta está en el Google Ads de conglomeradocosmart@gmail.com). Método elegido: **script de Google Ads** que corre dentro de la cuenta (o de un MCC), lee métricas por campaña y día (90 días, solo lectura) y las manda a `POST /ingest/google-ads` con una clave propia `hubgads_` (hash en el servidor, revocable). Sin token de desarrollador, sin Google Cloud, sin OAuth.
+- **Configuración → 📈 Google Ads**: Generar script (la clave va adentro y se muestra una vez), Copiar script, lista de claves con último uso + Revocar, cuentas que ya mandaron datos. Script armado en `js/google-ads-script.js` (v1, usa `WORKER_URL`).
+- **Estadísticas → Pauta**: selector Meta Ads | Google Ads. Google: cuenta, 7/30/90 días, KPIs (inversión, impresiones, clics, CTR, CPC, conversiones, costo por conversión; valor/ROAS solo si hay valor), inversión por día y tabla de campañas con estado. Cuentas en USD se pasan a pesos con el dólar oficial, igual que Meta.
+- Versiones: `data.js?v=51` en todos los importadores, `estadisticas.js?v=3`. No se pudo abrir en un navegador desde la sesión (sin Chromium): revisar en el celu.
+
+## 10/12/2026 — Solapa «Interesados Apps» en el CRM (rama `claude/fervent-ride-nqb5t8`, SIN mergear ni desplegar hasta OK de Vaneh)
+- **Qué es:** quinta pestaña del CRM (después de Prospección). Personas que quieren aprender a crear y vender apps (ej. los ~918 miembros del grupo de WhatsApp: Sheet «Contactos grupo WhatsApp (1.015 miembros)» en Drive, faltan ~100 por 7 capturas ilegibles) a las que se les escribe **por primera vez, de a poco y a mano**. Pedido de Vaneh (10/12): columnas y estados Sin contactar · Mensaje enviado · Respondió · Recontactar · Compra · Descartado.
+- **Nada contacta a nadie:** «Mensaje enviado» es un dato; el botón WhatsApp solo abre `wa.me/<número>` (chat vacío, nueva pestaña) y el envío lo hace Vaneh. Sin envíos masivos ni automatizaciones de WhatsApp.
+- **Diagnóstico:** lo arma ChatGPT/IA o ella; **no siempre acierta**, así que queda con la etiqueta «Sin revisar» hasta tildar «Lo revisé y está bien» (filtro «Diagnóstico sin revisar»). Filtro «Recontactar: ya toca» (fecha vencida).
+- **Importar:** `.csv` o `.json`, con vista previa antes de guardar; reconoce los encabezados de la Sheet (Nombre, Teléfono, Teléfono solo con números, País, Usuario (@), Nota). **La primera carga la hace Vaneh** bajando la Sheet como CSV (Archivo → Descargar → CSV) y subiéndola en «Importar». Duplicados por teléfono o @.
+- Archivos: `js/interesados.js` (v1), `data.js` v46 (se subió en TODOS los importadores; `prospeccion.js` v4), `crmVista` en `potenciales.js`, pestaña/modales `#intrFichaModal`/`#intrImpModal` (ids `intr*`/`inf_*`) en `admin/index.html`. Reusa el CSS `.pro-*` (mobile en tarjetas). Probado en 390 y 1280 px: sin scroll lateral, estados, ficha, nueva persona, importar y links de WhatsApp OK. Backend en `cosmart-workers` (misma rama).
+- Pendiente: importar la Sheet (la hace Vaneh desde «Importar»); completar las 7 capturas faltantes si quiere los ~100 contactos restantes.
+
+## 09/12/2026 — CRM Leads: columna «Consultó precio» (rama `claude/crm-consulto-precio`, NO mergear antes de desplegar `marketing-hub`)
+`LEADS_COLS` (admin/index.html) suma `consulto-precio` entre WhatsApp y Meet/presupuesto. Probado en local: aparece y el arrastre se guarda.
+
+## 09/12/2026 — CRM Leads: columna «Meet/presupuesto» (rama `claude/crm-meet-presupuesto`, NO mergear antes de desplegar `marketing-hub`)
+`LEADS_COLS` (admin/index.html) suma `meet-presupuesto` («Meet/presupuesto», ámbar) entre WhatsApp y Nuevo Cliente; el resumen y el tablero salen de esa lista. Probado en local: aparece, se puede arrastrar y se guarda.
+
+## 09/12/2026 — Presupuestos (Clientes → Presupuestos) (rama `claude/presupuestos`, NO mergear antes de desplegar `marketing-hub`)
+`js/presupuestos.js` + sección `sec-presupuestos` + pestaña en Clientes (solo admin, no emprendedor) + `presupuesto.html` (visor público sin login, iframe aislado) + CSS v71. Potenciales clientes uno bajo otro con desplegable Pendiente/Enviado/Aprobado (guarda con confirmación y vuelve al valor anterior si falla), planes al tocar el nombre, cargar HTML, «Abrir en otra pestaña» y «Copiar link (solo lectura)». Estados y planes funcionan con la lista genérica; HTML y link necesitan las rutas nuevas del worker (ver HANDOFF de cosmart-workers). Prueba: `cosmart-workers/workers/marketing-hub/e2e/presupuestos.e2e.cjs`.
+
+## 07/12/2026 — Potenciales redes: estados pendiente/confirmado y aviso «ya contactada» (rama `claude/potenciales-confirmacion`, front SIN mergear hasta que el worker esté desplegado)
+`js/potenciales.js` (v9) + `data.js` (v46) + `css/style.css` (v71): Potenciales se lee SIEMPRE en vivo (`rawApi`, sin caché offline; sin conexión avisa «puede estar desactualizado» y no muestra copias viejas como actuales). Cada cambio de seguimiento/nota muestra «⏳ Guardando… sin confirmar» y solo pasa a «✓ Confirmado hh:mm» con la respuesta del servidor (que aplica a todos los orígenes de la persona); si falla vuelve al valor confirmado con «✗ No se guardó» + «Reintentar». Una fila por persona con «Misma persona: @a (Comentario) · @b (Mensaje privado)». En «Escribir», si ya figura contactada o ya se le mandó un DM, avisa antes y el envío se frena con «Enviar igual» para confirmar. Depende del worker (`item`, `yaEnviado`): desplegar primero `marketing-hub`. Prueba reproducible: `cosmart-workers/workers/marketing-hub/e2e/potenciales-confirmacion.e2e.cjs`.
+
+## 09/12/2026 — Pestaña «Registro de mails» (Métricas, solo admin COSMART) — SIN desplegar el worker
+- Pedido de Vaneh: ver en el Hub el detalle de los mails que salen: a quién, asunto y hora. Vive en **Métricas → Registro de mails** (`sec-email-registro`, junto a «Métricas de mails»; `esCosmart && esAdminRol`, porque la cuenta de Brevo es compartida entre verticales).
+- Un mail por fila: hora (Buenos Aires), destinatario, asunto, vertical (por tag) y estado (Enviado/Entregado/Abierto/Clic/Demorado/Rebotó/Bloqueado…). Buscador, filtros por estado/vertical/días (1-30), «Ver más» de a 50, tarjetas en celular.
+- Backend (`cosmart-workers`): `GET /admin/email-registro?dias=` (`email-registro.js`, tests en `test/email-registro.test.js`); lee los eventos de Brevo, sin guardar nada. Brevo retiene ~30 días. `data.js?v=47`, `offline.js?v=21` (la ruta se excluye del refresco en vivo, `LIVE_EXCLUIR`).
+- **Pendiente:** desplegar `marketing-hub` (manual, con aviso a Vaneh) para que la pestaña tenga datos.
+
+## 05/12/2026 (2) — Seguidores IG: etiqueta NUEVO + botón «Enviar mensaje» (rama `claude/seguidores-ig-bienvenida`, SIN desplegar hasta OK de Vaneh)
+- Pedido de Vaneh: el mensaje de bienvenida lo redacta **ChatGPT, personalizado** (el Hub no escribe texto ni integra GPT); en la lista cada seguidor nuevo lleva una **etiqueta verde «NUEVO»** y un botón **«Enviar mensaje»**.
+- **NUEVO** = vista por primera vez en la última foto, comparada con la foto anterior **completa**. Si la anterior fue parcial (o es la primera carga) no se etiqueta a nadie y se explica el motivo (antes el filtro mostraba una avalancha de falsos «nuevos»). `fotoDeNuevos` devuelve `motivo`; `proyectar` suma `nuevo`.
+- Campo nuevo `bienvenida` (pendiente/enviada/no_enviar, editable con fuente y fecha): al cerrar una foto con anterior completa, los nuevos quedan «pendiente». Filtro «Toda bienvenida» y contador en el panel.
+- **«Enviar mensaje» NO envía por la API de Instagram** (no hay ID de conversación, Meta solo deja escribir a quien interactuó, y ninguna integración con GPT está autorizada): abre un modal donde Vaneh pega el texto de ChatGPT (no se guarda), lo copia, abre `https://ig.me/m/<usuario>` y marca «Ya lo envié» / «No enviar». No reutiliza el envío de Potenciales ni lee mensajes del Hub.
+- Archivos: `js/seguidores-ig.js?v=3`, `style.css?v=69`, modal `#sigMsgModal` (ids `sigM_*`, `sigBien`, `sigE_bienvenida`). Backend en `cosmart-workers` (misma rama). E2E Playwright desktop+mobile OK.
+- Recursos gratuitos verificados online (HTTP 200, 05/12): Autodiagnóstico (página + PDF), «Tu primera ruta de marketing gratis» (PDF) y clase gratis. Sin confirmar: guías gratuitas de iaprincipiantes/contenidosrrss y de BienSmart.
+
+## 05/12/2026 — Seguidores IG: filtro «Solo nuevos de la última importación» (rama `claude/seguidores-ig-nuevos`, SIN desplegar)
+- Pedido de Vaneh: sin ManyChat (no se reconecta: rompe las automatizaciones del Hub, ver HANDOFF de `cosmart-workers` 09/11) y sin señal de «nuevo seguidor» en la API pública de Meta, lo posible es: (1) este filtro (+ CSV que lo respeta): cuentas vistas por primera vez en la última foto cerrada de seguidores, con aviso si todavía no hay foto anterior; (2) PENDIENTE: bienvenida cuando alguien escribe/comenta por primera vez usando las automatizaciones de Instagram del Hub. Falta el texto de Vaneh (requiere su aprobación). Si en Meta for Developers aparece un campo de webhook de seguidores, se arma el alta automática.
+- Backend: `fotoDeNuevos()` y parámetro `nuevos=1` en `/admin/seguidores-ig` y `/exportar`. Front: `seguidores-ig.js?v=2`.
+
+## 04/12/2026 — Solapa «Seguidores IG» en el CRM (RAMA DE PRUEBA `claude/sleepy-bardeen-8q2b4k`, SIN mergear ni desplegar)
+- **Qué es:** cuarta pestaña del CRM (privada, solo admin de la agencia), separada de Prospección, Potenciales redes sociales y Email Marketing. Inventario de los ~31.000 seguidores de @aqui.vaneh desde los archivos OFICIALES de exportación de Meta (`followers_N.json`, `following.json`) para medir el cambio de nicho. **No se conecta a Instagram** (sin scraping, tokens ni acciones), no lee mensajes ni Potenciales; el cruce con el Hub queda fuera.
+- **Front:** `js/seguidores-ig.js` (Panel · Lista · Importaciones, modales `#sigImpModal`/`#sigEdModal`), `js/seguidores-ig-parse.js` (lector puro, solo abre followers_N/following; el resto de la exportación se ignora sin abrirse), `segIg()` en `data.js` (v44, SIN caché offline a propósito: no se guardan personas en el dispositivo), CSS `.sig-*`, `crmVista('seguidores')` en `potenciales.js`. Tests: `node --test test/seguidores-ig-parse.test.js`.
+- **Backend** (repo `cosmart-workers`, mismo nombre de rama): `workers/marketing-hub/src/seguidores-ig.js`, rutas `/admin/seguidores-ig*` (`requireAdmin`, `agencyId` del usuario), KV `_segig:<cuenta>:meta` + 64 fragmentos `s0..s63` (por agencia). Tests `test/seguidores-ig.test.js` (16, incluye 31k, dedup, aislamiento, parcial vs completa, CSV).
+- **Reglas:** identidad por ID oficial si viene, si no @ normalizado; importación idempotente en lotes de 5.000 con vista previa; cada foto tiene fecha; «no presente» solo se marca al cerrar una foto COMPLETA (archivos consecutivos + confirmación + total esperado opcional + sin bajas masivas sin «forzar» + no anterior a la última completa); nada se borra. Campos editables guardan valor+fuente+fecha; tema exige evidencia; vínculo solo con fuente «Confirmada por Vaneh»; enlace de interacción solo autorizado y de instagram.com; sin notas libres ni DMs. Nicho: nuevo = dinero/negocios/marketing/IA, anterior = salud/bienestar (supuesto a confirmar con Vaneh). Cohortes por mes/trimestre/año con denominador (revisados) y cobertura explícitos.
+- **05/12 (Vaneh):** el nicho se confirma, PERO el tema NO sale del perfil sino de las **conversaciones que la persona tuvo con Vaneh** (bienestar / algo personal). Lo clasificará GPT de a poco (integración aparte, sin construir ni autorizada acá): en el Hub queda «Sin clasificar» (pendiente, contador en el panel) y el registro listo para cambiar el estado con evidencia «Conversación con Vaneh». Vaneh autorizó merge y deploy.
+- **Pedido NO construido (05/12): alta automática de cada nuevo seguidor + DM de bienvenida.** La API oficial de Instagram no da la lista de seguidores ni avisa de nuevos seguidores, y Meta solo permite escribir por DM a quien interactuó antes (ventana de 24 h): se le explicó a Vaneh y se propusieron alternativas. Nada de esto se implementó.
+- **Pendiente (anterior):** ~~OK de Vaneh → merge y deploy manual de `marketing-hub`~~ (dado el 05/12). Primera importación real la hace ella desde el navegador. Mejoras posibles: fuente por campo en una sola carga, cruce por @ exacto con revisión (no construido).
+
+
+## 04/12/2026 — CRM Leads: fecha en la que inició el recorrido
+- Cada tarjeta del tablero (escritorio y celular) y el modal del lead muestran «📅 Inició el recorrido: dd/mm/aaaa» (hora de Argentina). Sale de `creadoEn`; si falta, de la fecha más antigua del `historial`. Helper `fechaInicioLead` en `admin/index.html`. Solo front, sin cambios de backend.
+
+## 03/12/2026 — Solapa «Prospección» en el CRM — EN PRODUCCIÓN (front mergeado, `marketing-hub` desplegado el 03/12, run 47225984807) — lista inicial IMPORTADA
+- **Qué es:** tercera pestaña del CRM (junto a «Email marketing y verticales» y «Potenciales redes sociales»): negocios a los que COSMART les va a proponer algo. Backend `workers/marketing-hub/src/prospeccion.js` (`/admin/prospeccion*`, solo admin, KV `_prospectos` por agencia, `agencyId` del usuario autenticado). **Nada de esto contacta a nadie:** cambiar un estado, importar o editar solo escribe en KV; «Enviado» se anota a mano.
+- **Ficha:** negocio, rubro, ciudad/país, sitio y redes, WhatsApp/email comercial (+ «verificado»), fuente/fecha, lo que ya tiene, oportunidad, evidencia, vertical, oferta, prioridad, preparación, demo (`demoEstado` sin_demo/encargada/lista + link https privado + verificada), envío (fecha/canal), respuesta, última fecha, próxima acción, notas e historial. **Demo y envío son campos independientes** (demorar el envío ≠ no haber hecho la demo). Estados: Por verificar, Analizado, Propuesta preparada, Demo lista, Enviado, Respondió, En conversación, Ganado, Perdido, No contactar.
+- **Importación repetible:** `POST /admin/prospeccion/importar` (sin `aplicar` = solo vista previa). Duplicados por WhatsApp/email/Instagram/sitio/nombre+ciudad. En fichas existentes solo completa datos descriptivos y **respeta lo editado a mano** (`manual`); nunca toca estado, demo, envío, respuesta, próxima acción ni notas.
+- **Convertir a cliente:** reutiliza el alta del Hub (`crearClienteHub`, refactor sin cambio de comportamiento de `handleCreateClient`; **el alta manda el mail de bienvenida**, igual que siempre). Idempotente, id de cliente determinístico (reintento tras corte completa el vínculo), detecta clientes parecidos (obliga a vincular), permite vincular uno existente, no vincula dos fichas al mismo cliente; la ficha pasa a Ganado conservando historial.
+- **Front (hub):** `js/prospeccion.js`, pestaña/modales en `admin/index.html`, CSS `.pro-*` (mobile en tarjetas), `data.js` v43 (se subió en TODOS los importadores), semilla `data/prospeccion-inicial.json` (22 negocios, para importar desde «Ver la lista inicial» con vista previa).
+- **Tests:** `test/prospeccion.test.js` (15): permisos, aislamiento entre agencias, edición, filtros, dedup, importación idempotente/respeta ediciones, conversión idempotente y cero `fetch` al cambiar estados. Suite 269 OK.
+- **PROGRESO REAL (03/12, tanda 1):** 22 negocios IMPORTADOS en producción el 03/12 (22 nuevas, 0 duplicadas; Vaneh aprobó el deploy y confirmó que los negocios están verificados — las marcas `*Verificado` de cada ficha siguen en «no» hasta que ella indique cuáles). **Todos sin envío, sin respuesta y sin venta; ninguna demo verificada ni contacto verificado.** MUV Pilates, Peluquería de Lanús y Rústicos Mates = «Analizado» (MUV y Rústicos con demo «encargada», sin verificar); los otros 19 = «Por verificar». Lambo (rechazó) y Minami (sin presupuesto) NO se cargaron como activos. Pendiente: que Vaneh indique qué marcas de verificado activar; preparar demos/propuestas; el envío real lo hace ella (el Hub nunca contacta).
+
+## 01/12/2026 — Mapas de calor EN PRODUCCIÓN (solapa Métricas → "Mapas de calor", solo admin COSMART)
+- Backend `marketing-hub` (`/hm/collect`, `/admin/hm/datos`, D1 `hub-mapas-calor`) desplegado el 01/12 y `hm.js` publicado en las páginas públicas de cosmart, training, desing, germanaquino, comunicos, mpg, rumbovoraz, shows, talent (euforia ya estaba) y hub. Pendiente: VAMA Academy (repo `vama`) y el resto de apps (BienSmart, apps-cosmart, etc.) no tienen el tag.
+- La rama vieja `claude/mapas-calor` (12/10) estaba 245 commits atrás y reescribía los saltos de línea de `admin/index.html`: se reaplicaron a mano solo sus cambios (menú por grupos nuevo: solapa dentro de Métricas). No se pudo abrir el panel logueado desde la sesión: confirmar que la solapa carga.
+- Para no medir tus visitas: abrir cualquier página con `?hm_off=1` (`?hm_off=0` vuelve a medir). Pendiente: texto de privacidad (decisión de Vaneh).
+## 29/11 — Sección «Estadísticas» (Instagram orgánico + Pauta) y «Conectar mi Instagram» para clientes (`js/estadisticas.js`, data.js v40, app.js v124)
+- Pedido de Vaneh: ver las estadísticas de Instagram en el Hub, iguales a las de la app (Tu panel + Estadísticas del reel) pero con colores del Hub, primero para su cuenta y luego que cada cliente conecte la suya para que ella las vea sin pedírselas. Preview aprobado: https://claude.ai/artifact/TwWfgD9YDwMih8qFHt32C9. Backend (desplegado el 29/11): `cosmart-workers/marketing-hub` (`instagram-estadisticas.js`, `instagram-clientes.js`; ver su HANDOFF).
+- **Admin:** menú «Estadísticas» (`sec-estadisticas`, solo admin de la agencia). Pestañas **Orgánico | Pauta**; selector «Mi cuenta (agencia)» + clientes (con «sin conectar»); período 7/30/90 días; Actualizar. Orgánico: Inicio (visualizaciones con mini-curva, seguidores, netos, **comparativa de seguidores hoy vs. hace 7/14/30/60/90 días**, copiar resumen para IA), Rendimiento, Contenido (grilla filtrable/ordenable) con detalle por publicación (carrusel, Resumen/Interacción/Público, **porcentaje de omisiones: <50 % verde, ≥50 % rojo**, vs. «tu contenido típico»), Público. Pauta: usa `/admin/ads/*` (cuenta + métricas tildadas + campañas); solo admin, los clientes todavía no la ven. Card «Conexión de clientes»: ID y clave de la app de Instagram + URI de redirección a copiar.
+- **Panel del cliente:** ítem «Estadísticas» (`data-section="estadisticas"`, oculto en la agencia propia y en embed) → card «Conectar mi Instagram» (login de Instagram, solo lectura) → mismas pantallas de Orgánico con su cuenta; «Desconectar». Al volver del login llega `?ig=ok|error&m=…` y se abre la sección.
+- Preview vs. real: la curva «visualizaciones en el tiempo» de cada reel NO existe en la API (se muestra «este vs. típico» en tabla); chips de interacciones sin «Reposts» (sin desglose por tipo). **No disponible por API (no se muestra):** retención, «qué influye», orígenes de visualizaciones, vistas de Facebook, «visitas a la página del enlace».
+- Corrección: en el preview dije que Pauta «ya existía» como pantalla; en el Hub solo existía la conexión de Meta Ads en Configuración. La pestaña Pauta es nueva (solo lectura de lo que ya devolvía el backend).
+- **Para que ande (lo hace Vaneh):** (1) en Meta: app COSMART Hub → Instagram → Configuración de inicio de sesión empresarial → copiar «ID de la app de Instagram» y «clave secreta de la app de Instagram» (no las de la app de Meta) y cargarlas en Estadísticas → «Conexión de clientes»; registrar la URI `https://marketing-hub.conglomeradocosmart.workers.dev/oauth/instagram/callback`. (2) Mientras la app no tenga acceso avanzado solo conectan cuentas con rol de probador de Instagram; abrirlo a todos exige la revisión de Meta (textos y guion del video: pendientes, a aprobar por Vaneh). (3) Confirmar con la primera consulta real los 5 puntos de la lista del HANDOFF de `cosmart-workers` (seguidores empezaron/dejaron, curva diaria, etc.).
+- Probado con datos simulados (Playwright, 390 y 1280 px): sin scroll horizontal, todos los botones/pestañas/selectores, vista cliente sin conectar, conectar/desconectar, guardar credenciales, Pauta. **No probado contra Instagram real.** SEO: son paneles privados (`/admin/` y `/app/` en robots.txt Disallow + noindex): no aplica.
+
 ## 27/11 (2) — Transcriptor de reels en el admin (pedido de Vaneh, estilo SocialBoost)
 - Nueva sección **Transcriptor** (solo admin de COSMART, menú lateral): pegás uno o varios links de Instagram (uno por línea) → **Transcribir** → texto; botones **Copiar transcripción**, **Traducir** (al español), **Volver a transcribir**, **Limpiar resultados**. `admin/index.html` (`sec-transcribir`), `transcribirReel`/`traducirTexto` en `js/data.js`.
 - Backend (`cosmart-workers/marketing-hub`): `POST /admin/transcribir` y `/admin/traducir`. **Requiere deploy manual con OK de Vaneh + configurar el proveedor que baja el reel** (Instagram no entrega el video a IPs de servidor; probado). Ver HANDOFF del worker.
@@ -1039,6 +1120,14 @@ Las respuestas de otras personas dentro de un hilo de comentarios ahora disparan
 Tarjetas de `Automatizaciones`: Instagram en fucsia (`.ig-card-ig`), Facebook en azul de siempre (`.ig-card-fb`), con etiqueta pegada arriba (`.ig-canal`: Instagram / Facebook / Instagram + Facebook / Instagram · Historias) y la píldora "Palabra clave: …" a la izquierda del interruptor Activa/Pausada. `instagram.js?v=33`. Nota: "recuperar" no pasa de 7 días a propósito (Meta no permite mensaje privado después); un comentario de "1 sem" en Facebook ya tiene 7 días o más.
 - 20/11 (tarde): plantillas "Sistema IA · Instagram" (dos pasos, exige seguir, seguimiento a 60 min con botón a `/hace-que-la-ia-escriba-como-tu-marca`) y "Sistema IA · Facebook" (directo, sin seguir) en "Empezar desde una plantilla". El link de la guía gratuita queda VACÍO a propósito (Vaneh lo pega; el guardado lo exige). Nuevo: botón opcional en el mensaje de seguimiento (`seguimiento1BotonTexto/Url`). `instagram.js?v=34`. Texto aprobado por Vaneh el 20/11 ("dale").
 
+---
+
+## 24/11/2026 — Endurecimiento tras la auditoría (front)
+
+- Contraseña mínima **8** cuando la persona la elige (`signup.html`, `reset.html`, cambio de clave en `js/app.js` y `admin/index.html`); la del backend ya exige lo mismo. Las contraseñas que un admin crea para clientes/colaboradores siguen en 6.
+- Nuevo CI `.github/workflows/validar.yml` (`node --check` de `js/*.js`, `sw.js` y del script module inline de `admin/index.html`).
+- Informe completo y pendientes en `docs/AUDITORIA.md` del repo privado `cosmart-workers` (NO se guarda acá: este repo se publica entero en la web y los `.md` de la raíz quedan públicos). Falta: Términos y Condiciones / Privacidad general + aceptación en el alta (texto a aprobar por Vaneh).
+
 ## 27/11 — Modo emprendedor v1
 - Signup acepta `perfil` (`emprendedor`|`agencia`, default agencia) y lo guarda en la agencia; el login devuelve `agenciaPerfil`; `auth.js` lo guarda. El emprendedor no recibe cliente demo y su admin arranca en "Contenidos propios".
 - `emprendedores.html` (landing, SEO + sitemap + llms.txt) y `signup.html?perfil=emprendedor`. Se replica el panel admin completo; falta decidir qué sobra, proveedores, idioma/moneda por país, soporte propio y arranque guiado (pendiente). Requiere deploy manual de `marketing-hub` (junto con papelera/copias).
@@ -1056,3 +1145,128 @@ Un solo módulo: `js/estados.js` (copia en `apps-cosmart/calendario/js/estados.j
 - Kanban = 12 columnas (unión). Guiones: el vínculo "grabado" ahora es Sin empezar ⇄ Grabado (solo para piezas que no son imagen).
 - Excel (plantillas de Hub y Calendario) actualizadas; el import acepta los nombres viejos.
 - Pendiente: desplegar `marketing-hub` (seeds de demo + conteo del informe mensual con los estados nuevos). Los remix mantienen Idea / En proceso / Publicado.
+
+## 28/11 — Menú del admin simplificado (grupos con pestañas)
+Pedido de Vaneh. Nada se borró ni se reemplazó: cada ítem del menú es un GRUPO (`GRUPOS` en `admin/index.html`) cuyas pestañas abren las MISMAS secciones de siempre; `sincronizarMenu()` (MutationObserver sobre las `sec-*`) mantiene menú y pestañas alineados sin importar quién abrió la sección.
+- **Clientes** → Clientes · Colaboradores · Procesos. **Tareas** → Mis tareas · Tareas COSMART (agencias: "Tareas internas") · Proyectos.
+- **Contenidos COSMART** (agencias: "Contenidos Agencia"; emprendedor: "Contenidos") → Contenidos · Guiones · Dashboard. **Pauta publicitaria** abre la pestaña Pauta del mismo módulo. Automatizaciones, Ideas, CRM Leads, Instrucciones y Configuración siguen.
+- **Inventario** → COSMART: Inventario (iframe de siempre) · Mapa de productos. Resto de cuentas: inventario NATIVO (`sec-productos`, datos en `/data/_cosmart/productos`): uno a uno, Excel (`plantillas/Plantilla_Inventario_Hub.xlsx`, mezcla por SKU/nombre, nunca borra) y "Cargar con IA" (usa `/ai/preguntar`, requiere la API key propia de Claude en Configuración).
+- **Métricas** → Actividad · Informes clientes · Métricas de mails · Panel de ventas · Visitas (las dos últimas solo COSMART admin).
+- **Recursos útiles** → Links · Archivos · Recursos. En el módulo de contenidos embebido, la barra propia queda oculta (la maneja el menú: `window.__hubEmbedTab`) y existe la sección `archivos` (solo archivos) además de `links` (solo links) cuando va dentro del admin (HOSTED).
+- **Módulo Agencias** sacado del menú (pedido). Ojo: ahí vivía la config de precios de Mercado Pago (`guardarPrecioMP`); el código sigue pero sin acceso desde el menú — si hay que cambiar precios, moverlo a Configuración.
+- `data.js` v37 (nuevas `getListaTipo`/`saveListaTipo`), `app.js` v102.
+
+- 28/11 (corrección): la barra propia del módulo embebido (`#embed-tabs`) se ocultaba solo por JS y el CSS `.cp-host #embed-tabs{display:flex!important}` la mostraba (se veía Contenidos/Guiones/Pauta/Dashboard adentro de Pauta y Recursos útiles). Ahora el CSS la oculta. Inventario: pestañas "Inventario" (nativo, para TODAS las cuentas, con plantilla Excel / uno a uno / IA), "Inventario COSMART" (iframe de siempre) y "Mapa de productos" (solo COSMART).
+
+## 28/11 — Gestión, Proveedores y Administración
+Menú "Gestión" (antes "Clientes y colaboradores") con pestañas Clientes · Colaboradores · Proveedores · Administración · Procesos. **Proveedores** y **Administración** son paneles NUEVOS (mini-listas con alta/edición/baja, datos en `/data/_cosmart/proveedores` y `/administracion`; Administración suma ingresos/gastos/pendientes). Pauta Digital: "Planes de campaña" azul y "+ Nueva campaña" roja. Modal de contenido: el Guion va debajo de "Material de referencia" y el modal SIEMPRE abre arriba (también en Calendario).
+
+## 28/11 — Modal de contenido según Remix / Original
+Objetivo: solo Notoriedad · Interacción · Acción (los viejos se traducen al abrir). `aplicarModoClase()`: **Remix** → solo título, objetivo, copy, texto en pantalla, asignar a, notas, comentarios y la lista de remix (cuenta/plataforma/formato ya no son obligatorios); **Contenido original** → todo, sin lista de remix; **Contenidos propios** → no existe la parte de Remix. Aplicado también en Calendario.
+
+## 28/11 — Modal de contenido: filas, campos contraíbles, Transcribir
+Orden: Cuenta · Fecha · Duración (solo video) · Dimensión (desplegable multiselección) · Orgánico/Pauta/Ambos (select `cf-pauta`) en una línea; Plataformas · Ubicación · Formato · Estado; Objetivo · Eje · Tipo en una línea. Eje: Entretener/Informar/Inspirar; Tipo: Comunicacional/Interactivo/De venta/Viral (los viejos se traducen al abrir). Copy, texto en pantalla, guion, prompt y sugerencia son `<details>` contraídos por defecto. Botón "Transcribir" bajo el material de referencia (solo Hub): llama a `transcribirReel` (`/admin/transcribir`, solo admin) con el primer link y deja el texto en el Guion. En Calendario no existe esa función (otro backend).
+
+## 28/11 — Modal de contenido (ajustes)
+Estado junto al título; Plataformas/Ubicación/Formato/Dimensión son desplegables multiselección con resumen (`actualizarDimResumen`); "Abrir teleprompter"/"Abrir en Guiones" quedan a la derecha del título Guion, visibles sin desplegar. El desplegable ¿Remix u original? vuelve a estar SIEMPRE (también en Contenidos propios y es obligatorio); en Contenidos propios solo se oculta la LISTA de remix.
+
+- 28/11: Objetivo · Eje · Tipo ahora van justo debajo del Guion (antes de Cuenta/Fecha). Ojo: un script mío rompió `calendario/app.html` (se pisó un bloque) en el commit a5f7634 de apps-cosmart; se restauró desde abe9320 y se reaplicó bien.
+
+- 28/11 (corrección): la lista de Remix (agregar de a uno, con fecha, link y estado por remix) aparece siempre que se elige "Remix", también en Contenidos propios y abre sola las opciones avanzadas en celular.
+
+- 28/11: la lista de remix también se ve al abrir un contenido que YA tiene remix cargados (aunque no esté marcado como Remix).
+
+- 28/11: fila "Remix u original · Fecha de publicación · Asignar a" bajo el título; la lista de Remix va arriba de Objetivo/Eje/Tipo (tras el Guion).
+
+- 28/11: cada remix tiene su propio "Copy del remix" (desplegable, contraído por defecto; campo `copy` dentro de `remixes[]`) y en celular "+ Agregar remix" va arriba de la lista.
+
+- 28/11: "Transcriptor" también es pestaña del grupo Contenidos (solo admin COSMART); el ítem de menú y el botón dentro de Nuevo contenido siguen.
+
+- 28/11: "Métricas" sube debajo de Pauta publicitaria y "Newsletter" pasa a ser pestaña de Métricas (ya no tiene ítem propio en el menú).
+
+- 28/11: agencias y emprendedores ven el mismo menú SIN lo exclusivo de COSMART (Transcriptor —también el botón dentro de Nuevo contenido—, Newsletter, Panel de ventas, Visitas, Inventario COSMART, Mapa de productos).
+
+- 28/11: "Mis tareas" (Tareas) arranca en "Yo" también para admin y solo muestra lo ASIGNADO a esa persona (o creado por ella sin asignar): lo que creó y está asignado a otra persona/cliente ya no aparece (`matchVerDeMis`). "Todos"/"Equipo" siguen en el selector "Ver de". Tareas internas no cambió.
+
+## 28/11 — Plantilla/Excel de contenidos actualizada
+Misma lógica para contenido original y Remix. Columnas: Título · Remix o original · Fecha · Estado · Cuenta · Plataformas · Ubicación · Formato · Dimensiones · **Objetivo · Eje · Tipo** · Copy · Texto en pantalla · Prompt · Sugerencia · Guion · **Pauta (Orgánico/Pauta/Ambos)** · Links · Notas · Asignar a · **Remix 1/2/3 · Fecha/Link/Estado/Copy**. Listas desplegables en la plantilla. Un Remix solo exige Título (importer); remix del Excel solo pisan los existentes si la fila trae alguno. Valores viejos (Idea, Engagement, Institucional…) se traducen. Export con las mismas columnas. Hecho también en Calendario (sin "Asignar a").
+
+- 28/11: Tareas → pestañas "Únicas" (sin repetición) y "Recurrentes" (diaria/semanal/mensual/anual…) sobre la misma sección Mis tareas (`window.__misTareasModo`); las tareas con `recurrencia` ya no se mezclan con las únicas. Desde Recurrentes, "+ Nueva tarea" arranca con repetición mensual. Contenidos asignados van siempre en Únicas. No se tocó ningún dato.
+
+- 28/11: links directos a una sección del panel del cliente: `app/index.html?client=<id>&open=plan` (Plan de ejecución), `&open=reportes`, `&open=planes` (Pauta Digital → Planes de campaña). Si no hay sesión, `requireAuth` guarda el destino (`sessionStorage.mh_next`) y `login.html` vuelve ahí tras iniciar sesión (solo rutas /app/ o /admin/index.html). Martín Cañeque = cliente `mc`.
+
+- 28/11: "Link de lectura" del Plan de ejecución (botón en la sección Plan + `plan.html` pública con iframe sandbox). Usa `/plan-link/:clientId` y `/publico/plan/:token` de marketing-hub (requiere ese deploy). data.js v38, app.js v114.
+
+- 28/11: Banco de contenidos: al cambiar un estado NO se mueve a otro mes. Se recuerda qué meses/años están abiertos (localStorage `mh_banco_ab_<clientId>`, también al reentrar) y se conserva la posición de scroll. También en Calendario.
+
+- 29/11: iPhone/Safari: los desplegables del formulario de contenido (Plataformas/Ubicación/Formato/Dimensión y Copy/Texto/Guion/Prompt/Sugerencia) ya no dependen del toggle nativo de <details>: un handler JS abre/cierra al tocar el <summary>; en celular el panel de opciones se despliega EN LÍNEA (position:static). No se pudo probar en WebKit real (solo Chromium con perfil iPhone).
+- 29/11: Panel de control de Automatizaciones: bloque "Por canal" (Instagram / Facebook / ambos) con totales sumando las reglas y botón "Copiar resumen" (texto para pegar en ChatGPT). Son totales históricos por regla, no por fecha. `instagram.js?v=35`.
+
+- 29/11: "Duplicados" pasó adentro del menú Excel de Contenidos ("🧹 Buscar duplicados"); ya no es un botón suelto en la barra (Hub; Calendario tiene otra barra y no se tocó).
+
+- 29/11: Contenidos (banco): se sacó el selector "Vistas" (siempre lista) y la barra queda en UNA línea: Buscar · Filtros · Orden (Orden solo en el banco; antes estaba bajo el contador). Kanban sigue en el código pero sin acceso desde la barra. Calendario no se tocó (barra distinta).
+
+- 29/11: "Orgánico o pauta" y "Orden" pasaron DENTRO del panel Filtros (ya no hay selector Orgánico ni Orden sueltos). La barra del banco queda: Buscar · Filtros. "Limpiar filtros" vuelve Orgánico/Pauta a Orgánico y no toca el Orden.
+
+- 29/11: El botón Excel de Contenidos va al lado del desplegable "Banco de contenidos" (`window.__contExcelBtn`, se inserta en `#cont-selectores`), ya no está en la barra de arriba.
+
+- 29/11: Filtros: nuevo "Asignado a" (Todos / Sin asignar / cada persona con contenidos asignados); botón Filtros solo con ícono (embudo) del alto del buscador y con contador; desplegables de sección y del formulario de Nuevo contenido menos altos (34 px escritorio / 38 px celular).
+
+## 01/12/2026 — Potenciales redes sociales (CRM + Automatizaciones)
+- CRM Leads tiene arriba dos pestañas: "Email marketing y verticales" (tablero de siempre) y "Potenciales redes sociales" (lista de quienes comentaron / escribieron por privado, etiqueta "Potencial cliente"). Front: `js/potenciales.js` (módulo, Excel con SheetJS, filtros, seguimiento, nota, "Pasar al CRM", Excel semanales). API en `data.js` (`getPotenciales`, `getPotencialSemana`, `sincronizarPotenciales`, `actualizarPotencial`, `potencialAlCrm`).
+- Automatizaciones > Contactos: botón "Descargar Excel" (xlsx real) + "CSV" aparte.
+- Backend (`cosmart-workers`, `potenciales-redes.js`): sale de la base `_ig_ct:*`; cada lunes (rama semanal de `scheduled()`) guarda el snapshot `_pot_sem:<fecha>` (26 semanas). Mensajes privados sin automatización se registran desde ahora (últimas ~50 conversaciones por sondeo). Nombre: solo si Instagram lo devuelve ("—" si no). Requiere deploy manual de `marketing-hub`.
+- (01/12, tarde) Potenciales: columnas "¿Se le envió el 1er mensaje?", "¿Contestó?", "¿Terminó la automatización?" y "Etapa" (tabla, Excel y filtro "Toda etapa → A mitad (para recordarles)"). Contestó = tocó el botón del 1er mensaje.
+- (01/12, noche) Potenciales: botón 💬 Escribir por persona (modal con la conversación real traída de Instagram y envío de DM desde el Hub; si pasaron >24 h reintenta con etiqueta HUMAN_AGENT; al enviar marca seguimiento 'contactado'). Solo Instagram, solo contactos con ID numérico.
+- (01/12) Chat de Potenciales: si falta el ID numérico lo busca en /conversations (resolverId). Human Agent ya figura agregado en la app de Meta ('Listo para prueba').
+
+
+
+
+## 27/11 — Modo emprendedor: menú propio (pedido de Vaneh) — adaptado al menú por grupos del 28/11
+- **Solo `agenciaPerfil === 'emprendedor'`** (agencias y COSMART no cambian). Se aplica sobre `GRUPOS` en `admin/index.html` (bloque `if (esPerfilEmp)` justo después de `grupoDe`).
+- **Clientes no va** (el grupo pasa a llamarse **Equipo**: Colaboradores · Procesos). **Proyectos y Informes de clientes no van.** **"Mis tareas" y "Tareas internas" = una sola "Tareas"** (`internas`, sin el filtro de verticales de COSMART).
+- **"Métricas" → "Reportes y métricas"**, con 4 pestañas: **Métricas** (el Dashboard del panel de cliente, principal) · **Inicio** · **Reportes** · **Actividad** (la sección de siempre). Las tres primeras son pestañas `embed` (`dashboard`, `home`, `reportes`) del mismo módulo de Contenidos propios (`window.__hubEmbedTab` → `renderSection`). En el grupo Contenidos el emprendedor ve solo Contenidos y Guiones (el Dashboard pasó a Métricas).
+- **Productos**: el emprendedor usa el **Inventario propio** (sec `productos`; uno a uno, Excel o "Cargar con IA") — es lo que pidió como "mapa de productos propio". No hay un módulo aparte (se había armado `js/mapa-productos.js` sobre la misma clave `/data/_cosmart/productos` y se sacó al unificar con el inventario nativo, para no tener dos pantallas sobre los mismos datos).
+- Recorrido de bienvenida propio (sin clientes ni "Cliente Demo"). En el Dashboard de Contenidos propios se sacó el "Cliente: _cosmart".
+- Probado en simulación local (servidor falso), desktop y mobile 390 px, sin scroll horizontal. **Falta probarlo con una cuenta emprendedor real** (la demo de `emprendedores.html` sirve).
+- Pendiente (no pedido): el "Inicio" del emprendedor muestra contadores de contenidos; si querés prioridades/links propios hay que definirlo. "Pauta publicitaria" sigue en su menú.
+- (01/12) Potenciales: filtro 'Comentaron y no se abrió el chat (revisar)' + columnas ¿Chat abierto? y Revisar en tabla y Excel (sinChat() en potenciales-redes.js).
+- (02/12) Potenciales: la lista ya no calcula etapas al cargar (era lo que la hacía tardar y caer en 'Sin conexión'); las completa en segundo plano con POST /admin/potenciales/etapas en tandas de 40.
+- 01/12: pestaña Contactos de Automatizaciones: botón "💬 Escribir" por fila (reusa el chat `potChat` de `potenciales.js`, hecho en otra sesión). `instagram.js?v=36`. Pendiente de verificar: Contactos mostraba 700 personas vs 1.815 "comentarios atendidos" del panel (cuenta comentarios, no personas únicas; falta confirmar si los comentarios recuperados de Facebook se anotan como contactos).
+- 01/12: BUG del chat (Potenciales y Contactos): mostraba SIEMPRE la última conversación de la cuenta porque Meta ignora `user_id` en `/conversations`; ahora el backend elige la conversación donde participa el ID de la persona (con fallback a la lista de 50) y devuelve `sinConversacion` si no hay. `potenciales.js?v=6`. Test agregado.
+- (02/12) Estadísticas: se sacó la línea fija 'Falta el permiso...' del front (afirmaba algo que no se sabe); el aviso lo da el backend con el error real de Meta. marketing-hub desplegado (1597b92).
+
+## 04/12 — Prospección: modo oscuro y mobile
+Pedido de Vaneh: en oscuro y celular no se entendía. Link del negocio con color de tema (antes azul del navegador), etiquetas con contraste, y en mobile (≤700px) tarjetas con grilla 2×2 (Demo/Envío/Respuesta/Próxima acción), chips en una fila deslizable, filtros en 2 columnas, botones grandes. CSS `.pro-*` al final de `css/style.css` (v66), clases nuevas en `js/prospeccion.js` (v2). Escritorio sin cambios de estructura.
+
+## 04/12 — Prospección: edición en la grilla
+Demo (+verificada), Envío (fecha/canal), Respuesta (fecha/texto), Próxima acción (texto/fecha) y nombre (✎) se editan directo en la grilla y guardan al cambiar (`proCampo` en `js/prospeccion.js` v3). Siguen siendo solo datos: no envía nada.
+- 05/12: plantillas "Sistema IA" (IG y FB) ya traen el link de la guía gratuita: `https://training.cosmart.com.ar/descargas/guiagratuita-voz-de-marca` (form → gracias con descarga del PDF de R2 `leadmagnets/voz-de-marca.pdf`; su botón final lleva a `/hace-que-la-ia-escriba-como-tu-marca`). `instagram.js?v=37`.
+- 05/12: botón "⚡ Crear las 2 reglas «Sistema IA»" en Automatizaciones (crea y ACTIVA las dos plantillas con un clic, pide confirmación; no duplica si ya existen por nombre). OJO: `limpiarRegla` separa las respuestas públicas por línea Y por coma: las variantes no pueden llevar comas (se corrigió la variante 2). `instagram.js?v=38`.
+
+## 05/12 — Seguidores IG: reanudar importación y guardar ficha (rama `claude/seguidores-ig-reanudar`)
+Cliente: `js/seguidores-ig.js` v2 — lotes de **1.000** (antes 5.000), huella de los archivos, reintentos automáticos de un lote (red/tiempo/«guardando el anterior»), detección de «importación sin cerrar» al elegir los archivos (banner «se retoma desde ahí»), el cierre manda `validosEsperados`; si se corta, el mensaje explica que queda «Sin cerrar» sin bajas y que se retoma eligiendo los mismos archivos. `js/data.js` v45: el 409 genérico «Los contenidos cambiaron» ya no tapa los mensajes de `/admin/seguidores-ig`. El «Failed to fetch» de la ficha era del worker (falta `PUT` en CORS): detalle en el HANDOFF de `cosmart-workers`. Requiere deploy del worker para funcionar.
+
+## 06/12 — Subtareas: asignación otra vez visible y modales de tarea más anchos
+Bug (desde el 18/11, commit a586a6a): en los modales de tarea del admin (Mis Tareas, Nueva tarea, Gestión COSMART) el selector «asignado» de cada subtarea envolvía las opciones en `escapeHtml(...)`; dentro de un `<select>` eso deja el selector VACÍO (solo se veía la flechita). Se quitó el `escapeHtml` (la función `opcionesYoYColaboradoresHtml` ya escapa cada dato). Además: select legible (12 px, con borde, hasta 170 px), filas con `flex-wrap`, y los 3 modales pasan de 440/460 a 760 px (botones del pie con wrap). En celular el selector va en su propia línea. CSS al final de `style.css` (v68). El panel del cliente y la app Calendario no tenían el bug.
+
+## 10/12 — Prospección: guardar ficha
+- «Guardar ficha» cierra el modal y muestra cartel verde (rojo si falla). Antes el aviso quedaba detrás del modal.
+- `data.js` convertía TODO 409 en «Los contenidos cambiaron…»; ahora `/admin/prospeccion` muestra el motivo real (ej. «Esos datos coinciden con otra ficha: X», duplicado por sitio/redes/mail). data.js sube a `?v=48`.
+- Lista de verticales de la ficha (`proVertList`) ampliada (Brújula, Rumbo Voraz, ComuniCOS, Talent, Shows, MPG, Home COSMART, BienSmart, VAMA Academy). Sigue siendo texto libre.
+
+## 10/12 — Prospección para clientes artistas (panel de cliente)
+- Nuevo campo **Categoría del cliente** (Empresa / Emprendimiento / Artista / Profesional) en «Nuevo cliente» y «Editar cliente» (admin). Define qué módulos extra se habilitan; hoy solo `artista`.
+- Si `STATE.client.categoria === 'artista'`, el CRM del panel de cliente muestra pestañas **Contactos | Prospección** (`renderCrmSeccion` en `js/app.js`). La Prospección es `js/busquedas.js`: lista de «búsquedas artísticas» (lugar/productora/festival/casting, qué buscan, fecha, cachet, estado, contacto/respuesta, próxima acción, historial). Igual que la de admin pero SIN demo, SIN vertical COSMART, SIN «convertir a cliente». Nada envía mensajes.
+- Datos: `/data/<clientId>/busquedas` (lista completa, endpoint genérico → aislamiento por cliente y capa offline ya resueltos). `data.js` sube a `?v=49`, `app.js` a `?v=126`.
+- Para habilitar a otro artista: Editar cliente → Categoría = Artista. Para sumar otro módulo por categoría, colgarlo del mismo chequeo en `renderCrmSeccion`.
+- Pendiente: Germán Aquino debe tener `categoria = artista` (se carga desde Editar cliente). Requiere deploy de `marketing-hub` (rama `claude/cliente-categoria`) para que el ALTA nueva guarde la categoría; la edición ya funciona sin deploy.
+
+## 10/12 — Postulaciones (clientes artistas)
+- Tercera pestaña del CRM del panel de cliente artista: **Contactos | Prospección | Postulaciones**. «Prospección» = a quién le vamos a mandar propuesta; «Postulaciones» = búsquedas YA ACTIVAS (avisos, castings, convocatorias, productoras que piden artista) a las que el cliente se postula. Modelo copiado de la planilla de postulaciones de Vaneh.
+- `js/postulaciones.js` (misma mecánica que `busquedas.js`): empresa, oportunidad, tipo, modalidad, publicación, cachet, link del aviso, estado (Para evaluar → Aprobada para enviar → Falta información → Postulada → Respondió → Seleccionado → Cerrada → Descartada), prioridad, qué se envía, canal, enviada el, respuesta, próximo paso, notas e historial. Nada envía mensajes.
+- Datos: `/data/<clientId>/postulaciones` (endpoint genérico, sin cambios de backend). `data.js` `?v=50`, `app.js` `?v=127`.
+- Pendiente posible: importar la planilla de Vaneh (Excel/Sheet) a esta lista.
+- 10/12: botón **«Pasar a Contactos (CRM)»** en la ficha de Prospección y de Postulaciones (clientes artistas). Crea un contacto en `/data/<clientId>/leads` (etapa «Nuevo», origen «Prospección»/«Postulación», con nombre, empresa, mail/teléfono y notas) y marca la ficha (`crmId`, `crmEn`) para no duplicar; la ficha se mantiene. `busquedas.js ?v=3`, `postulaciones.js ?v=3`.
+- 10/12: el botón «→ Contactos» también está en cada fila de las tablas (sin abrir la ficha); la fila pasa a «✓ En Contactos». `busquedas.js ?v=4`, `postulaciones.js ?v=4`.

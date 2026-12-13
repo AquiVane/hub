@@ -1,6 +1,6 @@
 import { WORKER_URL, DEMO_MODE } from './firebase.js';
 import { getSessionToken } from './auth.js';
-import * as offline from './offline.js?v=20';
+import * as offline from './offline.js?v=21';
 
 // ── Worker API helper ─────────────────────────────────────────
 // Timeout duro de 20s: sin esto, un solo endpoint que se cuelgue del
@@ -47,7 +47,7 @@ async function rawApi(method, path, body = null, base = undefined) {
   }
   const data = await res.json().catch(() => ({}));
   if (res.status === 401 && !/^\/auth\//.test(path)) avisarSesionVencida();
-  if (!res.ok) { const error = new Error(res.status === 409 ? 'Los contenidos cambiaron. Tus cambios quedan pendientes; revisá el conflicto antes de guardar.' : data.error || 'Error del servidor'); error.status=res.status; error.code=data.code; throw error; }
+  if (!res.ok) { const error = new Error(res.status === 409 && !/^\/admin\/(seguidores-ig|prospeccion)/.test(path) ? 'Los contenidos cambiaron. Tus cambios quedan pendientes; revisá el conflicto antes de guardar.' : data.error || 'Error del servidor'); error.status=res.status; error.code=data.code; throw error; }
   return data;
 }
 
@@ -297,6 +297,24 @@ export async function saveRecursos(clientId, lista) {
 export async function getLeadsCliente(clientId) {
   if (DEMO_MODE) return getDemoData(clientId).leads || [];
   return api('GET', `/data/${clientId}/leads`);
+}
+// ── Prospección del cliente (módulo por categoría: artista). Lista de «búsquedas» propia de cada cliente ──
+export async function getBusquedasCliente(clientId) {
+  if (DEMO_MODE) return getDemoData(clientId).busquedas || [];
+  return api('GET', `/data/${clientId}/busquedas`);
+}
+export async function saveBusquedasCliente(clientId, lista) {
+  if (DEMO_MODE) { const d = getDemoData(clientId); d.busquedas = lista; saveDemoData(clientId, d); return; }
+  await api('POST', `/data/${clientId}/busquedas`, lista);
+}
+// Postulaciones del cliente (módulo por categoría: artista): búsquedas ya activas a las que se postula.
+export async function getPostulacionesCliente(clientId) {
+  if (DEMO_MODE) return getDemoData(clientId).postulaciones || [];
+  return api('GET', `/data/${clientId}/postulaciones`);
+}
+export async function savePostulacionesCliente(clientId, lista) {
+  if (DEMO_MODE) { const d = getDemoData(clientId); d.postulaciones = lista; saveDemoData(clientId, d); return; }
+  await api('POST', `/data/${clientId}/postulaciones`, lista);
 }
 export async function saveLeadsCliente(clientId, lista) {
   if (DEMO_MODE) { const d = getDemoData(clientId); d.leads = lista; saveDemoData(clientId, d); return; }
@@ -663,6 +681,17 @@ export async function saveIdea(clientId, idea, knownList, tipo = 'ideas') {
   return idea;
 }
 
+// Lista genérica por tipo (ej. 'productos' del Inventario): se lee y se guarda COMPLETA en un solo pedido.
+export async function getListaTipo(clientId, tipo) {
+  if (DEMO_MODE) return [];
+  const r = await api('GET', `/data/${clientId}/${tipo}`);
+  return Array.isArray(r) ? r : [];
+}
+export async function saveListaTipo(clientId, tipo, lista) {
+  if (DEMO_MODE) return { ok: true };
+  return api('POST', `/data/${clientId}/${tipo}`, lista);
+}
+
 export async function deleteIdea(clientId, id, knownList, tipo = 'ideas') {
   if (DEMO_MODE) {
     const data = getDemoData(clientId);
@@ -807,6 +836,11 @@ export async function enviarResumenEquipoManual(dias = 30) {
 export async function getEmailStats(dias = 30) {
   if (DEMO_MODE) return { desde: '', hasta: '', porCampana: [], demografiaEuforia: null };
   return api('GET', `/admin/email-stats?dias=${dias}`);
+}
+
+export async function getEmailRegistro(dias = 7) {
+  if (DEMO_MODE) return { rangoDesde: '', rangoHasta: '', total: 0, envios: [] };
+  return api('GET', `/admin/email-registro?dias=${dias}`);
 }
 
 // Proxy a la config de la campaña "Marketing + IA de 0 a 100" (Training) --
@@ -982,27 +1016,19 @@ export async function getVisitas(dias) {
 }
 
 // ── Transcriptor de reels (27/11) ──
-// Pedido directo (sin la cola offline: no tiene sentido reintentar una transcripción más tarde) y con hasta 2 min de espera:
-// bajar el reel + transcribir tarda más que los 20 s que espera api().
-async function pedidoLargo(path, body) {
-  const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 120000);
-  try {
-    const res = await fetch(WORKER_URL + path, { method: 'POST', headers: { Authorization: 'Bearer ' + getSessionToken(), 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: ctl.signal });
-    const d = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(d.error || 'No se pudo completar. Probá de nuevo.');
-    return d;
-  } catch (e) {
-    throw e.name === 'AbortError' ? new Error('Tardó demasiado. Probá de nuevo en un rato.') : e;
-  } finally { clearTimeout(t); }
-}
 export async function transcribirReel(url) {
   if (DEMO_MODE) return { ok: true, texto: 'Texto de ejemplo', idioma: 'en' };
-  return pedidoLargo('/admin/transcribir', { url });
+  return api('POST', '/admin/transcribir', { url });
 }
 export async function traducirTexto(texto, de) {
   if (DEMO_MODE) return { ok: true, texto: 'Texto de ejemplo' };
-  return pedidoLargo('/admin/traducir', { texto, de });
+  return api('POST', '/admin/traducir', { texto, de });
 }
+
+// Link de lectura al Plan de ejecución (sin login): ver plan-link.js en marketing-hub.
+export async function getPlanLink(clientId) { return api('GET', `/plan-link/${clientId}`); }
+export async function crearPlanLink(clientId, permanente = false) { return api('POST', `/plan-link/${clientId}`, { permanente }); }
+export async function quitarPlanLink(clientId) { return api('DELETE', `/plan-link/${clientId}`); }
 
 export async function saveLead(lead) {
   if (DEMO_MODE) return { ok: true };
@@ -1114,6 +1140,32 @@ export async function getContactosInstagram({ q = '', estado = '', regla = '', c
   if (q) p.set('q', q); if (estado) p.set('estado', estado); if (regla) p.set('regla', regla); if (cursor) p.set('cursor', cursor);
   return api('GET', `/admin/instagram/contactos${p.toString() ? '?' + p : ''}`);
 }
+// ── Potenciales redes sociales (CRM) ──
+// Potenciales se lee SIEMPRE en vivo (sin la caché sin conexión): una copia vieja podía mostrar «Nuevo» a alguien ya confirmado como «Contactado»
+// y hacer que se le mandara dos veces la misma propuesta. Sin conexión da error (el panel avisa) en vez de mostrar datos viejos como si fueran actuales.
+export async function getPotenciales() { if (DEMO_MODE) return { total: 0, items: [], semanas: [] }; return rawApi('GET', '/admin/potenciales'); }
+export async function getPotencialSemana(id) { return api('GET', `/admin/potenciales/semanas/${encodeURIComponent(id)}`); }
+export async function sincronizarPotenciales() { return api('POST', '/admin/potenciales/sincronizar'); }
+export async function actualizarPotencial(body) { return rawApi('POST', '/admin/potenciales/contacto', body); }
+export async function completarEtapasPotenciales() { return api('POST', '/admin/potenciales/etapas'); }
+export async function conversacionPotencial(usuario) { return rawApi('GET', '/admin/potenciales/conversacion?usuario=' + encodeURIComponent(usuario)); }
+export async function mensajePotencial(usuario, texto, reenviar = false) { return rawApi('POST', '/admin/potenciales/mensaje', { usuario, texto, ...(reenviar ? { reenviar: true } : {}) }); }
+// ── Prospección (CRM): negocios a los que se les va a proponer algo. Ninguna de estas llamadas contacta a nadie. ──
+export async function getProspectos(q = {}) { if (DEMO_MODE) return { total: 0, items: [], resumen: {}, estados: [] }; const p = new URLSearchParams(); Object.entries(q).forEach(([k, v]) => { if (v) p.set(k, v); }); return api('GET', '/admin/prospeccion' + (p.toString() ? '?' + p : '')); }
+export async function crearProspecto(body) { return api('POST', '/admin/prospeccion', body); }
+export async function guardarProspecto(id, body) { return api('PUT', `/admin/prospeccion/${encodeURIComponent(id)}`, body); }
+export async function borrarProspecto(id) { return api('DELETE', `/admin/prospeccion/${encodeURIComponent(id)}`); }
+export async function notaProspecto(id, texto) { return api('POST', `/admin/prospeccion/${encodeURIComponent(id)}/nota`, { texto }); }
+export async function importarProspectos(items, aplicar) { return api('POST', '/admin/prospeccion/importar', { items, aplicar: aplicar === true }); }
+// «Interesados Apps» (10/12/2026): personas a las que se les va a escribir a mano; privado, solo admin, sin caché en el dispositivo.
+export async function getInteresados(q = {}) { if (DEMO_MODE) return { total: 0, coinciden: 0, items: [], resumen: {}, paises: [], hayMas: false }; const p = new URLSearchParams(); Object.entries(q).forEach(([k, v]) => { if (v) p.set(k, v); }); return api('GET', '/admin/interesados' + (p.toString() ? '?' + p : '')); }
+export async function crearInteresado(body) { return api('POST', '/admin/interesados', body); }
+export async function guardarInteresado(id, body) { return api('PUT', `/admin/interesados/${encodeURIComponent(id)}`, body); }
+export async function borrarInteresado(id) { return api('DELETE', `/admin/interesados/${encodeURIComponent(id)}`); }
+export async function notaInteresado(id, texto) { return api('POST', `/admin/interesados/${encodeURIComponent(id)}/nota`, { texto }); }
+export async function importarInteresados(items, aplicar) { return api('POST', '/admin/interesados/importar', { items, aplicar: aplicar === true }); }
+export async function convertirProspecto(id, body) { return api('POST', `/admin/prospeccion/${encodeURIComponent(id)}/convertir`, body); }
+export async function potencialAlCrm(usuario) { return api('POST', '/admin/potenciales/crm', { usuario }); }
 export async function descargarContactosInstagram() {
   if (DEMO_MODE) throw new Error('En modo demo no hay contactos.');
   const res = await fetch(WORKER_URL + '/admin/instagram/contactos/csv', { headers: { Authorization: 'Bearer ' + getSessionToken() } });
@@ -1145,4 +1197,38 @@ export async function getAdsConfig() { if (DEMO_MODE) return { metricas: [], cat
 export async function setAdsConfig(metricas) { return api('POST', '/admin/ads/config', { metricas }); }
 export async function getAdsInsights(cuenta, desde, hasta, fresco = false) {
   return api('GET', `/admin/ads/insights?cuenta=${encodeURIComponent(cuenta)}&desde=${desde}&hasta=${hasta}${fresco ? '&fresco=1' : ''}`);
+}
+
+// Métricas de Google Ads (11/12): las manda un script que corre dentro de Google Ads con una clave propia (hubgads_).
+export async function getGoogleAdsClaves() { if (DEMO_MODE) return { claves: [] }; return api('GET', '/admin/ads/google/claves'); }
+export async function crearGoogleAdsClave(nombre) { return api('POST', '/admin/ads/google/claves', { nombre }); }
+export async function revocarGoogleAdsClave(id) { return api('DELETE', `/admin/ads/google/claves/${encodeURIComponent(id)}`); }
+export async function getGoogleAdsCuentas() { if (DEMO_MODE) return { cuentas: [] }; return api('GET', '/admin/ads/google/cuentas'); }
+export async function getGoogleAdsInsights(cuenta, desde, hasta) {
+  return api('GET', `/admin/ads/google/insights?cuenta=${encodeURIComponent(cuenta)}&desde=${desde}&hasta=${hasta}`);
+}
+
+// ── Estadísticas de Instagram (orgánico) ─────────────────────────────────────
+// clientId null = la cuenta de la propia agencia (la conectada en Automatizaciones); con clientId = la cuenta que conectó ese cliente.
+const igBase = clientId => (clientId ? `/clientes/${encodeURIComponent(clientId)}/instagram/estadisticas` : '/admin/instagram/estadisticas');
+export async function getIgEstadisticas(clientId, dias, fresco = false) { return api('GET', `${igBase(clientId)}?dias=${dias}${fresco ? '&fresco=1' : ''}`); }
+export async function getIgPublicaciones(clientId, fresco = false) { return api('GET', `${igBase(clientId)}/publicaciones?limite=30${fresco ? '&fresco=1' : ''}`); }
+export async function getIgClientes() { return api('GET', '/admin/instagram/clientes'); }
+export async function getIgClienteEstado(clientId) { return api('GET', `/clientes/${encodeURIComponent(clientId)}/instagram`); }
+export async function conectarIgCliente(clientId, volver) { return api('POST', `/clientes/${encodeURIComponent(clientId)}/instagram/conectar`, { volver }); }
+export async function desconectarIgCliente(clientId) { return api('DELETE', `/clientes/${encodeURIComponent(clientId)}/instagram`); }
+export async function getIgAppClientes() { return api('GET', '/admin/instagram/clientes/app'); }
+export async function setIgAppClientes(appId, appSecret) { return api('POST', '/admin/instagram/clientes/app', { appId, appSecret }); }
+
+// Mapas de calor (sección "MAPAS DE CALOR"): agregados de hm.js. params = filtros + vista (ver worker mapas-calor.js)
+export async function getMapasCalor(params = {}) {
+  const qs = new URLSearchParams();
+  Object.entries(params).forEach(([k, v]) => { if (v !== '' && v != null) qs.set(k, v); });
+  return api('GET', '/admin/hm/datos?' + qs.toString());
+}
+
+// ── Seguidores IG (CRM, solo admin): se llama SIN la caché sin conexión, para que 31.000 filas de personas no queden guardadas en el dispositivo ──
+export async function segIg(method, path, body) {
+  if (DEMO_MODE) return { items: [], total: 0, totalRegistros: 0, fotos: [], cohortes: [], totales: {}, cobertura: {} };
+  return rawApi(method, '/admin/seguidores-ig' + path, body === undefined ? null : body);
 }

@@ -27,7 +27,7 @@
   <script>if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('/sw.js'));}</script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="../css/style.css?v=46">
+  <link rel="stylesheet" href="../css/style.css?v=71">
   <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
 <style>
   .cp-skeleton { display:flex; flex-direction:column; gap:12px; padding:4px 0; pointer-events:none; }
@@ -51,62 +51,44 @@
     <div class="sidebar-panel-label" style="font-size:10px;text-transform:uppercase;letter-spacing:1.5px;padding:0 16px 12px;">Panel administrador</div>
     <nav class="nav-section">
       <div class="nav-section-label">Menú</div>
-      <button class="nav-item active" onclick="showSection('clientes')">
-        <i data-lucide="users" class="nav-icon"></i><span>Clientes</span>
+      <button class="nav-item active" data-grupo="clientes" onclick="irGrupo('clientes')">
+        <i data-lucide="users" class="nav-icon"></i><span>Gestión</span>
       </button>
-      <button class="nav-item" onclick="showSection('colaboradores')">
-        <i data-lucide="user-cog" class="nav-icon"></i><span>Colaboradores</span>
+      <button class="nav-item" data-grupo="tareas" id="navMisTareasBtn" onclick="irGrupo('tareas')">
+        <i data-lucide="list-checks" class="nav-icon"></i><span>Tareas</span>
       </button>
-      <button class="nav-item" id="navMisTareasBtn" onclick="showSection('mistareas')">
-        <i data-lucide="list-checks" class="nav-icon"></i><span>Mis tareas</span>
+      <button class="nav-item" data-grupo="contenidos" onclick="irGrupo('contenidos')">
+        <i data-lucide="clapperboard" class="nav-icon"></i><span id="navContenidosLabel">Contenidos</span>
       </button>
-      <button class="nav-item" id="navInternasBtn" onclick="showSection('internas')">
-        <i data-lucide="building-2" class="nav-icon"></i><span id="navGestionInternaLabel">Gestión COSMART</span>
+      <button class="nav-item" data-grupo="pauta" onclick="irGrupo('pauta')">
+        <i data-lucide="megaphone" class="nav-icon"></i><span>Pauta publicitaria</span>
       </button>
-      <button class="nav-item" onclick="showSection('contenidospropios');abrirContenidosPropiosAdmin();">
-        <i data-lucide="clapperboard" class="nav-icon"></i><span>Contenidos propios</span>
-      </button>
-      <button class="nav-item" onclick="showSection('instagram')">
-        <i data-lucide="message-circle" class="nav-icon"></i><span>Automatizaciones</span>
-      </button>
-      <button class="nav-item" id="navLinksArchivosBtn" onclick="showSection('contenidospropios');abrirLinksArchivosAdmin();">
-        <i data-lucide="folder-open" class="nav-icon"></i><span>Links y Archivos</span>
-      </button>
-      <button class="nav-item" onclick="showSection('mapa')">
-        <i data-lucide="map" class="nav-icon"></i><span>Mapa de productos</span>
-      </button>
-      <button class="nav-item" id="navInventarioBtn" onclick="showSection('inventario')">
-        <i data-lucide="package-search" class="nav-icon"></i><span>Inventario COSMART</span>
-      </button>
-      <button class="nav-item" onclick="showSection('proyectos')">
-        <i data-lucide="rocket" class="nav-icon"></i><span>Proyectos</span>
-      </button>
-      <button class="nav-item" onclick="showSection('procesos')">
-        <i data-lucide="list-tree" class="nav-icon"></i><span>Procesos</span>
-      </button>
-      <button class="nav-item" onclick="showSection('ideas')">
-        <i data-lucide="lightbulb" class="nav-icon"></i><span>Ideas</span>
-      </button>
-      <button class="nav-item" id="navCrmBtn" onclick="showSection('crm')">
-        <i data-lucide="target" class="nav-icon"></i><span>CRM Leads</span>
-      </button>
-      <button class="nav-item" onclick="showSection('actividad')">
-        <i data-lucide="activity" class="nav-icon"></i><span>Actividad</span>
-      </button>
-      <button class="nav-item" onclick="showSection('informes')">
-        <i data-lucide="mail-check" class="nav-icon"></i><span>Informes clientes</span>
+      <button class="nav-item" data-grupo="metricas" onclick="irGrupo('metricas')">
+        <i data-lucide="bar-chart-3" class="nav-icon"></i><span>Métricas</span>
         <span class="badge" id="informesBadge" style="display:none;"></span>
       </button>
-      <button class="nav-item" onclick="showSection('email-stats')">
-        <i data-lucide="bar-chart-3" class="nav-icon"></i><span>Métricas</span>
+      <button class="nav-item" data-grupo="instagram" onclick="irGrupo('instagram')">
+        <i data-lucide="message-circle" class="nav-icon"></i><span>Automatizaciones</span>
       </button>
-      <button class="nav-item" onclick="showSection('recursos')">
-        <i data-lucide="folder-open" class="nav-icon"></i><span>Recursos</span>
+      <button class="nav-item" data-grupo="estadisticas" onclick="irGrupo('estadisticas')">
+        <i data-lucide="line-chart" class="nav-icon"></i><span>Estadísticas</span>
       </button>
-      <button class="nav-item" onclick="showSection('instrucciones')">
+      <button class="nav-item" data-grupo="inventario" id="navInventarioBtn" onclick="irGrupo('inventario')">
+        <i data-lucide="package-search" class="nav-icon"></i><span>Inventario</span>
+      </button>
+      <button class="nav-item" data-grupo="ideas" onclick="irGrupo('ideas')">
+        <i data-lucide="lightbulb" class="nav-icon"></i><span>Ideas</span>
+      </button>
+      <button class="nav-item" data-grupo="crm" id="navCrmBtn" onclick="irGrupo('crm')">
+        <i data-lucide="target" class="nav-icon"></i><span>CRM Leads</span>
+      </button>
+      <button class="nav-item" data-grupo="recursos" onclick="irGrupo('recursos')">
+        <i data-lucide="folder-open" class="nav-icon"></i><span>Recursos útiles</span>
+      </button>
+      <button class="nav-item" data-grupo="instrucciones" onclick="irGrupo('instrucciones')">
         <i data-lucide="map" class="nav-icon"></i><span>Instrucciones</span>
       </button>
-      <button class="nav-item" onclick="showSection('config')">
+      <button class="nav-item" data-grupo="config" onclick="irGrupo('config')">
         <i data-lucide="settings" class="nav-icon"></i><span>Configuración</span>
       </button>
     </nav>
@@ -156,6 +138,9 @@
     </div>
 
     <div class="content">
+
+      <!-- Pestañas del grupo de menú activo (Clientes, Tareas, Contenidos, Métricas, Recursos útiles…) -->
+      <div id="grupoTabs" class="tabs grupo-tabs hidden"></div>
 
       <!-- Clientes -->
       <div id="sec-clientes">
@@ -267,7 +252,7 @@
       <!-- Tareas internas COSMART (no atadas a ningún cliente) -->
       <div id="sec-internas" class="hidden">
         <div class="flex items-center gap-8" style="flex-wrap:nowrap;margin-bottom:14px;">
-          <h2 style="font-size:18px;font-weight:700;flex-shrink:0;" id="secGestionInternaLabel">Gestión COSMART</h2>
+          <h2 style="font-size:18px;font-weight:700;flex-shrink:0;" id="secGestionInternaLabel">Tareas COSMART</h2>
           <input type="text" id="internasBuscar" class="form-control form-control-sm" placeholder="🔎 Buscar tarea..." style="min-width:0;flex:1;" oninput="filtrarInternasPorBusqueda(this.value)">
           <div class="client-row-menu-wrap">
             <button class="btn btn-secondary btn-sm" onclick="toggleMenuAcciones(this, event)" title="Más opciones" style="padding:0 8px;height:30px;"><i data-lucide="more-vertical" style="width:16px;height:16px;"></i></button>
@@ -331,6 +316,134 @@
 
       <!-- CRM de leads potenciales -->
       <div id="sec-crm" class="hidden">
+        <!-- Arriba: tablero principal (email marketing y verticales) | lista de potenciales de redes sociales -->
+        <div class="tabs" style="margin-bottom:14px;flex-wrap:wrap;">
+          <button type="button" class="tab-btn active" id="crmTabPrincipal" onclick="crmVista('principal')">Email marketing y verticales</button>
+          <button type="button" class="tab-btn" id="crmTabRedes" onclick="crmVista('redes')">Potenciales redes sociales<span id="crmRedesConteo"></span></button>
+          <button type="button" class="tab-btn" id="crmTabProsp" onclick="crmVista('prospeccion')">Prospección<span id="crmProspConteo"></span></button>
+          <button type="button" class="tab-btn" id="crmTabInt" onclick="crmVista('interesados')">Interesados Apps<span id="crmIntConteo"></span></button>
+          <button type="button" class="tab-btn" id="crmTabSeg" onclick="crmVista('seguidores')">Seguidores IG</button>
+        </div>
+        <div id="crmRedes" class="hidden">
+          <div class="mb-20 flex items-center gap-8" style="flex-wrap:wrap;">
+            <h2 style="font-size:18px;font-weight:700;">Potenciales redes sociales</h2>
+            <span class="text-muted text-sm">Quienes comentaron o te escribieron por privado, con la etiqueta <span class="pot-chip">Potencial cliente</span></span>
+            <div style="margin-left:auto;display:flex;gap:6px;flex-wrap:wrap;">
+              <button class="btn btn-secondary btn-sm" onclick="potGenerarSemana()">Generar el de esta semana</button>
+              <button class="btn btn-primary btn-sm" onclick="potExportar()">⬇ Exportar a Excel</button>
+            </div>
+          </div>
+          <div class="flex items-center gap-8" style="flex-wrap:wrap;margin-bottom:12px;">
+            <input id="potQ" class="form-control" placeholder="🔎 Buscar usuario, nombre, nota…" style="width:230px;font-size:12px;padding:4px 8px;" oninput="potFiltrar()">
+            <select id="potCanal" class="form-control" style="width:auto;font-size:12px;padding:4px 8px;" onchange="potFiltrar()"><option value="">Todos los canales</option><option value="Comentario">Comentario</option><option value="Mensaje privado">Mensaje privado</option><option value="Historia">Historia</option></select>
+            <select id="potAuto" class="form-control" style="width:auto;max-width:100%;font-size:12px;padding:4px 8px;" onchange="potFiltrar()"><option value="">Todas las automatizaciones</option></select>
+            <select id="potEtapa" class="form-control" style="width:auto;font-size:12px;padding:4px 8px;" onchange="potFiltrar()"><option value="">Toda etapa</option><option value="mitad">A mitad (para recordarles)</option><option value="termino">Terminaron la automatización</option><option value="sinchat">Comentaron y no se abrió el chat (revisar)</option><option value="sinmsg">Sin mensaje automático</option></select>
+            <select id="potSeg" class="form-control" style="width:auto;font-size:12px;padding:4px 8px;" onchange="potFiltrar()"><option value="">Todo el seguimiento</option><option value="nuevo">Nuevo</option><option value="contactado">Contactado</option><option value="interesado">Interesado</option><option value="cliente">Ya es cliente</option><option value="descartado">Descartado</option></select>
+            <span id="potConteo" style="font-size:12px;font-weight:700;"></span>
+            <span id="potMsg" style="font-size:12px;color:var(--text-muted);"></span>
+          </div>
+          <div class="card" style="padding:0;overflow-x:auto;"><div id="potTabla"></div></div>
+          <div style="text-align:center;margin:10px 0;"><button class="btn btn-secondary btn-sm" id="potMas" style="display:none;" onclick="potMas()">Ver más</button></div>
+          <div class="card" style="padding:14px 16px;margin-top:16px;">
+            <div style="font-size:13px;font-weight:700;margin-bottom:8px;">Excel semanales (se guardan solos todos los lunes)</div>
+            <div id="potSemanas" style="display:flex;flex-direction:column;gap:8px;"></div>
+          </div>
+        </div>
+        <div id="crmProspeccion" class="hidden">
+          <div class="mb-20 flex items-center gap-8 pro-head" style="flex-wrap:wrap;">
+            <h2 style="font-size:18px;font-weight:700;">Prospección</h2>
+            <span class="text-muted text-sm">Negocios a los que vas a proponerles algo. Nada de acá envía mensajes: «Enviado» es un dato que anotás vos.</span>
+            <div class="pro-acciones" style="margin-left:auto;display:flex;gap:6px;flex-wrap:wrap;">
+              <button class="btn btn-secondary btn-sm" onclick="proImportar()">⬆ Importar</button>
+              <button class="btn btn-secondary btn-sm" onclick="proExcel()">⬇ Excel</button>
+              <button class="btn btn-primary btn-sm" onclick="proNuevo()">+ Nuevo negocio</button>
+            </div>
+          </div>
+          <div id="proChips" class="pro-chips"></div>
+          <div class="flex items-center gap-8 pro-filtros" style="flex-wrap:wrap;margin:10px 0 12px;">
+            <input id="proQ" class="form-control" placeholder="🔎 Buscar negocio, rubro, ciudad…" style="width:230px;max-width:100%;font-size:12px;padding:4px 8px;" oninput="proFiltrar()">
+            <select id="proPais" class="form-control" style="width:auto;font-size:12px;padding:4px 8px;" onchange="proFiltrar(true)"><option value="">Todos los países</option></select>
+            <select id="proVert" class="form-control" style="width:auto;font-size:12px;padding:4px 8px;" onchange="proFiltrar(true)"><option value="">Toda vertical</option></select>
+            <select id="proPrio" class="form-control" style="width:auto;font-size:12px;padding:4px 8px;" onchange="proFiltrar(true)"><option value="">Toda prioridad</option><option value="alta">Alta</option><option value="media">Media</option><option value="baja">Baja</option></select>
+            <select id="proDemo" class="form-control" style="width:auto;font-size:12px;padding:4px 8px;" onchange="proFiltrar(true)"><option value="">Toda demo</option><option value="sin_demo">Sin demo</option><option value="encargada">Demo encargada</option><option value="lista">Demo lista</option></select>
+            <select id="proEnvio" class="form-control" style="width:auto;font-size:12px;padding:4px 8px;" onchange="proFiltrar(true)"><option value="">Con o sin envío</option><option value="si">Con envío anotado</option><option value="no">Sin envío</option></select>
+            <span id="proConteo" style="font-size:12px;font-weight:700;"></span>
+            <span id="proMsg" style="font-size:12px;color:var(--text-muted);"></span>
+          </div>
+          <div class="card pro-card" style="padding:0;overflow-x:auto;"><div id="proTabla"></div></div>
+        </div>
+        <div id="crmInteresados" class="hidden">
+          <div class="mb-20 flex items-center gap-8 pro-head" style="flex-wrap:wrap;">
+            <h2 style="font-size:18px;font-weight:700;">Interesados Apps</h2>
+            <span class="text-muted text-sm">Gente que quiere aprender a crear y vender apps. Les escribís vos, de a uno: nada de acá envía mensajes.</span>
+            <div class="pro-acciones" style="margin-left:auto;display:flex;gap:6px;flex-wrap:wrap;">
+              <button class="btn btn-secondary btn-sm" onclick="intrImportar()">⬆ Importar</button>
+              <button class="btn btn-secondary btn-sm" onclick="intrExcel()">⬇ Excel</button>
+              <button class="btn btn-primary btn-sm" onclick="intrNuevo()">+ Nueva persona</button>
+            </div>
+          </div>
+          <div id="intrChips" class="pro-chips"></div>
+          <div class="flex items-center gap-8 pro-filtros" style="flex-wrap:wrap;margin:10px 0 12px;">
+            <input id="intrQ" class="form-control" placeholder="🔎 Buscar nombre, teléfono, @usuario…" style="width:230px;max-width:100%;font-size:12px;padding:4px 8px;" oninput="intrFiltrar()">
+            <select id="intrPais" class="form-control" style="width:auto;font-size:12px;padding:4px 8px;" onchange="intrFiltrar(true)"><option value="">Todos los países</option></select>
+            <select id="intrContacto" class="form-control" style="width:auto;font-size:12px;padding:4px 8px;" onchange="intrFiltrar(true)"><option value="">Con teléfono o solo @</option><option value="telefono">Con teléfono</option><option value="solo_usuario">Solo @usuario</option></select>
+            <select id="intrRev" class="form-control" style="width:auto;font-size:12px;padding:4px 8px;" onchange="intrFiltrar(true)"><option value="">Todo diagnóstico</option><option value="sin_revisar">Diagnóstico sin revisar</option><option value="sin_diagnostico">Sin diagnóstico</option></select>
+            <select id="intrRecon" class="form-control" style="width:auto;font-size:12px;padding:4px 8px;" onchange="intrFiltrar(true)"><option value="">Todo recontacto</option><option value="vencidos">Recontactar: ya toca</option></select>
+            <span id="intrConteo" style="font-size:12px;font-weight:700;"></span>
+            <span id="intrMsg" style="font-size:12px;color:var(--text-muted);"></span>
+          </div>
+          <div class="card pro-card" style="padding:0;overflow-x:auto;"><div id="intrTabla"></div></div>
+          <div style="text-align:center;margin:10px 0;"><button class="btn btn-secondary btn-sm" id="intrMas" style="display:none;" onclick="intrMas()">Ver más</button></div>
+        </div>
+        <div id="crmSeguidores" class="hidden">
+          <div class="mb-20 flex items-center gap-8 pro-head" style="flex-wrap:wrap;">
+            <h2 style="font-size:18px;font-weight:700;">Seguidores IG <span class="text-muted" style="font-size:13px;font-weight:600;">@aqui.vaneh</span></h2>
+            <span class="text-muted text-sm">Inventario privado a partir de los archivos oficiales de exportación de Meta. No se conecta a Instagram ni envía nada; no usa mensajes del Hub.</span>
+            <div class="pro-acciones" style="margin-left:auto;display:flex;gap:6px;flex-wrap:wrap;">
+              <button class="btn btn-secondary btn-sm" onclick="sigImportar()">⬆ Importar</button>
+              <button class="btn btn-secondary btn-sm" onclick="sigCsv()">⬇ CSV (Excel)</button>
+            </div>
+          </div>
+          <div class="pro-chips" style="margin-bottom:12px;">
+            <button type="button" class="pro-chip on" id="sigT_panel" onclick="sigVista('panel')">Panel</button>
+            <button type="button" class="pro-chip" id="sigT_lista" onclick="sigVista('lista')">Lista</button>
+            <button type="button" class="pro-chip" id="sigT_fotos" onclick="sigVista('fotos')">Importaciones</button>
+            <span id="sigMsg" style="font-size:12px;color:var(--text-muted);align-self:center;"></span>
+          </div>
+          <div id="sigV_panel">
+            <div class="flex items-center gap-8 pro-filtros" style="flex-wrap:wrap;margin-bottom:12px;">
+              <label style="font-size:12px;color:var(--text-muted);">Cohortes por</label>
+              <select id="sigGran" class="form-control" style="width:auto;font-size:12px;padding:4px 8px;" onchange="sigPanelRecargar()"><option value="trimestre">Trimestre</option><option value="mes">Mes</option><option value="anio">Año</option></select>
+              <label style="font-size:12px;display:flex;align-items:center;gap:6px;"><input type="checkbox" id="sigSoloPres" checked onchange="sigPanelRecargar()"> Solo quienes siguen hoy</label>
+            </div>
+            <div id="sigPanel"></div>
+          </div>
+          <div id="sigV_lista" class="hidden">
+            <div class="flex items-center gap-8 pro-filtros" style="flex-wrap:wrap;margin:0 0 12px;">
+              <input id="sigQ" class="form-control" placeholder="🔎 Buscar @ o rubro…" style="width:200px;max-width:100%;font-size:12px;padding:4px 8px;" oninput="sigFiltrar()">
+              <select id="sigRel" class="form-control" style="width:auto;font-size:12px;padding:4px 8px;" onchange="sigFiltrar(true)"><option value="">Toda relación</option><option value="nos_sigue">Nos sigue</option><option value="lo_seguimos">Lo seguimos</option><option value="mutua">Mutua</option></select>
+              <select id="sigPres" class="form-control" style="width:auto;font-size:12px;padding:4px 8px;" onchange="sigFiltrar(true)"><option value="">Presentes y no</option><option value="1">Siguen hoy</option><option value="0">No presentes</option></select>
+              <select id="sigRev" class="form-control" style="width:auto;font-size:12px;padding:4px 8px;" onchange="sigFiltrar(true)"><option value="">Toda revisión</option><option value="pendiente">Pendiente</option><option value="revisado">Revisado</option><option value="dudoso">Dudoso</option></select>
+              <select id="sigTema" class="form-control" style="width:auto;font-size:12px;padding:4px 8px;" onchange="sigFiltrar(true)"><option value="">Todo tema</option><option value="sin">Sin clasificar</option><option value="dinero_negocios_marketing_ia">Dinero/negocios/marketing/IA</option><option value="salud_bienestar">Salud/bienestar</option><option value="ambos">Ambos</option><option value="otro">Otro</option><option value="no_clasificable">No clasificable</option></select>
+              <select id="sigBien" class="form-control" style="width:auto;font-size:12px;padding:4px 8px;" onchange="sigFiltrar(true)"><option value="">Toda bienvenida</option><option value="pendiente">Bienvenida pendiente</option><option value="enviada">Bienvenida enviada</option><option value="no_enviar">No enviar</option><option value="sin_dato">Sin estado</option></select>
+              <select id="sigVis" class="form-control" style="width:auto;font-size:12px;padding:4px 8px;" onchange="sigFiltrar(true)"><option value="">Toda visibilidad</option><option value="publico">Público</option><option value="privado">Privado</option><option value="no_verificable">No verificable</option><option value="sin_dato">Sin dato</option></select>
+              <select id="sigAct" class="form-control" style="width:auto;font-size:12px;padding:4px 8px;" onchange="sigFiltrar(true)"><option value="">Toda actividad</option><option value="publica">Publica</option><option value="sin_publicaciones_visibles">Sin publicaciones visibles</option><option value="no_verificable">No verificable</option><option value="sin_dato">Sin dato</option></select>
+              <select id="sigInt" class="form-control" style="width:auto;font-size:12px;padding:4px 8px;" onchange="sigFiltrar(true)"><option value="">Toda interacción</option><option value="si">Sí</option><option value="no_encontrada">No encontrada</option><option value="no_verificable">No verificable</option><option value="sin_dato">Sin dato</option></select>
+              <label style="font-size:12px;color:var(--text-muted);">Siguen desde</label><input type="date" id="sigDesde" class="form-control" style="width:auto;font-size:12px;padding:4px 8px;" onchange="sigFiltrar(true)">
+              <label style="font-size:12px;color:var(--text-muted);">hasta</label><input type="date" id="sigHasta" class="form-control" style="width:auto;font-size:12px;padding:4px 8px;" onchange="sigFiltrar(true)">
+              <label style="font-size:12px;display:flex;align-items:center;gap:6px;"><input type="checkbox" id="sigSinFecha" onchange="sigFiltrar(true)"> Sin fecha</label>
+              <label style="font-size:12px;display:flex;align-items:center;gap:6px;"><input type="checkbox" id="sigNuevos" onchange="sigFiltrar(true)"> Solo nuevos</label>
+              <label style="font-size:12px;color:var(--text-muted);">Nuevos = siguen desde</label><input type="date" id="sigNuevosDesde" class="form-control" style="width:auto;font-size:12px;padding:4px 8px;" onchange="sigConfigNuevos(this.value)">
+              <select id="sigOrden" class="form-control" style="width:auto;font-size:12px;padding:4px 8px;" onchange="sigFiltrar(true)"><option value="">Más nuevos primero</option><option value="antiguos">Más antiguos primero</option><option value="usuario">Por @</option></select>
+              <span id="sigConteo" style="font-size:12px;font-weight:700;"></span>
+              <span id="sigNuevosInfo" style="font-size:12px;color:var(--text-muted);flex-basis:100%;"></span>
+            </div>
+            <div class="card pro-card" style="padding:0;overflow-x:auto;"><div id="sigTabla"></div></div>
+            <div class="sig-pag"><button class="btn btn-secondary btn-sm" id="sigPrev" onclick="sigPag(-1)">← Anterior</button><span id="sigPagInfo" style="font-size:12px;"></span><button class="btn btn-secondary btn-sm" id="sigNext" onclick="sigPag(1)">Siguiente →</button></div>
+          </div>
+          <div id="sigV_fotos" class="hidden"><div class="card pro-card" style="padding:0;overflow-x:auto;"><div id="sigFotos"></div></div></div>
+        </div>
+        <div id="crmPrincipal">
         <div class="mb-20 flex items-center gap-8">
           <h2 style="font-size:18px;font-weight:700;">CRM Leads</h2>
           <span class="text-muted text-sm">Potenciales clientes de todas las verticales, en un solo tablero</span>
@@ -360,6 +473,7 @@
         </div>
         <div id="leadsBoard" class="kanban-board">
           <div class="empty-state"><div class="empty-state-icon"><svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="none" stroke="#1A4DAA" stroke-width="1.5"/><polygon points="12,5 13.3,11.2 12,12 10.7,11.2" fill="#E02020"/><polygon points="12,19 13.3,12.8 12,12 10.7,12.8" fill="#1A4DAA"/><circle cx="12" cy="12" r="1" fill="#1A4DAA"/></svg></div><p>Cargando...</p></div>
+        </div>
         </div>
       </div>
 
@@ -535,6 +649,7 @@
       </div>
 
       <!-- Respuestas automáticas de Instagram -->
+      <div id="sec-estadisticas" class="hidden"><div id="estRootAdmin"></div></div>
       <div id="sec-instagram" class="hidden">
         <style>
           #sec-instagram .ig-card{background:#0D2B6B;border:1px solid #1A4DAA;border-radius:12px;padding:14px;margin-bottom:10px;color:#fff;}
@@ -617,7 +732,7 @@
             <select id="igFiltroModo" class="form-control" onchange="igFiltroAuto('modo',this.value)">
               <option value="">Todos los modos</option><option value="directo">Directo</option><option value="dos-pasos">En dos pasos</option>
             </select>
-            <button class="btn btn-primary btn-sm" style="margin-left:auto;" onclick="igNuevaRegla()">+ Nueva regla</button>
+            <button class="btn btn-secondary btn-sm" style="margin-left:auto;" onclick="igCrearSistemaIA()">⚡ Crear las 2 reglas «Sistema IA»</button> <button class="btn btn-primary btn-sm" onclick="igNuevaRegla()">+ Nueva regla</button>
           </div>
           <div id="igReglasLista"></div>
           <div id="igFormWrap" class="ig-box" style="display:none;">
@@ -703,6 +818,7 @@
           <div class="ig-kpis" id="igKpis"></div>
           <div class="ig-box"><h3 style="font-size:15px;font-weight:700;margin:0 0 8px;">Encuesta</h3><div id="igEncuesta"></div></div>
           <div class="ig-box"><h3 style="font-size:15px;font-weight:700;margin:0 0 10px;">Comentarios atendidos por día (últimos 14 días)</h3><div class="ig-bars" id="igBars"></div><div class="ig-bar-lbl" id="igBarLbl"></div></div>
+          <div class="ig-box"><div class="ig-row" style="justify-content:space-between;"><h3 style="font-size:15px;font-weight:700;margin:0 0 8px;">Por canal: Instagram y Facebook (totales)</h3><button class="btn btn-sm btn-secondary" onclick="igCopiarCanales()">Copiar resumen</button></div><div class="ig-scroll" id="igPorCanal"></div><p class="ig-sub">Son totales desde que se activó cada regla (no por fechas). Mide lo que registra la automatización: comentarios, mensajes, botones y encuesta; no ve las conversaciones que sigan a mano ni las ventas.</p></div>
           <div class="ig-box"><h3 style="font-size:15px;font-weight:700;margin:0 0 8px;">Por regla (totales)</h3><div class="ig-scroll" id="igPorRegla"></div></div>
         </div>
 
@@ -736,7 +852,8 @@
               <option value="respondido-previo">Ya respondido antes</option><option value="vencido">Más de 7 días</option><option value="falló">Falló el envío</option>
             </select>
             <select id="igCtRegla" class="form-control" onchange="igCtFiltro()"></select>
-            <button class="btn btn-primary btn-sm" style="margin-left:auto;" id="igCtDescargar" onclick="igCtDescargar()">⬇ Descargar Excel (CSV)</button>
+            <button class="btn btn-primary btn-sm" style="margin-left:auto;" onclick="potExportar()" title="Todas las personas que comentaron o escribieron: usuario, nombre, canal, automatización, fechas…">⬇ Descargar Excel</button>
+            <button class="btn btn-secondary btn-sm" id="igCtDescargar" onclick="igCtDescargar()" title="La base de contactos tal cual, en CSV">CSV</button>
           </div>
           <div class="ig-sub" id="igCtCuenta" style="margin:0 0 10px;color:#475569;"></div>
           <div class="ig-box" style="padding:10px;"><div class="ig-scroll" id="igCtTabla"></div></div>
@@ -808,6 +925,36 @@
         </div>
       </div>
 
+      <!-- Inventario propio (agencias y emprendedores): productos con stock/precio/costo. Se cargan uno a uno, con Excel o con IA. -->
+      <div id="sec-productos" class="hidden">
+        <div class="mb-20 flex items-center gap-8" style="flex-wrap:wrap;">
+          <h2 style="font-size:18px;font-weight:700;">Inventario</h2>
+          <span id="prod-resumen" class="text-muted text-sm"></span>
+          <div style="margin-left:auto;display:flex;gap:6px;flex-wrap:wrap;">
+            <a class="btn btn-secondary btn-sm" href="../plantillas/Plantilla_Inventario_Hub.xlsx" download="Plantilla_Inventario_Hub.xlsx">Plantilla Excel</a>
+            <button class="btn btn-secondary btn-sm" onclick="document.getElementById('prod-file').click()">Subir Excel</button>
+            <button class="btn btn-secondary btn-sm" onclick="abrirProductosIA()">Cargar con IA</button>
+            <button class="btn btn-primary btn-sm" onclick="openProductoModal(null)">+ Agregar producto</button>
+          </div>
+          <input type="file" id="prod-file" accept=".xlsx,.xls,.csv" class="hidden">
+        </div>
+        <input type="search" id="prod-buscar" class="form-control" placeholder="Buscar por nombre, SKU, categoría o proveedor…" style="max-width:420px;margin-bottom:12px;" oninput="renderProductos()">
+        <div class="card" style="padding:0;overflow-x:auto;">
+          <table class="data-table" style="min-width:640px;">
+            <thead><tr><th>Producto</th><th>SKU</th><th>Categoría</th><th style="text-align:right;">Stock</th><th style="text-align:right;">Precio</th><th style="text-align:right;">Costo</th><th>Proveedor</th><th></th></tr></thead>
+            <tbody id="prod-tbody"></tbody>
+          </table>
+        </div>
+        <div id="prod-vacio" class="empty-state hidden">
+          <h3>Todavía no cargaste productos</h3>
+          <p>Agregalos uno a uno, subí tu planilla de Excel (descargá la plantilla) o pegá tu lista y la IA la ordena por vos.</p>
+        </div>
+      </div>
+
+      <div id="sec-proveedores" class="hidden"></div>
+      <div id="sec-administracion" class="hidden"></div>
+      <div id="sec-presupuestos" class="hidden"></div>
+
       <!-- Recursos -->
       <div id="sec-recursos" class="hidden">
         <div class="mb-20 flex items-center gap-8">
@@ -832,6 +979,15 @@
             <div style="flex:1;min-width:0;">
               <div class="link-card-title">Plantilla Excel de Tareas</div>
               <div class="link-card-desc">Modelo vacío para importar tareas en "Mis tareas"</div>
+            </div>
+          </a>
+          <a href="../plantillas/Plantilla_Inventario_Hub.xlsx" download="Plantilla_Inventario_Hub.xlsx" class="link-card" style="text-decoration:none;">
+            <div class="link-card-icon">
+              <i data-lucide="file-spreadsheet" style="width:14px;height:14px;color:var(--primary);stroke-width:1.75;"></i>
+            </div>
+            <div style="flex:1;min-width:0;">
+              <div class="link-card-title">Plantilla Excel de Inventario</div>
+              <div class="link-card-desc">Modelo vacío para cargar tus productos con stock, precio y costo</div>
             </div>
           </a>
         </div>
@@ -1191,6 +1347,9 @@
         </div>
       </div>
 
+      <!-- MAPAS DE CALOR (solo agencia COSMART) -- se dibuja desde admin/mapas-calor.js -->
+      <div id="sec-mapas-calor" class="hidden"><div id="mcRoot"></div></div>
+
       <!-- Métricas de email -->
       <div id="sec-email-stats" class="hidden">
         <div class="mb-20">
@@ -1219,6 +1378,40 @@
         <h3 style="font-size:13px;font-weight:700;margin:24px 0 10px;">Quiénes siguieron abriendo las secuencias automáticas</h3>
         <div id="emailStatsSeguimiento"></div>
         <div id="emailStatsDemografia" style="margin-top:24px;"></div>
+      </div>
+
+      <!-- Registro de mails enviados (solo agencia COSMART) -->
+      <div id="sec-email-registro" class="hidden">
+        <style>
+          .erg-fila{display:grid;grid-template-columns:130px minmax(0,1.3fr) minmax(0,1.6fr) 110px 100px;gap:10px;align-items:center;padding:9px 12px;border-bottom:1px solid var(--border);font-size:12.5px;}
+          .erg-fila.erg-head{font-size:11px;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:.04em;}
+          .erg-fila > div{min-width:0;overflow-wrap:anywhere;}
+          .erg-est{display:inline-block;padding:2px 8px;border-radius:10px;font-size:11px;font-weight:600;background:#e8eefb;color:#1A4DAA;}
+          .erg-est.ok{background:#dcfce7;color:#166534;} .erg-est.mal{background:#fee2e2;color:#991b1b;} .erg-est.dem{background:#fef3c7;color:#92400e;}
+          @media(max-width:760px){
+            .erg-fila.erg-head{display:none;}
+            .erg-fila{grid-template-columns:1fr auto;gap:3px 10px;padding:10px 12px;}
+            .erg-fila > .erg-hora{grid-column:1;font-size:11px;color:var(--text-muted);}
+            .erg-fila > .erg-estado{grid-column:2;grid-row:1;justify-self:end;}
+            .erg-fila > .erg-para{grid-column:1 / -1;font-weight:600;}
+            .erg-fila > .erg-asunto{grid-column:1 / -1;}
+            .erg-fila > .erg-vert{grid-column:1 / -1;font-size:11px;color:var(--text-muted);}
+          }
+        </style>
+        <div class="mb-20" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
+          <h2 style="font-size:18px;font-weight:700;margin-right:auto;">Registro de mails</h2>
+          <input type="search" id="ergBuscar" class="form-control" placeholder="Buscar por mail, asunto o etiqueta…" style="flex:1 1 220px;min-width:0;max-width:340px;font-size:12px;padding:5px 9px;" oninput="pintarEmailRegistro(true)">
+          <select id="ergEstado" class="form-control" style="width:auto;font-size:12px;padding:4px 8px;" onchange="pintarEmailRegistro(true)">
+            <option value="">Todos los estados</option><option>Enviado</option><option>Entregado</option><option>Abierto</option><option>Clic</option><option>Demorado</option><option>Rebotó</option><option>Bloqueado</option><option>Falló</option><option>Spam</option>
+          </select>
+          <select id="ergVertical" class="form-control" style="width:auto;font-size:12px;padding:4px 8px;" onchange="pintarEmailRegistro(true)"><option value="">Todas las verticales</option></select>
+          <select id="ergDias" class="form-control" style="width:auto;font-size:12px;padding:4px 8px;" onchange="loadEmailRegistro()">
+            <option value="1">Último día</option><option value="3">Últimos 3 días</option><option value="7" selected>Últimos 7 días</option><option value="30">Últimos 30 días</option>
+          </select>
+        </div>
+        <p style="font-size:12px;color:var(--text-muted);margin:0 0 12px;" id="ergAviso">Cargando…</p>
+        <div class="card"><div id="ergLista"></div></div>
+        <div style="text-align:center;margin-top:12px;"><button type="button" class="btn btn-secondary btn-sm hidden" id="ergMas" onclick="pintarEmailRegistro(false)">Ver más</button></div>
       </div>
 
       <div id="sec-config" class="hidden">
@@ -1356,6 +1549,29 @@
           </div>
         </div>
         <div class="card" style="max-width:600px;margin-bottom:20px;">
+          <div class="card-header"><h2>📈 Google Ads (métricas de campañas)</h2></div>
+          <div class="card-body">
+            <p style="font-size:13px;color:var(--text-muted);margin-bottom:10px;">El Hub no entra a tu Google Ads. Generás acá un <strong>script</strong>, lo pegás en tu cuenta de Google Ads y se ejecuta una vez por día: <strong>solo lee</strong> el gasto y los resultados de las campañas y se los manda al Hub. Las métricas se ven en <strong>Estadísticas → Pauta → Google Ads</strong>.</p>
+            <ol style="font-size:13px;color:var(--text-muted);margin:0 0 12px 18px;padding:0;">
+              <li>Tocá <strong>Generar script</strong> y después <strong>Copiar script</strong>.</li>
+              <li>En Google Ads: <strong>Herramientas → Acciones masivas → Secuencias de comandos → +</strong>. Borrá lo que trae, pegá el script y guardalo.</li>
+              <li>Tocá <strong>Autorizar</strong> (lo pide Google) y después <strong>Ejecutar</strong>.</li>
+              <li>En la lista de secuencias, en <strong>Frecuencia</strong>, elegí <strong>Diaria</strong>.</li>
+            </ol>
+            <div id="gadsCuentas" style="margin-bottom:10px;"></div>
+            <div id="gadsClaves" style="margin-bottom:12px;"></div>
+            <label style="font-size:12px;font-weight:700;">Nombre (para reconocerlo)</label>
+            <input id="gadsNombre" class="form-control" placeholder="Ej: Google Ads conglomeradocosmart" style="margin-bottom:8px;">
+            <button class="btn btn-primary btn-sm" onclick="generarScriptGoogleAds(this)">Generar script</button>
+            <span id="gadsMsg" style="font-size:12px;margin-left:8px;"></span>
+            <div id="gadsScriptWrap" style="display:none;margin-top:12px;">
+              <p style="font-size:12px;color:#E02020;margin:0 0 6px;">El script tiene adentro una clave que no se vuelve a mostrar. Copialo ahora y no lo compartas.</p>
+              <textarea id="gadsScript" class="form-control" readonly rows="8" style="width:100%;font-family:monospace;font-size:11px;"></textarea>
+              <button class="btn btn-secondary btn-sm" style="margin-top:6px;" onclick="copiarScriptGoogleAds(this)">Copiar script</button>
+            </div>
+          </div>
+        </div>
+        <div class="card" style="max-width:600px;margin-bottom:20px;">
           <div class="card-header"><h2>🔗 Webhook hacia tu CRM</h2></div>
           <div class="card-body">
             <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;">Pegá acá la URL de tu propio CRM y el Hub le va a mandar un aviso (POST con JSON) cada vez que pase algo relevante: cliente nuevo, tarea completada, contenido publicado o campaña creada. Así conectás el Hub con el CRM que ya uses, sin pasos manuales.</p>
@@ -1465,6 +1681,180 @@
 </div>
 
 <!-- Modal editar colaborador -->
+<div id="proFichaModal" class="modal-overlay hidden">
+  <div class="modal" style="max-width:760px;">
+    <div class="modal-header"><h3 id="proFichaTitulo">Negocio</h3><button class="modal-close" onclick="proCerrarFicha()">×</button></div>
+    <div class="modal-body">
+      <p id="proFichaLinks" style="font-size:12px;margin:0 0 10px;"></p>
+      <div class="pro-sec">Negocio</div>
+      <div class="pro-grid"><label class="pro-f"><span>Negocio *</span><input id="pf_negocio" class="form-control" ></label><label class="pro-f"><span>Rubro</span><input id="pf_rubro" class="form-control" ></label><label class="pro-f"><span>Ciudad</span><input id="pf_ciudad" class="form-control" ></label><label class="pro-f"><span>País (AR, ES, CO, MX…)</span><input id="pf_pais" class="form-control" maxlength="4"></label><label class="pro-f"><span>Vertical COSMART</span><input id="pf_vertical" class="form-control" list="proVertList"></label><label class="pro-f"><span>Prioridad</span><select id="pf_prioridad" class="form-control"></select></label></div>
+      <datalist id="proVertList"><option>Euforia</option><option>Training</option><option>Desing</option><option>Hub</option><option>Apps</option><option>Brújula</option><option>Rumbo Voraz</option><option>ComuniCOS</option><option>Talent</option><option>Shows</option><option>MPG</option><option>Home COSMART</option><option>BienSmart</option><option>VAMA Academy</option></datalist>
+      <div class="pro-sec">Sitio, redes y contacto comercial</div>
+      <div class="pro-grid"><label class="pro-f"><span>Sitio web</span><input id="pf_sitio" class="form-control" ></label><label class="pro-f"><span>Instagram (@usuario o link)</span><input id="pf_instagram" class="form-control" ></label><label class="pro-f"><span>Facebook</span><input id="pf_facebook" class="form-control" ></label><label class="pro-f"><span>TikTok</span><input id="pf_tiktok" class="form-control" ></label><label class="pro-f"><span>Otras redes</span><input id="pf_otrasRedes" class="form-control" ></label><label class="pro-f"><span>WhatsApp (número o link)</span><input id="pf_whatsapp" class="form-control" ></label><label class="pro-f"><span>Email comercial</span><input id="pf_emailComercial" class="form-control" ></label><label class="pro-f"><span>Fuente</span><input id="pf_fuente" class="form-control" ></label><label class="pro-f"><span>Fecha de la fuente</span><input id="pf_fuenteFecha" type="date" class="form-control"></label></div>
+      <div class="pro-grid" style="margin-top:6px;"><label class="pro-f pro-chk"><input type="checkbox" id="pf_whatsappVerificado"><span>WhatsApp verificado</span></label><label class="pro-f pro-chk"><input type="checkbox" id="pf_emailVerificado"><span>Email verificado</span></label></div>
+      <div class="pro-sec">Análisis y propuesta</div>
+      <div class="pro-grid"><label class="pro-f pro-full"><span>Lo que ya tiene</span><textarea id="pf_tiene" class="form-control" rows="2"></textarea></label><label class="pro-f pro-full"><span>Oportunidad observada</span><textarea id="pf_oportunidad" class="form-control" rows="2"></textarea></label><label class="pro-f pro-full"><span>Evidencia (links, capturas, notas)</span><textarea id="pf_evidencia" class="form-control" rows="2"></textarea></label><label class="pro-f pro-full"><span>Oferta</span><textarea id="pf_oferta" class="form-control" rows="2"></textarea></label></div>
+      <div class="pro-sec">Estado y preparación</div>
+      <div class="pro-grid"><label class="pro-f"><span>Estado</span><select id="pf_estado" class="form-control"></select></label><label class="pro-f"><span>Preparación de la propuesta</span><select id="pf_preparacion" class="form-control"></select></label><label class="pro-f"><span>Demo privada</span><select id="pf_demoEstado" class="form-control"></select></label><label class="pro-f"><span>Link de la demo (https, privado)</span><input id="pf_demoUrl" class="form-control" ></label><label class="pro-f pro-chk"><input type="checkbox" id="pf_demoVerificada"><span>Demo verificada (la vi y funciona)</span></label></div>
+      <div class="pro-sec">Envío y respuesta <span class="text-muted" style="font-weight:400;">(se anotan a mano: cambiar el estado no envía nada)</span></div>
+      <div class="pro-grid"><label class="pro-f"><span>Fecha de envío</span><input id="pf_envioFecha" type="date" class="form-control"></label><label class="pro-f"><span>Canal de envío</span><select id="pf_envioCanal" class="form-control"></select></label><label class="pro-f"><span>Fecha de respuesta</span><input id="pf_respuestaFecha" type="date" class="form-control"></label><label class="pro-f"><span>Última fecha de contacto</span><input id="pf_ultimaFecha" type="date" class="form-control"></label><label class="pro-f pro-full"><span>Respuesta recibida</span><textarea id="pf_respuestaTexto" class="form-control" rows="2"></textarea></label></div>
+      <div class="pro-sec">Próxima acción</div>
+      <div class="pro-grid"><label class="pro-f"><span>Próxima acción</span><input id="pf_proximaAccion" class="form-control" ></label><label class="pro-f"><span>Fecha</span><input id="pf_proximaAccionFecha" type="date" class="form-control"></label><label class="pro-f pro-full"><span>Notas</span><textarea id="pf_notas" class="form-control" rows="2"></textarea></label></div>
+      <p id="proFichaErr" style="color:#ef4444;font-size:12px;margin:8px 0 0;min-height:16px;"></p>
+      <div style="display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;margin:6px 0 14px;"><button class="btn btn-secondary btn-sm" id="proBorrarBtn" style="margin-right:auto;" onclick="proBorrar()">Borrar ficha</button><button class="btn btn-secondary btn-sm" onclick="proCerrarFicha()">Cerrar</button><button class="btn btn-primary btn-sm" id="proGuardarBtn" onclick="proGuardar()">Guardar ficha</button></div>
+      <div id="proConvBox" class="pro-box"><div class="pro-sec" style="margin-top:0;">Convertir a cliente</div><p id="proConvEstado" style="font-size:13px;margin:0 0 8px;"></p><button class="btn btn-primary btn-sm" id="proConvBtn" onclick="proConvertir()">Convertir a cliente</button></div>
+      <div class="pro-sec">Notas e historial</div>
+      <div style="display:flex;gap:6px;margin-bottom:8px;"><input id="proNotaTxt" class="form-control" placeholder="Agregar una nota al historial…" style="flex:1;min-width:0;"><button class="btn btn-secondary btn-sm" onclick="proNota()">Agregar</button></div>
+      <div id="proHistorial" style="max-height:220px;overflow:auto;border:1px solid var(--border);border-radius:8px;"></div>
+    </div>
+  </div>
+</div>
+<div id="proConvModal" class="modal-overlay hidden" style="z-index:110;">
+  <div class="modal" style="max-width:480px;">
+    <div class="modal-header"><h3>Convertir a cliente</h3><button class="modal-close" onclick="proConvCerrar()">×</button></div>
+    <div class="modal-body">
+      <p style="font-size:13px;margin:0 0 10px;">Usá esto solo cuando el cierre esté confirmado. La ficha queda en <b>Ganado</b> y vinculada al cliente, con todo su historial.</p>
+      <div class="pro-sec" style="margin-top:0;">Vincular un cliente que ya existe</div>
+      <select id="proConvSel" class="form-control" style="width:100%;margin-bottom:8px;"></select>
+      <button class="btn btn-secondary btn-sm" onclick="proConvVincular()">Vincular</button>
+      <div class="pro-sec">O crear un cliente nuevo en el Hub</div>
+      <input id="proConvEmail" class="form-control" type="email" placeholder="Email del cliente" style="width:100%;margin-bottom:6px;box-sizing:border-box;">
+      <input id="proConvPass" class="form-control" type="text" placeholder="Contraseña inicial (mín. 6)" autocomplete="off" style="width:100%;margin-bottom:6px;box-sizing:border-box;">
+      <p style="font-size:11px;color:var(--text-muted);margin:0 0 8px;">Es el alta normal del Hub: le llega el mail de bienvenida con su acceso. Si ya hay un cliente parecido, te pide vincularlo para no duplicar.</p>
+      <button class="btn btn-primary btn-sm" onclick="proConvCrear()">Crear cliente</button>
+      <p id="proConvErr" style="color:#ef4444;font-size:12px;margin:8px 0 0;min-height:16px;"></p>
+    </div>
+  </div>
+</div>
+<div id="intrFichaModal" class="modal-overlay hidden">
+  <div class="modal" style="max-width:760px;">
+    <div class="modal-header"><h3 id="intrFichaTitulo">Persona</h3><button class="modal-close" onclick="intrCerrarFicha()">×</button></div>
+    <div class="modal-body">
+      <p id="intrFichaLinks" style="font-size:12px;margin:0 0 10px;"></p>
+      <div class="pro-sec" style="margin-top:0;">Persona</div>
+      <div class="pro-grid"><label class="pro-f"><span>Nombre</span><input id="inf_nombre" class="form-control"></label><label class="pro-f"><span>Teléfono (con código de país)</span><input id="inf_telefono" class="form-control" inputmode="tel"></label><label class="pro-f"><span>Usuario de Instagram</span><input id="inf_usuario" class="form-control"></label><label class="pro-f"><span>País</span><input id="inf_pais" class="form-control"></label><label class="pro-f pro-full"><span>Origen</span><input id="inf_origen" class="form-control" placeholder="Ej.: Grupo de WhatsApp de apps"></label></div>
+      <div class="pro-sec">Qué quiere y diagnóstico</div>
+      <div class="pro-grid"><label class="pro-f pro-full"><span>Qué quiere lograr (según lo que dijo)</span><textarea id="inf_interes" class="form-control" rows="2"></textarea></label><label class="pro-f pro-full"><span>Diagnóstico</span><textarea id="inf_diagnostico" class="form-control" rows="3"></textarea></label><label class="pro-f"><span>Quién lo armó</span><select id="inf_diagnosticoFuente" class="form-control"></select></label><label class="pro-f pro-chk"><input type="checkbox" id="inf_diagnosticoRevisado"><span>Lo revisé y está bien (la IA no siempre acierta)</span></label></div>
+      <div class="pro-sec">Seguimiento <span class="text-muted" style="font-weight:400;">(se anota a mano: cambiar el estado no envía nada)</span></div>
+      <div class="pro-grid"><label class="pro-f"><span>Estado</span><select id="inf_estado" class="form-control"></select></label><label class="pro-f"><span>Fecha del mensaje enviado</span><input id="inf_mensajeFecha" type="date" class="form-control"></label><label class="pro-f"><span>Fecha de respuesta</span><input id="inf_respuestaFecha" type="date" class="form-control"></label><label class="pro-f"><span>Recontactar el</span><input id="inf_recontactarFecha" type="date" class="form-control"></label><label class="pro-f pro-full"><span>Qué respondió</span><textarea id="inf_respuestaTexto" class="form-control" rows="2"></textarea></label><label class="pro-f pro-full"><span>Próxima acción</span><input id="inf_proximaAccion" class="form-control"></label></div>
+      <div class="pro-sec">Compra</div>
+      <div class="pro-grid"><label class="pro-f"><span>Fecha de compra</span><input id="inf_compraFecha" type="date" class="form-control"></label><label class="pro-f"><span>Qué compró</span><input id="inf_compraDetalle" class="form-control"></label><label class="pro-f pro-full"><span>Notas</span><textarea id="inf_notas" class="form-control" rows="2"></textarea></label></div>
+      <p id="intrFichaErr" style="color:#ef4444;font-size:12px;margin:8px 0 0;min-height:16px;"></p>
+      <div style="display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;margin:6px 0 14px;"><button class="btn btn-secondary btn-sm" id="intrBorrarBtn" style="margin-right:auto;" onclick="intrBorrar()">Borrar</button><button class="btn btn-secondary btn-sm" onclick="intrCerrarFicha()">Cerrar</button><button class="btn btn-primary btn-sm" id="intrGuardarBtn" onclick="intrGuardar()">Guardar</button></div>
+      <div class="pro-sec">Notas e historial</div>
+      <div style="display:flex;gap:6px;margin-bottom:8px;"><input id="intrNotaTxt" class="form-control" placeholder="Agregar una nota al historial…" style="flex:1;min-width:0;"><button class="btn btn-secondary btn-sm" onclick="intrNota()">Agregar</button></div>
+      <div id="intrHistorial" style="max-height:220px;overflow:auto;border:1px solid var(--border);border-radius:8px;"></div>
+    </div>
+  </div>
+</div>
+<div id="intrImpModal" class="modal-overlay hidden">
+  <div class="modal" style="max-width:680px;">
+    <div class="modal-header"><h3>Importar interesados</h3><button class="modal-close" onclick="intrImpCerrar()">×</button></div>
+    <div class="modal-body">
+      <p style="font-size:13px;margin:0 0 8px;">Subí un <b>.csv</b> (por ejemplo la Sheet «Contactos grupo WhatsApp» bajada con Archivo → Descargar → CSV) o un <b>.json</b>. Reconoce las columnas Nombre, Teléfono, País, Usuario, Nota, Origen, Qué quiere y Diagnóstico. Primero ves una vista previa: <b>no se guarda nada</b> hasta que confirmás, y no se le escribe a nadie.</p>
+      <label class="pro-f" style="margin-bottom:8px;"><span>Origen de esta lista (se completa en las filas que no lo traen)</span><input id="intrImpOrigen" class="form-control" value="Grupo de WhatsApp de apps"></label>
+      <input type="file" id="intrImpFile" accept=".csv,.json,text/csv,application/json" onchange="intrImpArchivo(this)">
+      <div id="intrImpPrev" style="margin-top:10px;"></div>
+      <p id="intrImpErr" style="color:#ef4444;font-size:12px;margin:8px 0 0;min-height:16px;"></p>
+      <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:8px;"><button class="btn btn-secondary btn-sm" onclick="intrImpCerrar()">Cancelar</button><button class="btn btn-primary btn-sm" id="intrImpAplicar" style="display:none;" onclick="intrImpAplicar()">Importar</button></div>
+    </div>
+  </div>
+</div>
+<div id="sigImpModal" class="modal-overlay hidden">
+  <div class="modal" style="max-width:680px;">
+    <div class="modal-header"><h3>Importar seguidores (exportación de Meta)</h3><button class="modal-close" onclick="sigImpCerrar()">×</button></div>
+    <div class="modal-body">
+      <p style="font-size:13px;margin:0 0 10px;">Elegí <b>todos</b> los <code>followers_1.json</code>, <code>followers_2.json</code>… (y, si querés, <code>following.json</code>) de la carpeta que bajaste de Meta (descomprimida). Se leen en tu navegador; <b>no se abre ningún otro archivo</b> y nada se manda a Instagram. Se puede repetir sin duplicar.</p>
+      <input id="sigImpFile" type="file" accept=".json,application/json" multiple onchange="sigImpArchivos(this)" style="max-width:100%;font-size:12px;margin-bottom:10px;">
+      <div id="sigImpPrev"></div>
+      <div id="sigImpOpc" style="display:none;margin-top:10px;" class="pro-box">
+        <label class="pro-f"><span>Fecha de la exportación (cuándo la bajaste de Meta)</span><input type="date" id="sigImpFecha" class="form-control"></label>
+        <label class="pro-f pro-chk" style="margin-top:8px;"><input type="checkbox" id="sigImpCompleta"><span>Confirmo que elegí <b>todos</b> los archivos de esa exportación (si no, la foto queda parcial y nadie se marca como «no presente»).</span></label>
+        <label class="pro-f" id="sigImpTotalRow" style="margin-top:8px;"><span>Opcional: seguidores que mostraba Instagram ese día (para controlar que no falte nada)</span><input type="number" id="sigImpTotal" class="form-control" min="0" inputmode="numeric" placeholder="Ej.: 31000"></label>
+        <label class="pro-f pro-chk" style="margin-top:8px;"><input type="checkbox" id="sigImpForzar"><span>Si salen muchas bajas de golpe, confirmo que es real (forzar).</span></label>
+      </div>
+      <p id="sigImpErr" style="color:#ef4444;font-size:12px;margin:8px 0 0;min-height:16px;"></p>
+      <div style="display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;"><button class="btn btn-secondary btn-sm" onclick="sigImpCerrar()">Cerrar</button><button class="btn btn-primary btn-sm" id="sigImpAplicar" style="display:none;" onclick="sigImpAplicar()">Importar ahora</button></div>
+    </div>
+  </div>
+</div>
+<div id="sigEdModal" class="modal-overlay hidden">
+  <div class="modal" style="max-width:720px;max-height:94vh;overflow-y:auto;">
+    <div class="modal-header"><h3 id="sigEdTitulo"></h3><button class="modal-close" onclick="sigEdCerrar()">×</button></div>
+    <div class="modal-body">
+      <p id="sigEdInfo" class="text-muted" style="font-size:12px;margin:0 0 8px;"></p>
+      <p style="font-size:12px;margin:0 0 6px;">El <b>tema</b> sale de las <b>conversaciones con Vaneh</b>, no de lo que muestra el perfil: mientras nadie lo clasifique queda «Sin clasificar» (pendiente). Elegí la evidencia «Conversación con Vaneh» al clasificar. No se copian mensajes.</p>
+      <div class="pro-sec">Identidad</div>
+      <div class="pro-grid">
+        <label class="pro-f"><span>@ (corregido) <i data-fd="usuario"></i></span><input id="sigE_usuario" class="form-control" autocomplete="off"></label>
+        <label class="pro-f"><span>URL del perfil <i data-fd="url"></i></span><input id="sigE_url" class="form-control" inputmode="url" autocomplete="off"></label>
+        <label class="pro-f"><span>Relación <i data-fd="relacion"></i></span><select id="sigE_relacion" class="form-control"></select></label>
+      </div>
+      <div class="pro-sec">Perfil</div>
+      <div class="pro-grid">
+        <label class="pro-f"><span>Visibilidad <i data-fd="visibilidad"></i></span><select id="sigE_visibilidad" class="form-control"></select></label>
+        <label class="pro-f"><span>Actividad <i data-fd="actividad"></i></span><select id="sigE_actividad" class="form-control"></select></label>
+        <label class="pro-f"><span>Fecha del último post (solo si es visible) <i data-fd="ultimoPost"></i></span><input type="date" id="sigE_ultimoPost" class="form-control"></label>
+        <label class="pro-f"><span>Ocupación / rubro declarado <i data-fd="ocupacion"></i></span><input id="sigE_ocupacion" class="form-control" maxlength="120" autocomplete="off"></label>
+        <label class="pro-f"><span>Tipo de cuenta <i data-fd="tipoCuenta"></i></span><select id="sigE_tipoCuenta" class="form-control"></select></label>
+      </div>
+      <div class="pro-sec">Tema, revisión y evidencia</div>
+      <div class="pro-grid">
+        <label class="pro-f"><span>Tema <i data-fd="tema"></i></span><select id="sigE_tema" class="form-control"></select></label>
+        <label class="pro-f"><span>Nivel de evidencia (obligatorio para clasificar) <i data-fd="evidencia"></i></span><select id="sigE_evidencia" class="form-control"></select></label>
+        <label class="pro-f"><span>Revisión <i data-fd="revision"></i></span><select id="sigE_revision" class="form-control"></select></label>
+        <label class="pro-f"><span>Bienvenida <i data-fd="bienvenida"></i></span><select id="sigE_bienvenida" class="form-control"></select></label>
+        <label class="pro-f"><span>Vínculo (solo si Vaneh lo confirmó; fuente «Confirmada por Vaneh») <i data-fd="vinculo"></i></span><select id="sigE_vinculo" class="form-control"></select></label>
+      </div>
+      <div class="pro-sec">Interacción registrada <small class="text-muted" style="text-transform:none;">(solo tema comercial; sin copiar mensajes)</small></div>
+      <div class="pro-grid">
+        <label class="pro-f"><span>Interacción <i data-fd="interaccion"></i></span><select id="sigE_interaccion" class="form-control"></select></label>
+        <label class="pro-f"><span>Fecha <i data-fd="interFecha"></i></span><input type="date" id="sigE_interFecha" class="form-control"></label>
+        <label class="pro-f"><span>Tipo <i data-fd="interTipo"></i></span><select id="sigE_interTipo" class="form-control"></select></label>
+        <label class="pro-f"><span>Tema breve (comercial) <i data-fd="interTema"></i></span><input id="sigE_interTema" class="form-control" maxlength="120" autocomplete="off"></label>
+        <label class="pro-f"><span>Enlace al hilo (instagram.com) <i data-fd="interEnlace"></i></span><input id="sigE_interEnlace" class="form-control" inputmode="url" autocomplete="off"></label>
+        <label class="pro-f pro-chk"><input type="checkbox" id="sigE_interEnlaceAutorizado"><span>Está autorizado guardar este enlace</span></label>
+      </div>
+      <div class="pro-sec">Esta carga</div>
+      <div class="pro-grid">
+        <label class="pro-f"><span>Fuente de lo que estás guardando</span><select id="sigE_fuente" class="form-control"></select></label>
+        <label class="pro-f"><span>Fecha de la verificación</span><input type="date" id="sigE_fecha" class="form-control"></label>
+      </div>
+      <p id="sigEdErr" style="color:#ef4444;font-size:12px;margin:8px 0 0;min-height:16px;"></p>
+      <div style="display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;"><button class="btn btn-secondary btn-sm" onclick="sigEdCerrar()">Cancelar</button><button class="btn btn-primary btn-sm" id="sigEdBtn" onclick="sigEdGuardar()">Guardar</button></div>
+    </div>
+  </div>
+</div>
+<div id="proImpModal" class="modal-overlay hidden">
+  <div class="modal" style="max-width:640px;">
+    <div class="modal-header"><h3>Importar negocios</h3><button class="modal-close" onclick="proImpCerrar()">×</button></div>
+    <div class="modal-body">
+      <p style="font-size:13px;margin:0 0 10px;">Se puede repetir sin duplicar: si el negocio ya existe (mismo WhatsApp, email, Instagram, sitio o nombre+ciudad) solo se completan datos y <b>se respetan tus ediciones, el estado, la demo, el envío y las notas</b>. Primero ves la vista previa.</p>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;align-items:center;">
+        <input id="proImpFile" type="file" accept=".json,.csv" onchange="proImpArchivo(this)" style="max-width:100%;font-size:12px;">
+        <button class="btn btn-secondary btn-sm" onclick="proImpSemilla()">Ver la lista inicial (22 negocios)</button>
+      </div>
+      <div id="proImpPrev"></div>
+      <p id="proImpErr" style="color:#ef4444;font-size:12px;margin:8px 0 0;min-height:16px;"></p>
+      <div style="display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;"><button class="btn btn-secondary btn-sm" onclick="proImpCerrar()">Cancelar</button><button class="btn btn-primary btn-sm" id="proImpAplicar" style="display:none;" onclick="proImpAplicar()">Importar ahora</button></div>
+    </div>
+  </div>
+</div>
+
+<div id="potChatModal" class="modal-overlay hidden">
+  <div class="modal" style="max-width:480px;">
+    <div class="modal-header"><h3 id="potChatTitulo">Escribir</h3><button class="modal-close" onclick="potChatCerrar()">×</button></div>
+    <div class="modal-body">
+      <p id="potChatInfo" style="font-size:12px;color:var(--text-muted);margin:0 0 8px;"></p>
+      <div id="potChatHilo" style="display:flex;flex-direction:column;gap:6px;max-height:42vh;overflow-y:auto;padding:8px;border:1px solid var(--border);border-radius:10px;margin-bottom:10px;"></div>
+      <textarea id="potChatTexto" class="form-control" rows="3" maxlength="1000" placeholder="Escribile acá. Le llega por mensaje directo de Instagram." style="width:100%;box-sizing:border-box;"></textarea>
+      <p id="potChatErr" style="color:#ef4444;font-size:12px;margin:6px 0 0;min-height:16px;"></p>
+      <p style="font-size:11px;color:var(--text-muted);margin:2px 0 10px;">Instagram solo deja escribir hasta 24 h después de su último mensaje (hasta 7 días si es atención humana).</p>
+      <div style="display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;"><button class="btn btn-secondary btn-sm" onclick="potChatCerrar()">Cerrar</button><button class="btn btn-primary btn-sm" id="potChatBtn" onclick="potChatEnviar()">Enviar mensaje</button></div>
+    </div>
+  </div>
+</div>
+
 <div id="editColaboradorModal" class="modal-overlay hidden">
   <div class="modal" style="max-width:440px;">
     <div class="modal-header">
@@ -1505,7 +1895,7 @@
 
 <!-- Modal tarea interna COSMART -->
 <div id="internaModal" class="modal-overlay hidden">
-  <div class="modal" style="max-width:440px;">
+  <div class="modal" style="max-width:760px;">
     <div class="modal-header">
       <h3 id="interna-modal-title" style="flex:1;">Nueva tarea interna</h3>
       <button class="btn btn-secondary btn-sm hidden" id="copyLinkInternaBtn" title="Copiar link directo a esta tarea">🔗 Copiar link</button>
@@ -1673,7 +2063,7 @@
 </div>
 
 <div id="misTareaModal" class="modal-overlay hidden">
-  <div class="modal" style="max-width:460px;">
+  <div class="modal" style="max-width:760px;">
     <div class="modal-header">
       <h3 style="flex:1;">Tarea</h3>
       <button class="btn btn-secondary btn-sm" id="copyLinkMisTareaBtn" title="Copiar link directo a esta tarea">🔗 Copiar link</button>
@@ -1841,7 +2231,7 @@
 </div>
 
 <div id="nuevaMiTareaModal" class="modal-overlay hidden">
-  <div class="modal" style="max-width:460px;">
+  <div class="modal" style="max-width:760px;">
     <div class="modal-header">
       <h3>Nueva tarea</h3>
       <button class="modal-close" onclick="closeNuevaMiTareaModal()">×</button>
@@ -2071,6 +2461,11 @@
           <label>Contraseña inicial *</label>
           <input type="text" id="nc-pass" class="form-control" placeholder="min. 6 caracteres">
         </div>
+        <div class="form-group">
+          <label>Categoría del cliente</label>
+          <select id="nc-categoria" class="form-control"><option value="empresa">Empresa</option><option value="emprendimiento">Emprendimiento</option><option value="artista">Artista</option><option value="profesional">Profesional</option></select>
+          <span style="font-size:11px;color:var(--text-muted);display:block;margin-top:3px;">Define qué módulos extra se habilitan (Artista: «Prospección» dentro de su CRM).</span>
+        </div>
       </div>
 
       <p style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--text-muted);margin:16px 0 8px;">Redes sociales</p>
@@ -2297,6 +2692,55 @@
   </div>
 </div>
 
+<!-- Modal: producto del inventario -->
+<div id="productoModal" class="modal-overlay hidden">
+  <div class="modal" style="max-width:520px;">
+    <div class="modal-header">
+      <h3 id="prod-modal-title">Nuevo producto</h3>
+      <button class="modal-close" onclick="document.getElementById('productoModal').classList.add('hidden')">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group"><label>Producto <span class="req-star">*</span></label><input type="text" id="pd-nombre" class="form-control" placeholder="Ej: Vela de soja 200 g"></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+        <div class="form-group"><label>SKU / código</label><input type="text" id="pd-sku" class="form-control"></div>
+        <div class="form-group"><label>Categoría</label><input type="text" id="pd-categoria" class="form-control"></div>
+        <div class="form-group"><label>Stock</label><input type="number" id="pd-stock" class="form-control" min="0" step="any"></div>
+        <div class="form-group"><label>Stock mínimo (alerta)</label><input type="number" id="pd-minimo" class="form-control" min="0" step="any"></div>
+        <div class="form-group"><label>Precio de venta</label><input type="number" id="pd-precio" class="form-control" min="0" step="any"></div>
+        <div class="form-group"><label>Costo</label><input type="number" id="pd-costo" class="form-control" min="0" step="any"></div>
+      </div>
+      <div class="form-group"><label>Proveedor</label><input type="text" id="pd-proveedor" class="form-control"></div>
+      <div class="form-group"><label>Notas</label><textarea id="pd-notas" class="form-control" rows="2"></textarea></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-danger hidden" id="pd-eliminar-btn" onclick="eliminarProducto()">Eliminar</button>
+      <button class="btn btn-secondary" onclick="document.getElementById('productoModal').classList.add('hidden')">Cancelar</button>
+      <button class="btn btn-primary" onclick="guardarProducto()">Guardar</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: cargar productos con IA -->
+<div id="productosIAModal" class="modal-overlay hidden">
+  <div class="modal" style="max-width:560px;">
+    <div class="modal-header">
+      <h3>Cargar productos con IA</h3>
+      <button class="modal-close" onclick="document.getElementById('productosIAModal').classList.add('hidden')">×</button>
+    </div>
+    <div class="modal-body">
+      <p style="font-size:13px;color:var(--text-muted);margin-bottom:8px;">Pegá tu lista tal como la tengas (de WhatsApp, notas, un Excel, un PDF copiado…) y la IA arma los productos. Antes de guardar los revisás.</p>
+      <textarea id="pia-texto" class="form-control" rows="7" placeholder="Ej: Vela de soja 200g - 15 unidades - $4500 (costo $2200) / Difusor mini - 8 u. - $6900…"></textarea>
+      <div id="pia-estado" style="font-size:12px;margin-top:8px;color:var(--text-muted);"></div>
+      <div id="pia-preview" style="margin-top:10px;max-height:220px;overflow:auto;"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="document.getElementById('productosIAModal').classList.add('hidden')">Cancelar</button>
+      <button class="btn btn-secondary" id="pia-procesar" onclick="procesarProductosIA()">Procesar con IA</button>
+      <button class="btn btn-primary hidden" id="pia-agregar" onclick="agregarProductosIA()">Agregar a mi inventario</button>
+    </div>
+  </div>
+</div>
+
 <!-- Modal: agregar/editar recurso -->
 <div id="recursoModal" class="modal-overlay hidden">
   <div class="modal" style="max-width:460px;">
@@ -2447,6 +2891,11 @@
           </select>
         </div>
         <div class="form-group">
+          <label>Categoría del cliente</label>
+          <select id="ecl-categoria" class="form-control"><option value="">Sin definir</option><option value="empresa">Empresa</option><option value="emprendimiento">Emprendimiento</option><option value="artista">Artista</option><option value="profesional">Profesional</option></select>
+          <span style="font-size:11px;color:var(--text-muted);display:block;margin-top:3px;">Define qué módulos extra se habilitan (Artista: «Prospección» dentro de su CRM).</span>
+        </div>
+        <div class="form-group">
           <label>Responsable de proyecto</label>
           <select id="ecl-responsable" class="form-control"></select>
         </div>
@@ -2571,6 +3020,7 @@
       <button class="modal-close" onclick="closeLeadModal()">×</button>
     </div>
     <div class="modal-body">
+      <div id="lead-inicio" style="display:none;font-size:12px;color:var(--text-muted);margin:0 0 10px;font-weight:600;"></div>
       <div class="form-grid">
         <div class="form-group">
           <label>Nombre</label>
@@ -2624,10 +3074,12 @@
   </div>
 </div>
 
+<script type="module" src="mapas-calor.js"></script>
 <script type="module">
   import { requireAuth, logoutUser, getSessionToken, changePassword } from '../js/auth.js';
   import { montarConectorClaude } from '../js/claude-conector.js?v=1';
-  import { getAllClients, transcribirReel, traducirTexto, reorderClients, createClient, createColaborador, getClientData, saveClientData, getTareas, saveTarea, saveTareasList, deleteTarea, getContenidos, saveContenido, deleteContenido, getCampanas, getColaboradores, getEquipo, updateColaborador, deleteColaborador, getInformes, aprobarInforme, desaprobarInforme, eliminarInforme, generarInformesManual, enviarResumenEquipoManual, previewResumenEquipo, getEmailStats, getProcesos, saveProcesos, getAgencias, updateAgencia, getPrecioMP, setPrecioMP, getIdeas, saveIdea, deleteIdea, migrarIdeasContenidoPropias, getClaudeConfig, setClaudeApiKey, preguntarClaude, getIntegracionesChatGPT, crearIntegracionChatGPT, revocarIntegracionChatGPT, getCuentasPubAgencia, setCuentasPubAgencia, getWebhookConfig, setWebhookConfig, getLeads, saveLead, deleteLead, getRecursos, saveRecursos, getVerticalesAgencia, setVerticalesAgencia, getNotificaciones, actualizarNotificacion, marcarTodasNotifsLeidasApi, suscribirPush, desuscribirPush, probarPush, getChatMensajes, enviarMensajeChat, getChatNoLeidos, getEmkConfig, setEmkConfig, getAgenteEstado, agenteClaude, getVentasPanel, getNewsletterMetricas, getVentasPanelMeses, getVentasPanelConfig, setVentasPanelConfig, getAdsConexiones, conectarMetaAds, quitarConexionAds, getVisitas } from '../js/data.js?v=36';
+  import { getAllClients, transcribirReel, traducirTexto, reorderClients, createClient, createColaborador, getClientData, saveClientData, getTareas, saveTarea, saveTareasList, deleteTarea, getContenidos, saveContenido, deleteContenido, getCampanas, getColaboradores, getEquipo, updateColaborador, deleteColaborador, getInformes, aprobarInforme, desaprobarInforme, eliminarInforme, generarInformesManual, enviarResumenEquipoManual, previewResumenEquipo, getEmailStats, getEmailRegistro, getProcesos, saveProcesos, getAgencias, updateAgencia, getPrecioMP, setPrecioMP, getIdeas, saveIdea, deleteIdea, migrarIdeasContenidoPropias, getClaudeConfig, setClaudeApiKey, preguntarClaude, getIntegracionesChatGPT, crearIntegracionChatGPT, revocarIntegracionChatGPT, getCuentasPubAgencia, setCuentasPubAgencia, getWebhookConfig, setWebhookConfig, getLeads, saveLead, deleteLead, getRecursos, saveRecursos, getVerticalesAgencia, setVerticalesAgencia, getNotificaciones, actualizarNotificacion, marcarTodasNotifsLeidasApi, suscribirPush, desuscribirPush, probarPush, getChatMensajes, enviarMensajeChat, getChatNoLeidos, getEmkConfig, setEmkConfig, getAgenteEstado, agenteClaude, getVentasPanel, getNewsletterMetricas, getVentasPanelMeses, getVentasPanelConfig, setVentasPanelConfig, getAdsConexiones, conectarMetaAds, quitarConexionAds, getGoogleAdsClaves, crearGoogleAdsClave, revocarGoogleAdsClave, getGoogleAdsCuentas, getVisitas, getListaTipo, saveListaTipo } from '../js/data.js?v=51';
+  import { armarScriptGoogleAds } from '../js/google-ads-script.js?v=1';
   import { DEMO_MODE, WORKER_URL } from '../js/firebase.js';
   import { ESTADOS_CONT, ESTADOS_EN_CURSO, tipoDe, estadosPara, normEstado, opcionesEstado, estadoColor } from '../js/estados.js?v=1';
 
@@ -2667,9 +3119,6 @@
   }
   if (user.role !== 'admin') {
     document.getElementById('btnNuevoCliente').style.display = 'none';
-    document.querySelector('button[onclick="showSection(\'informes\')"]').style.display = 'none';
-    document.querySelector('button[onclick="showSection(\'email-stats\')"]').style.display = 'none';
-    document.querySelector('button[onclick="showSection(\'colaboradores\')"]').style.display = 'none';
   }
 
   // Marca de la agencia: COSMART mantiene su logo/nombre de siempre.
@@ -2682,9 +3131,7 @@
     // "Gestión COSMART" es el nombre de la sección de tareas internas
     // (sin cliente) -- tiene sentido solo para la agencia COSMART. Para
     // cualquier otra agencia se llama simplemente "Gestión interna".
-    document.getElementById('navInventarioBtn')?.remove();
-    document.getElementById('navGestionInternaLabel').textContent = 'Gestión interna';
-    document.getElementById('secGestionInternaLabel').textContent = 'Gestión interna';
+    document.getElementById('secGestionInternaLabel').textContent = 'Tareas internas';
     const logoImg = document.getElementById('sidebarLogoImg');
     if (user.agenciaLogoUrl) {
       logoImg.src = user.agenciaLogoUrl;
@@ -2851,39 +3298,12 @@
   // que ir a la PWA de ventas aparte. Mismo gate que la card de EMK
   // (solo admin de COSMART, es la única agencia con estos verticales).
   if (esCosmart && user.role === 'admin') {
-    const btnVentasPanel = document.createElement('button');
-    btnVentasPanel.className = 'nav-item';
-    btnVentasPanel.innerHTML = '<i data-lucide="trending-up" class="nav-icon"></i><span>Panel de ventas</span>';
-    btnVentasPanel.onclick = () => showSection('ventas-panel');
-    document.querySelector('.nav-section').appendChild(btnVentasPanel);
-    const btnVisitas = document.createElement('button');
-    btnVisitas.className = 'nav-item';
-    btnVisitas.innerHTML = '<i data-lucide="bar-chart-3" class="nav-icon"></i><span>Visitas</span>';
-    btnVisitas.onclick = () => showSection('visitas');
-    document.querySelector('.nav-section').appendChild(btnVisitas);
-    const btnTranscribir = document.createElement('button');
-    btnTranscribir.className = 'nav-item';
-    btnTranscribir.innerHTML = '<i data-lucide="captions" class="nav-icon"></i><span>Transcriptor</span>';
-    btnTranscribir.onclick = () => showSection('transcribir');
-    document.querySelector('.nav-section').appendChild(btnTranscribir);
-    const btnNewsletter = document.createElement('button');
-    btnNewsletter.className = 'nav-item';
-    btnNewsletter.innerHTML = '<i data-lucide="mail" class="nav-icon"></i><span>Newsletter</span>';
-    btnNewsletter.onclick = () => showSection('newsletter');
-    document.querySelector('.nav-section').appendChild(btnNewsletter);
   }
 
   // "Agencias": solo lo ve Vaneh (la super-administradora, dueña del
   // sistema) -- gestiona altas/bajas de las agencias que usan el Hub.
   // Pedido explícito: ningún otro admin de COSMART debe verla, solo ella.
-  const esVaneh = (user.email || '').toLowerCase() === 'vaneh@cosmart.com.ar';
-  if (esCosmart && esVaneh) {
-    const btnAgencias = document.createElement('button');
-    btnAgencias.className = 'nav-item';
-    btnAgencias.innerHTML = '<i data-lucide="building" class="nav-icon"></i><span>Agencias</span>';
-    btnAgencias.onclick = () => showSection('agencias');
-    document.querySelector('.nav-section').appendChild(btnAgencias);
-  }
+  // (28/11) El módulo "Agencias" salió del menú por pedido de Vaneh. El código y los datos siguen en el sistema, sin tocar.
 
   document.getElementById('logoutBtn').addEventListener('click', logoutUser);
 
@@ -2913,7 +3333,7 @@
     if (_cpPromise) return _cpPromise;
     _cpPromise = (async () => {
       const host = document.getElementById('cp-app');
-      const res = await fetch('../app/index.html?hv=48');
+      const res = await fetch('../app/index.html?hv=81');
       if (!res.ok) throw new Error('No se pudo cargar el panel (' + res.status + ')');
       const doc = new DOMParser().parseFromString(await res.text(), 'text/html');
       host.innerHTML = '<div class="cp-head"><div class="cp-head-txt"><div class="cp-title" id="topbar-title"></div><div class="cp-sub" id="topbar-sub"></div></div><div class="topbar-right cp-actions" id="topbar-actions"></div></div><div id="main-content"></div>';
@@ -2929,7 +3349,7 @@
       });
       window.__HUB_HOSTED__ = true;
       const listo = new Promise(r => { window.addEventListener('hub-cp-ready', r, { once: true }); setTimeout(r, 10000); });
-      await import('../js/app.js?v=101');
+      await import('../js/app.js?v=127');
       await listo;
       mostrarContenidosPropiosListo();
     })().catch(err => {
@@ -3031,11 +3451,12 @@
 
   window.showSection = function(sec) {
     try { localStorage.setItem('mh_admin_sec', sec); } catch (e) {}
-    ['clientes','mistareas','colaboradores','internas','procesos','informes','email-stats','actividad','config','agencias','recursos','instrucciones','ideas','proyectos','crm','contenidospropios','ventas-panel','visitas','transcribir','newsletter','mapa','inventario','instagram'].forEach(s => {
+    ['clientes','mistareas','colaboradores','internas','procesos','informes','email-stats','email-registro','actividad','config','agencias','recursos','instrucciones','ideas','proyectos','crm','contenidospropios','ventas-panel','visitas','mapas-calor','transcribir','newsletter','mapa','inventario','productos','proveedores','administracion','presupuestos','instagram','estadisticas'].forEach(s => {
       document.getElementById(`sec-${s}`)?.classList.toggle('hidden', s !== sec);
     });
-    document.querySelectorAll('.nav-item').forEach(b => b.classList.remove('active'));
-    event.currentTarget.classList.add('active');
+    if (sec === 'productos') window.cargarProductos?.();
+    if (sec === 'proveedores' || sec === 'administracion') window.cargarLista?.(sec);
+    if (sec === 'presupuestos') window.cargarPresupuestos?.();
     if (sec === 'mapa') cargarMapaAdmin();
     if (sec === 'inventario') cargarInventarioAdmin();
     if (sec === 'mistareas') loadMisTareas();
@@ -3044,19 +3465,353 @@
     if (sec === 'procesos') loadProcesosSection();
     if (sec === 'informes') loadInformes();
     if (sec === 'email-stats') { loadEmailStats(); renderMetricasGenerales(); }
+    if (sec === 'email-registro') loadEmailRegistro();
+    if (sec === 'mapas-calor') window.loadMapasCalor && window.loadMapasCalor();
     if (sec === 'actividad') loadActividadFiltros();
     if (sec === 'agencias') loadAgencias();
     if (sec === 'ideas') loadIdeasAdmin();
     if (sec === 'proyectos') loadProyectos();
     if (sec === 'crm') loadLeadsAdmin();
     if (sec === 'instagram') window.cargarInstagram?.();
+    if (sec === 'estadisticas') window.cargarEstadisticas?.();
     if (sec === 'ventas-panel') loadVentasPanel();
     if (sec === 'visitas') cargarVisitas();
     if (sec === 'newsletter') cargarNewsletter();
-    if (sec === 'config') { cargarClaudeConfigStatus(); cargarIntegracionesChatGPT(); cargarConectorClaude(); cargarCuentasPubAgencia(); cargarWebhookConfig(); cargarAdsConexiones(); actualizarEstadoPushHub(); cargarEmkConfig(); }
+    if (sec === 'config') { cargarClaudeConfigStatus(); cargarIntegracionesChatGPT(); cargarConectorClaude(); cargarCuentasPubAgencia(); cargarWebhookConfig(); cargarAdsConexiones(); cargarGoogleAdsConfig(); actualizarEstadoPushHub(); cargarEmkConfig(); }
     if (sec === 'recursos') loadRecursos();
     actualizarBotonTopbar(sec);
   };
+
+
+
+  // ══ Inventario propio (agencias y emprendedores) ═════════════════════════
+  let _productos = [], _prodEditId = null, _prodIA = [];
+  const _pEsc = t => String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  const _pNum = v => { if (v === '' || v == null) return 0; const n = Number(String(v).replace(/[^\d,.\-]/g, '').replace(/\.(?=\d{3}(\D|$))/g, '').replace(',', '.')); return isFinite(n) ? n : 0; };
+  const _pMoney = n => n ? '$' + Number(n).toLocaleString('es-AR') : '—';
+  window.cargarProductos = async function() {
+    try { _productos = await getListaTipo('_cosmart', 'productos'); } catch (e) { _productos = _productos || []; }
+    renderProductos();
+  };
+  window.renderProductos = function() {
+    const q = (document.getElementById('prod-buscar')?.value || '').toLowerCase().trim();
+    const lista = _productos.filter(p => !q || [p.nombre, p.sku, p.categoria, p.proveedor].join(' ').toLowerCase().includes(q));
+    const tb = document.getElementById('prod-tbody'); if (!tb) return;
+    document.getElementById('prod-vacio').classList.toggle('hidden', _productos.length > 0);
+    const valor = _productos.reduce((a, p) => a + _pNum(p.stock) * _pNum(p.costo), 0);
+    const bajos = _productos.filter(p => _pNum(p.minimo) > 0 && _pNum(p.stock) <= _pNum(p.minimo)).length;
+    document.getElementById('prod-resumen').textContent = _productos.length ? `${_productos.length} producto${_productos.length !== 1 ? 's' : ''} · stock valorizado a costo ${_pMoney(Math.round(valor))}${bajos ? ` · ${bajos} con stock bajo` : ''}` : '';
+    tb.innerHTML = lista.map(p => {
+      const bajo = _pNum(p.minimo) > 0 && _pNum(p.stock) <= _pNum(p.minimo);
+      return `<tr onclick="openProductoModal('${p.id}')" style="cursor:pointer;">
+        <td style="font-weight:600;">${_pEsc(p.nombre)}</td><td>${_pEsc(p.sku)}</td><td>${_pEsc(p.categoria)}</td>
+        <td style="text-align:right;font-weight:700;${bajo ? 'color:#ef4444;' : ''}">${_pEsc(p.stock ?? 0)}${bajo ? ' ⚠' : ''}</td>
+        <td style="text-align:right;">${_pMoney(_pNum(p.precio))}</td><td style="text-align:right;">${_pMoney(_pNum(p.costo))}</td>
+        <td>${_pEsc(p.proveedor)}</td><td style="width:34px;"><i data-lucide="pencil" style="width:13px;height:13px;"></i></td></tr>`;
+    }).join('');
+    if (window.lucide) lucide.createIcons();
+  };
+  const _pGuardar = async () => { await saveListaTipo('_cosmart', 'productos', _productos); };
+  window.openProductoModal = function(id) {
+    _prodEditId = id || null;
+    const p = _productos.find(x => x.id === id) || {};
+    document.getElementById('prod-modal-title').textContent = id ? 'Editar producto' : 'Nuevo producto';
+    [['nombre','nombre'],['sku','sku'],['categoria','categoria'],['stock','stock'],['minimo','minimo'],['precio','precio'],['costo','costo'],['proveedor','proveedor'],['notas','notas']].forEach(([f, k]) => { document.getElementById('pd-' + f).value = p[k] ?? ''; });
+    document.getElementById('pd-eliminar-btn').classList.toggle('hidden', !id);
+    document.getElementById('productoModal').classList.remove('hidden');
+    setTimeout(() => document.getElementById('pd-nombre').focus(), 50);
+  };
+  window.guardarProducto = async function() {
+    const g = f => document.getElementById('pd-' + f).value.trim();
+    if (!g('nombre')) { alert('Poné el nombre del producto.'); return; }
+    const obj = { id: _prodEditId || ('p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5)), nombre: g('nombre'), sku: g('sku'), categoria: g('categoria'), stock: _pNum(g('stock')), minimo: _pNum(g('minimo')), precio: _pNum(g('precio')), costo: _pNum(g('costo')), proveedor: g('proveedor'), notas: g('notas') };
+    const i = _productos.findIndex(x => x.id === obj.id);
+    if (i >= 0) _productos[i] = { ..._productos[i], ...obj }; else _productos.push(obj);
+    try { await _pGuardar(); document.getElementById('productoModal').classList.add('hidden'); renderProductos(); }
+    catch (e) { alert('No se pudo guardar: ' + (e.message || 'probá de nuevo.')); }
+  };
+  window.eliminarProducto = async function() {
+    if (!_prodEditId || !confirm('¿Eliminar este producto?')) return;
+    _productos = _productos.filter(x => x.id !== _prodEditId);
+    try { await _pGuardar(); document.getElementById('productoModal').classList.add('hidden'); renderProductos(); }
+    catch (e) { alert('No se pudo eliminar: ' + (e.message || 'probá de nuevo.')); }
+  };
+  // Mezcla una lista nueva con el inventario: si coincide el SKU (o el nombre) se actualiza, si no se agrega. Nunca borra nada.
+  function _pMezclar(nuevos) {
+    let agregados = 0, actualizados = 0;
+    nuevos.forEach(n => {
+      if (!n.nombre) return;
+      const i = _productos.findIndex(x => (n.sku && x.sku && x.sku.toLowerCase() === n.sku.toLowerCase()) || x.nombre.toLowerCase() === n.nombre.toLowerCase());
+      if (i >= 0) { _productos[i] = { ..._productos[i], ...Object.fromEntries(Object.entries(n).filter(([, v]) => v !== '' && v != null)) }; actualizados++; }
+      else { _productos.push({ id: 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), nombre: '', sku: '', categoria: '', stock: 0, minimo: 0, precio: 0, costo: 0, proveedor: '', notas: '', ...n }); agregados++; }
+    });
+    return { agregados, actualizados };
+  }
+  const _pHdr = { producto: 'nombre', nombre: 'nombre', articulo: 'nombre', sku: 'sku', codigo: 'sku', categoria: 'categoria', rubro: 'categoria', stock: 'stock', cantidad: 'stock', existencias: 'stock', 'stock minimo': 'minimo', minimo: 'minimo', precio: 'precio', 'precio de venta': 'precio', 'precio venta': 'precio', pvp: 'precio', costo: 'costo', 'precio de costo': 'costo', 'precio costo': 'costo', proveedor: 'proveedor', notas: 'notas', observaciones: 'notas' };
+  const _pNormH = t => String(t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z ]/g, ' ').replace(/\s+/g, ' ').trim();
+  document.getElementById('prod-file')?.addEventListener('change', async e => {
+    const file = e.target.files[0]; e.target.value = '';
+    if (!file) return;
+    try {
+      await loadXLSXLibAdmin();
+      const wb = XLSX.read(await file.arrayBuffer(), { type: 'array' });
+      const raw = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, defval: '' });
+      if (raw.length < 2) { alert('El archivo no tiene filas para importar.'); return; }
+      const cols = raw[0].map(h => _pHdr[_pNormH(h)] || null);
+      if (!cols.includes('nombre')) { alert('No encontré la columna "Producto". Descargá la plantilla y usala como modelo.'); return; }
+      const nuevos = [];
+      raw.slice(1).forEach(r => {
+        if (!r || r.every(v => v === '' || v == null)) return;
+        const o = {}; cols.forEach((c, i) => { if (c) o[c] = r[i]; });
+        const n = { nombre: String(o.nombre || '').trim(), sku: String(o.sku || '').trim(), categoria: String(o.categoria || '').trim(), proveedor: String(o.proveedor || '').trim(), notas: String(o.notas || '').trim() };
+        ['stock', 'minimo', 'precio', 'costo'].forEach(k => { if (o[k] !== undefined && o[k] !== '') n[k] = _pNum(o[k]); });
+        if (n.nombre) nuevos.push(n);
+      });
+      if (!nuevos.length) { alert('No encontré productos con nombre en el archivo.'); return; }
+      const r = _pMezclar(nuevos);
+      await _pGuardar(); renderProductos();
+      alert(`Listo: ${r.agregados} producto${r.agregados !== 1 ? 's' : ''} nuevo${r.agregados !== 1 ? 's' : ''} y ${r.actualizados} actualizado${r.actualizados !== 1 ? 's' : ''}.`);
+    } catch (err) { alert('No se pudo leer el Excel: ' + (err.message || err)); }
+  });
+  window.abrirProductosIA = function() {
+    _prodIA = [];
+    document.getElementById('pia-texto').value = ''; document.getElementById('pia-estado').textContent = '';
+    document.getElementById('pia-preview').innerHTML = ''; document.getElementById('pia-agregar').classList.add('hidden');
+    document.getElementById('productosIAModal').classList.remove('hidden');
+  };
+  window.procesarProductosIA = async function() {
+    const texto = document.getElementById('pia-texto').value.trim();
+    const est = document.getElementById('pia-estado'), btn = document.getElementById('pia-procesar');
+    if (!texto) { est.textContent = 'Pegá primero tu lista de productos.'; return; }
+    btn.disabled = true; est.textContent = 'Procesando con IA…';
+    try {
+      const msg = 'Convertí el siguiente texto en una lista de productos de un inventario. Respondé SOLO con un arreglo JSON (sin explicaciones ni formato extra) donde cada elemento tenga: nombre (texto), sku (texto o ""), categoria (texto o ""), stock (número), precio (número, precio de venta), costo (número) y proveedor (texto o ""). Si un dato no está, dejalo vacío o en 0. Texto:\n\n' + texto;
+      const { respuesta } = await preguntarClaude(msg, [], false);
+      const m = String(respuesta || '').match(/\[[\s\S]*\]/);
+      if (!m) throw new Error('La IA no devolvió una lista que pueda leer. Probá con un texto más ordenado.');
+      const arr = JSON.parse(m[0]);
+      _prodIA = arr.filter(x => x && x.nombre).map(x => ({ nombre: String(x.nombre).trim(), sku: String(x.sku || '').trim(), categoria: String(x.categoria || '').trim(), proveedor: String(x.proveedor || '').trim(), stock: _pNum(x.stock), precio: _pNum(x.precio), costo: _pNum(x.costo) }));
+      if (!_prodIA.length) throw new Error('No encontré productos en ese texto.');
+      est.textContent = `La IA encontró ${_prodIA.length} producto${_prodIA.length !== 1 ? 's' : ''}. Revisalos y confirmá.`;
+      document.getElementById('pia-preview').innerHTML = `<table class="data-table"><thead><tr><th>Producto</th><th>Stock</th><th>Precio</th><th>Costo</th></tr></thead><tbody>${_prodIA.map(p => `<tr><td>${_pEsc(p.nombre)}</td><td>${p.stock}</td><td>${_pMoney(p.precio)}</td><td>${_pMoney(p.costo)}</td></tr>`).join('')}</tbody></table>`;
+      document.getElementById('pia-agregar').classList.remove('hidden');
+    } catch (e) {
+      est.textContent = (e.message || 'No se pudo procesar.') + (/clave|api|config/i.test(e.message || '') && !/Configuraci/.test(e.message || '') ? ' Revisá en Configuración que la IA esté conectada.' : '');
+    }
+    btn.disabled = false;
+  };
+  window.agregarProductosIA = async function() {
+    if (!_prodIA.length) return;
+    const r = _pMezclar(_prodIA);
+    try { await _pGuardar(); document.getElementById('productosIAModal').classList.add('hidden'); renderProductos(); alert(`Listo: ${r.agregados} nuevo${r.agregados !== 1 ? 's' : ''} y ${r.actualizados} actualizado${r.actualizados !== 1 ? 's' : ''}.`); }
+    catch (e) { alert('No se pudo guardar: ' + (e.message || 'probá de nuevo.')); }
+  };
+
+
+  // ══ Proveedores y Administración (paneles nuevos de Gestión) ═════════════
+  // Mini-módulos de lista (alta/edición/baja), con sus datos en `/data/_cosmart/<tipo>`. No tocan nada existente.
+  const LISTAS = {
+    proveedores: { tipo: 'proveedores', titulo: 'Proveedores', uno: 'proveedor', nuevo: '+ Agregar proveedor', vacio: 'Todavía no cargaste proveedores. Sumá a quienes te venden insumos, productos o servicios, con su contacto y condiciones.',
+      campos: [ { k: 'nombre', l: 'Proveedor', req: 1, full: 1 }, { k: 'rubro', l: 'Rubro / qué te provee' }, { k: 'contacto', l: 'Persona de contacto' }, { k: 'telefono', l: 'Teléfono' }, { k: 'email', l: 'Email', t: 'email' }, { k: 'web', l: 'Web / Instagram' }, { k: 'pago', l: 'Condiciones de pago' }, { k: 'notas', l: 'Notas', t: 'textarea', full: 1 } ],
+      cols: [ ['nombre', 'Proveedor'], ['rubro', 'Rubro'], ['contacto', 'Contacto'], ['telefono', 'Teléfono'], ['email', 'Email'] ] },
+    administracion: { tipo: 'administracion', titulo: 'Administración', uno: 'movimiento', nuevo: '+ Agregar movimiento', vacio: 'Todavía no cargaste movimientos. Anotá ingresos, gastos y pagos pendientes para tener todo ordenado en un solo lugar.',
+      campos: [ { k: 'concepto', l: 'Concepto', req: 1, full: 1 }, { k: 'tipo', l: 'Tipo', t: 'select', o: ['Gasto', 'Ingreso'] }, { k: 'monto', l: 'Monto', t: 'number' }, { k: 'fecha', l: 'Fecha', t: 'date' }, { k: 'vence', l: 'Vencimiento', t: 'date' }, { k: 'estado', l: 'Estado', t: 'select', o: ['Pendiente', 'Pagado', 'Cobrado'] }, { k: 'categoria', l: 'Categoría' }, { k: 'contraparte', l: 'Cliente / proveedor' }, { k: 'link', l: 'Link al comprobante', full: 1 }, { k: 'notas', l: 'Notas', t: 'textarea', full: 1 } ],
+      cols: [ ['fecha', 'Fecha'], ['tipo', 'Tipo'], ['concepto', 'Concepto'], ['contraparte', 'Cliente / proveedor'], ['monto', 'Monto'], ['estado', 'Estado'] ] },
+  };
+  const _lst = { proveedores: [], administracion: [] };
+  let _lstEdit = null;
+  const _lEsc = t => String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  window.cargarLista = async function(key) {
+    const C = LISTAS[key], el = document.getElementById('sec-' + key);
+    if (!C || !el) return;
+    if (!el.dataset.listo) {
+      el.dataset.listo = '1';
+      el.innerHTML = `<div class="mb-20 flex items-center gap-8" style="flex-wrap:wrap;"><h2 style="font-size:18px;font-weight:700;">${C.titulo}</h2><span class="text-muted text-sm" id="lst-res-${key}"></span>
+        <div style="margin-left:auto;display:flex;gap:6px;flex-wrap:wrap;"><button class="btn btn-primary btn-sm" onclick="abrirItemLista('${key}', null)">${C.nuevo}</button></div></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;"><input type="search" id="lst-q-${key}" class="form-control" placeholder="Buscar…" style="max-width:320px;" oninput="renderLista('${key}')">
+        ${key === 'administracion' ? `<select id="lst-f-${key}" class="form-control" style="width:auto;" onchange="renderLista('${key}')"><option value="">Todos</option><option value="Ingreso">Ingresos</option><option value="Gasto">Gastos</option><option value="Pendiente">Pendientes</option></select>` : ''}</div>
+        <div class="card" style="padding:0;overflow-x:auto;"><table class="data-table" style="min-width:620px;"><thead><tr>${C.cols.map(c => `<th${c[0] === 'monto' ? ' style="text-align:right;"' : ''}>${c[1]}</th>`).join('')}</tr></thead><tbody id="lst-tb-${key}"></tbody></table></div>
+        <div id="lst-vacio-${key}" class="empty-state hidden"><h3>Sin ${C.titulo.toLowerCase()} todavía</h3><p>${C.vacio}</p></div>`;
+    }
+    try { _lst[key] = await getListaTipo('_cosmart', C.tipo); } catch (e) {}
+    renderLista(key);
+  };
+  window.renderLista = function(key) {
+    const C = LISTAS[key], tb = document.getElementById('lst-tb-' + key); if (!tb) return;
+    const q = (document.getElementById('lst-q-' + key)?.value || '').toLowerCase().trim();
+    const f = document.getElementById('lst-f-' + key)?.value || '';
+    const all = _lst[key];
+    let lista = all.filter(x => (!q || Object.values(x).join(' ').toLowerCase().includes(q)) && (!f || (f === 'Pendiente' ? x.estado === 'Pendiente' : x.tipo === f)));
+    if (key === 'administracion') lista = lista.slice().sort((a, b) => String(b.fecha || '').localeCompare(String(a.fecha || '')));
+    document.getElementById('lst-vacio-' + key).classList.toggle('hidden', all.length > 0);
+    if (key === 'administracion') {
+      const sum = t => all.filter(x => x.tipo === t).reduce((a, x) => a + _pNum(x.monto), 0);
+      const pend = all.filter(x => x.estado === 'Pendiente').reduce((a, x) => a + (x.tipo === 'Ingreso' ? 1 : -1) * _pNum(x.monto), 0);
+      document.getElementById('lst-res-' + key).textContent = all.length ? `Ingresos ${_pMoney(sum('Ingreso'))} · Gastos ${_pMoney(sum('Gasto'))} · Balance ${'$' + (sum('Ingreso') - sum('Gasto')).toLocaleString('es-AR')} · Pendiente ${'$' + pend.toLocaleString('es-AR')}` : '';
+    } else document.getElementById('lst-res-' + key).textContent = all.length ? `${all.length} ${all.length === 1 ? C.uno : C.titulo.toLowerCase()}` : '';
+    tb.innerHTML = lista.map(x => `<tr onclick="abrirItemLista('${key}','${x.id}')" style="cursor:pointer;">${C.cols.map(([k]) => {
+      let v = x[k];
+      if (k === 'monto') return `<td style="text-align:right;font-weight:700;color:${x.tipo === 'Ingreso' ? '#16a34a' : '#ef4444'};">${v ? (x.tipo === 'Ingreso' ? '+' : '−') + '$' + Number(_pNum(v)).toLocaleString('es-AR') : '—'}</td>`;
+      if (k === 'estado') return `<td><span style="font-size:11px;font-weight:700;padding:2px 8px;border-radius:10px;background:${v === 'Pendiente' ? '#f59e0b22' : '#22c55e22'};color:${v === 'Pendiente' ? '#d97706' : '#16a34a'};">${_lEsc(v || '—')}</span></td>`;
+      return `<td${k === 'nombre' || k === 'concepto' ? ' style="font-weight:600;"' : ''}>${_lEsc(v || '')}</td>`;
+    }).join('')}</tr>`).join('');
+  };
+  window.abrirItemLista = function(key, id) {
+    const C = LISTAS[key]; _lstEdit = { key, id };
+    const x = _lst[key].find(i => i.id === id) || (key === 'administracion' ? { tipo: 'Gasto', estado: 'Pendiente', fecha: new Date().toISOString().slice(0, 10) } : {});
+    let m = document.getElementById('listaModal');
+    if (!m) { m = document.createElement('div'); m.id = 'listaModal'; m.className = 'modal-overlay hidden'; document.body.appendChild(m); }
+    m.innerHTML = `<div class="modal" style="max-width:520px;"><div class="modal-header"><h3>${id ? 'Editar' : 'Nuevo'} ${C.uno}</h3><button class="modal-close" onclick="document.getElementById('listaModal').classList.add('hidden')">×</button></div>
+      <div class="modal-body"><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">${C.campos.map(c => `<div class="form-group" style="${c.full ? 'grid-column:span 2;' : ''}"><label>${c.l}${c.req ? ' <span class="req-star">*</span>' : ''}</label>${
+        c.t === 'textarea' ? `<textarea id="li-${c.k}" class="form-control" rows="2">${_lEsc(x[c.k] || '')}</textarea>`
+        : c.t === 'select' ? `<select id="li-${c.k}" class="form-control">${c.o.map(o => `<option${x[c.k] === o ? ' selected' : ''}>${o}</option>`).join('')}</select>`
+        : `<input id="li-${c.k}" class="form-control" type="${c.t || 'text'}" ${c.t === 'number' ? 'step="any" min="0"' : ''} value="${_lEsc(x[c.k] ?? '')}">`}</div>`).join('')}</div></div>
+      <div class="modal-footer">${id ? '<button class="btn btn-danger" onclick="borrarItemLista()">Eliminar</button>' : ''}<button class="btn btn-secondary" onclick="document.getElementById('listaModal').classList.add('hidden')">Cancelar</button><button class="btn btn-primary" onclick="guardarItemLista()">Guardar</button></div></div>`;
+    m.classList.remove('hidden');
+  };
+  window.guardarItemLista = async function() {
+    const { key, id } = _lstEdit, C = LISTAS[key], o = { id: id || ('l' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5)) };
+    for (const c of C.campos) { const v = document.getElementById('li-' + c.k).value.trim(); o[c.k] = c.t === 'number' ? _pNum(v) : v; if (c.req && !v) { alert('Completá: ' + c.l); return; } }
+    const i = _lst[key].findIndex(x => x.id === o.id);
+    if (i >= 0) _lst[key][i] = { ..._lst[key][i], ...o }; else _lst[key].push(o);
+    try { await saveListaTipo('_cosmart', C.tipo, _lst[key]); document.getElementById('listaModal').classList.add('hidden'); renderLista(key); }
+    catch (e) { alert('No se pudo guardar: ' + (e.message || 'probá de nuevo.')); }
+  };
+  window.borrarItemLista = async function() {
+    const { key, id } = _lstEdit; if (!id || !confirm('¿Eliminar?')) return;
+    _lst[key] = _lst[key].filter(x => x.id !== id);
+    try { await saveListaTipo('_cosmart', LISTAS[key].tipo, _lst[key]); document.getElementById('listaModal').classList.add('hidden'); renderLista(key); }
+    catch (e) { alert('No se pudo eliminar: ' + (e.message || 'probá de nuevo.')); }
+  };
+
+  // ══ Menú simplificado (28/11, pedido de Vaneh) ══════════════════════════
+  // Cada ítem del menú es un GRUPO con pestañas. Las pestañas abren las mismas secciones de siempre (nada se mueve
+  // ni se reemplaza: solo cambia desde dónde se llega a cada una).
+  const esPerfilEmp = user.agenciaPerfil === 'emprendedor';
+  const esAdminRol = user.role === 'admin';
+  const GRUPOS = [
+    { id: 'clientes', tabs: [
+      { id: 'clientes', label: 'Clientes', sec: 'clientes' },
+      { id: 'colaboradores', label: 'Colaboradores', sec: 'colaboradores', si: esAdminRol },
+      { id: 'proveedores', label: 'Proveedores', sec: 'proveedores', si: esAdminRol },
+      { id: 'administracion', label: 'Administración', sec: 'administracion', si: esAdminRol },
+      { id: 'presupuestos', label: 'Presupuestos', sec: 'presupuestos', si: esAdminRol && !esPerfilEmp },
+      { id: 'procesos', label: 'Procesos', sec: 'procesos' } ] },
+    { id: 'tareas', tabs: [
+      { id: 'mistareas', label: 'Únicas', sec: 'mistareas', modo: 'unicas' },
+      { id: 'recurrentes', label: 'Recurrentes', sec: 'mistareas', modo: 'recurrentes' },
+      { id: 'internas', label: esCosmart ? 'Tareas COSMART' : 'Tareas internas', sec: 'internas' },
+      { id: 'proyectos', label: 'Proyectos', sec: 'proyectos' } ] },
+    { id: 'contenidos', tabs: [
+      { id: 'contenidos', label: 'Contenidos', sec: 'contenidospropios', embed: 'contenidos' },
+      { id: 'guiones', label: 'Guiones', sec: 'contenidospropios', embed: 'guiones' },
+      { id: 'dashboard', label: 'Dashboard', sec: 'contenidospropios', embed: 'dashboard' },
+      { id: 'transcribir', label: 'Transcriptor', sec: 'transcribir', si: esCosmart && esAdminRol } ] },
+    { id: 'pauta', tabs: [ { id: 'pauta', label: 'Pauta publicitaria', sec: 'contenidospropios', embed: 'pauta' } ] },
+    { id: 'instagram', tabs: [ { id: 'instagram', label: 'Automatizaciones', sec: 'instagram' } ] },
+    { id: 'estadisticas', tabs: [ { id: 'estadisticas', label: 'Estadísticas', sec: 'estadisticas', si: esAdminRol } ] },
+    { id: 'inventario', tabs: [
+      { id: 'productos', label: 'Inventario', sec: 'productos' },
+      { id: 'inventario', label: 'Inventario COSMART', sec: 'inventario', si: esCosmart },
+      { id: 'mapa', label: 'Mapa de productos', sec: 'mapa', si: esCosmart } ] },
+    { id: 'ideas', tabs: [ { id: 'ideas', label: 'Ideas', sec: 'ideas' } ] },
+    { id: 'crm', tabs: [ { id: 'crm', label: 'CRM Leads', sec: 'crm' } ] },
+    { id: 'metricas', tabs: [
+      { id: 'actividad', label: 'Actividad', sec: 'actividad' },
+      { id: 'informes', label: 'Informes clientes', sec: 'informes', si: esAdminRol },
+      { id: 'email-stats', label: 'Métricas de mails', sec: 'email-stats', si: esAdminRol },
+      { id: 'email-registro', label: 'Registro de mails', sec: 'email-registro', si: esCosmart && esAdminRol },
+      { id: 'ventas-panel', label: 'Panel de ventas', sec: 'ventas-panel', si: esCosmart && esAdminRol },
+      { id: 'visitas', label: 'Visitas', sec: 'visitas', si: esCosmart && esAdminRol },
+      { id: 'mapas-calor', label: 'Mapas de calor', sec: 'mapas-calor', si: esCosmart && esAdminRol },
+      { id: 'newsletter', label: 'Newsletter', sec: 'newsletter', si: esCosmart && esAdminRol } ] },
+    { id: 'recursos', tabs: [
+      { id: 'links', label: 'Links', sec: 'contenidospropios', embed: 'links' },
+      { id: 'archivos', label: 'Archivos', sec: 'contenidospropios', embed: 'archivos' },
+      { id: 'recursos', label: 'Recursos', sec: 'recursos' } ] },
+    { id: 'instrucciones', tabs: [ { id: 'instrucciones', label: 'Instrucciones', sec: 'instrucciones' } ] },
+    { id: 'config', tabs: [ { id: 'config', label: 'Configuración', sec: 'config' } ] },
+  ];
+  GRUPOS.forEach(g => { g.tabs = g.tabs.filter(t => t.si !== false); });
+  const grupoDe = id => GRUPOS.find(g => g.id === id);
+  // Cuenta de emprendedor (Vaneh, 27/11): sin Clientes, Proyectos ni Informes de clientes; "Mis tareas" y "Gestión interna"
+  // son una sola "Tareas"; Métricas + Reportes + Actividad juntos en "Reportes y métricas" (Métricas = el Dashboard del panel
+  // de cliente, Inicio, Reportes y Actividad). Los productos van en el Inventario propio (a mano, Excel o con IA).
+  if (esPerfilEmp) {
+    const gCli = grupoDe('clientes');
+    gCli.tabs = gCli.tabs.filter(t => t.id !== 'clientes');
+    document.querySelector('.nav-item[data-grupo="clientes"] span')?.replaceChildren('Equipo');
+    grupoDe('tareas').tabs = [{ id: 'internas', label: 'Tareas', sec: 'internas' }];
+    const gCon = grupoDe('contenidos');
+    gCon.tabs = gCon.tabs.filter(t => t.id !== 'dashboard');
+    grupoDe('metricas').tabs = [
+      { id: 'dashboard', label: 'Métricas', sec: 'contenidospropios', embed: 'dashboard' },
+      { id: 'home', label: 'Inicio', sec: 'contenidospropios', embed: 'home' },
+      { id: 'reportes', label: 'Reportes', sec: 'contenidospropios', embed: 'reportes' },
+      { id: 'actividad', label: 'Actividad', sec: 'actividad' } ];
+    document.querySelector('.nav-item[data-grupo="metricas"] span:not(.badge)')?.replaceChildren('Reportes y métricas');
+    document.getElementById('internasVerticalFiltro')?.style.setProperty('display', 'none'); // las verticales son de COSMART
+    { const l = document.getElementById('secGestionInternaLabel'); if (l) l.textContent = 'Tareas'; }
+  }
+  // Nombre del ítem "Contenidos" según el tipo de cuenta
+  { const l = document.getElementById('navContenidosLabel'); if (l) l.textContent = 'Contenidos'; }
+  document.querySelectorAll('.nav-item[data-grupo]').forEach(b => { if (!grupoDe(b.dataset.grupo)?.tabs.length) b.remove(); });
+
+  window.__embedActual = 'contenidos';
+  window.__misTareasModo = 'unicas'; // Tareas: 'unicas' (sin repetición) o 'recurrentes' (se repiten: diarias, semanales, mensuales, anuales…)
+  window.abrirEmbedAdmin = async function(embed) {
+    window.__embedActual = embed || 'contenidos';
+    try { localStorage.setItem('mh_admin_embed', window.__embedActual); } catch (e) {}
+    window.showSection('contenidospropios');
+    await window.cargarContenidosPropios();
+    window.__hubEmbedTab?.(window.__embedActual);
+    sincronizarMenu();
+  };
+  window.abrirTabGrupo = function(gid, tid) {
+    const t = grupoDe(gid)?.tabs.find(x => x.id === tid);
+    if (!t) return;
+    try { localStorage.setItem('mh_admin_tab_' + gid, tid); } catch (e) {}
+    if (t.modo) { window.__misTareasModo = t.modo; try { renderMisTareas(); } catch (e) {} }
+    if (t.embed) window.abrirEmbedAdmin(t.embed); else { window.showSection(t.sec); if (t.modo) sincronizarMenu(); }
+  };
+  window.irGrupo = function(gid) {
+    const g = grupoDe(gid); if (!g || !g.tabs.length) return;
+    let tid = null; try { tid = localStorage.getItem('mh_admin_tab_' + gid); } catch (e) {}
+    const t = g.tabs.find(x => x.id === tid) || g.tabs[0];
+    window.abrirTabGrupo(gid, t.id);
+  };
+  // Pestaña/grupo que corresponde a la sección que está a la vista
+  function grupoYTabActual() {
+    const visible = [...document.querySelectorAll('.content > [id^="sec-"]')].find(el => !el.classList.contains('hidden'));
+    const sec = visible ? visible.id.slice(4) : 'clientes';
+    for (const g of GRUPOS) for (const t of g.tabs) {
+      if (t.sec !== sec) continue;
+      if (sec === 'contenidospropios') { if (t.embed === window.__embedActual) return { g, t }; continue; }
+      if (t.modo) { if (t.modo === window.__misTareasModo) return { g, t }; continue; }
+      return { g, t };
+    }
+    return null;
+  }
+  function sincronizarMenu() {
+    const bar = document.getElementById('grupoTabs');
+    const cur = grupoYTabActual();
+    document.querySelectorAll('.nav-item').forEach(b => b.classList.toggle('active', !!cur && b.dataset.grupo === cur.g.id));
+    if (!bar) return;
+    if (!cur || cur.g.tabs.length < 2) { if (!bar.classList.contains('hidden')) bar.classList.add('hidden'); if (bar.innerHTML) bar.innerHTML = ''; return; }
+    if (bar.classList.contains('hidden')) bar.classList.remove('hidden');
+    const html = cur.g.tabs.map(t => `<button type="button" class="tab-btn${t.id === cur.t.id ? ' active' : ''}" onclick="abrirTabGrupo('${cur.g.id}','${t.id}')">${t.label}</button>`).join('');
+    if (bar.innerHTML !== html) bar.innerHTML = html;
+  }
+  window.sincronizarMenu = sincronizarMenu;
+  { // se resincroniza solo cada vez que cambia qué sección está visible (sin importar quién la abrió)
+    const cont = document.querySelector('.content');
+    let pend = false;
+    new MutationObserver(recs => {
+      if (pend || !recs.some(r => r.target.id && r.target.id.startsWith('sec-'))) return;
+      pend = true; Promise.resolve().then(() => { pend = false; sincronizarMenu(); });
+    }).observe(cont, { attributes: true, attributeFilter: ['class'], subtree: true });
+    sincronizarMenu();
+  }
 
   // Sincronización en vivo (01/11): cuando offline.js avisa que otro dispositivo
   // cambió datos, se vuelve a cargar la sección visible -- salvo que haya un
@@ -3068,8 +3823,10 @@
       let sec = null; try { sec = localStorage.getItem('mh_admin_sec'); } catch (e) {}
       // Cuenta de emprendedor: la primera vez arranca en sus contenidos (no en "Clientes" de agencia).
       if (!sec && user.agenciaPerfil === 'emprendedor') sec = 'contenidospropios';
-      const btn = sec && sec !== 'clientes' ? document.querySelector(`.nav-item[onclick*="showSection('${sec}')"]`) : null;
-      if (btn) btn.click();
+      if (sec && sec !== 'clientes') {
+        let emb = null; try { emb = localStorage.getItem('mh_admin_embed'); } catch (e) {}
+        if (sec === 'contenidospropios') window.abrirEmbedAdmin(emb || 'contenidos'); else window.showSection(sec);
+      }
       quitarEscudo();
     };
     // Después de que termine de evaluarse el módulo (showSection usa variables que se definen más abajo); el escudo CSS evita ver Clientes mientras tanto.
@@ -3192,6 +3949,11 @@
   function matchVerDe(asignadoEmail, creadoPorEmail, verDeValue) {
     if (!verDeValue || verDeValue === '_todos') return true;
     return (asignadoEmail || '') === verDeValue || (creadoPorEmail || '') === verDeValue;
+  }
+  // Solo para "Mis tareas" (28/11, pedido de Vaneh): va lo ASIGNADO a esa persona (o creado por ella pero sin asignar). Lo que ella creó y está asignado a otra persona o a un cliente no es "suyo".
+  function matchVerDeMis(asignadoEmail, creadoPorEmail, verDeValue) {
+    if (!verDeValue || verDeValue === '_todos') return true;
+    return (asignadoEmail || '') === verDeValue || (!asignadoEmail && (creadoPorEmail || '') === verDeValue);
   }
 
   // Normaliza un título para comparar duplicados: minúsculas, sin acentos
@@ -3585,6 +4347,61 @@
     } else if (d.demografiaEuforia && d.demografiaEuforia.error) {
       seguimientoEl.innerHTML += `<p style="font-size:12px;color:var(--text-muted);margin-top:8px;">${d.demografiaEuforia.error}</p>`;
     }
+  };
+
+  // ── Registro de mails enviados (uno por mail: hora, a quién, asunto, estado) ──
+  let _ergTodos = [], _ergFiltrados = [], _ergMostrados = 0;
+  const ERG_PAGINA = 50;
+  function ergHora(iso) {
+    const d = new Date(iso);
+    if (isNaN(d)) return '';
+    return d.toLocaleString('es-AR', { timeZone: 'America/Argentina/Buenos_Aires', day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false });
+  }
+  window.loadEmailRegistro = async function() {
+    const aviso = document.getElementById('ergAviso');
+    const lista = document.getElementById('ergLista');
+    aviso.textContent = 'Cargando datos reales de Brevo…';
+    lista.innerHTML = '';
+    document.getElementById('ergMas').classList.add('hidden');
+    let d;
+    try { d = await getEmailRegistro(document.getElementById('ergDias').value); }
+    catch (e) { aviso.textContent = 'No pudimos traer el registro: ' + e.message; return; }
+    _ergTodos = d.envios || [];
+    const sel = document.getElementById('ergVertical');
+    const previo = sel.value;
+    const verts = [...new Set(_ergTodos.map(x => x.vertical || 'Sin clasificar'))].sort();
+    sel.innerHTML = '<option value="">Todas las verticales</option>' + verts.map(v => `<option value="${escapeHtml(v)}">${escapeHtml(v)}</option>`).join('');
+    if (verts.includes(previo)) sel.value = previo;
+    aviso.textContent = `Del ${d.rangoDesde} al ${d.rangoHasta}: ${d.total} mails${d.total > _ergTodos.length ? ` (se muestran los ${_ergTodos.length} más recientes)` : ''}. Horario de Buenos Aires. Brevo guarda el detalle hasta 30 días.`;
+    pintarEmailRegistro(true);
+  };
+  window.pintarEmailRegistro = function(reiniciar) {
+    const lista = document.getElementById('ergLista');
+    if (reiniciar) {
+      const q = (document.getElementById('ergBuscar').value || '').trim().toLowerCase();
+      const est = document.getElementById('ergEstado').value;
+      const vert = document.getElementById('ergVertical').value;
+      _ergFiltrados = _ergTodos.filter(x =>
+        (!est || x.estado === est) && (!vert || (x.vertical || 'Sin clasificar') === vert) &&
+        (!q || x.email.includes(q) || (x.asunto || '').toLowerCase().includes(q) || (x.tag || '').toLowerCase().includes(q)));
+      _ergMostrados = 0;
+      lista.innerHTML = _ergFiltrados.length
+        ? '<div class="erg-fila erg-head"><div>Hora</div><div>Para</div><div>Asunto</div><div>Vertical</div><div>Estado</div></div>'
+        : '<div class="empty-state"><p>No hay mails con ese filtro.</p></div>';
+    }
+    const trozo = _ergFiltrados.slice(_ergMostrados, _ergMostrados + ERG_PAGINA);
+    _ergMostrados += trozo.length;
+    lista.insertAdjacentHTML('beforeend', trozo.map(x => {
+      const cls = ['Entregado', 'Abierto', 'Clic'].includes(x.estado) ? 'ok' : (['Rebotó', 'Bloqueado', 'Falló', 'Spam', 'Se dio de baja'].includes(x.estado) ? 'mal' : (x.estado === 'Demorado' ? 'dem' : ''));
+      return `<div class="erg-fila">
+        <div class="erg-hora">${escapeHtml(ergHora(x.fecha))}</div>
+        <div class="erg-para">${escapeHtml(x.email)}</div>
+        <div class="erg-asunto">${escapeHtml(x.asunto || '(sin asunto)')}</div>
+        <div class="erg-vert" title="${escapeHtml(x.tag || '')}">${escapeHtml(x.vertical || '')}</div>
+        <div class="erg-estado"><span class="erg-est ${cls}">${escapeHtml(x.estado)}</span></div>
+      </div>`;
+    }).join(''));
+    document.getElementById('ergMas').classList.toggle('hidden', _ergMostrados >= _ergFiltrados.length);
   };
 
   window.aplicarFiltroVerticalEmailStats = function() {
@@ -4608,10 +5425,10 @@
   async function renderInSubtareas() {
     const list = document.getElementById('in-subtareas-list');
     const filas = await Promise.all(_inSubtareas.map(async (s, i) => `
-      <div style="display:flex;align-items:flex-start;gap:8px;padding:6px 10px;background:${s.done ? '#f0fdf4' : '#f8fafc'};border-radius:6px;border:1px solid ${s.done ? '#bbf7d0' : 'var(--border)'};">
+      <div style="display:flex;flex-wrap:wrap;align-items:flex-start;gap:8px;padding:6px 10px;background:${s.done ? '#f0fdf4' : '#f8fafc'};border-radius:6px;border:1px solid ${s.done ? '#bbf7d0' : 'var(--border)'};">
         <input type="checkbox" ${s.done ? 'checked' : ''} onchange="toggleInSubtarea(${i})" style="flex-shrink:0;margin-top:3px;">
         <textarea rows="1" class="subtarea-titulo-ta" oninput="autoGrowTextarea(this)" onchange="renombrarInSubtarea(${i}, this.value)" style="flex:1;min-width:0;font-size:13px;word-break:break-word;border:none;background:transparent;padding:2px 0;font-family:inherit;resize:none;overflow:hidden;line-height:1.4;${s.done ? 'text-decoration:line-through;color:var(--text-muted);' : ''}">${escapeHtml(s.titulo)}</textarea>
-        <select onchange="reasignarInSubtarea(${i}, this)" style="font-size:10px;color:var(--primary);font-weight:600;max-width:120px;border:none;background:transparent;cursor:pointer;flex-shrink:0;">${escapeHtml(await opcionesYoYColaboradoresHtml(s.asignado?.email || ''))}</select>
+        <select onchange="reasignarInSubtarea(${i}, this)" class="st-asignado" style="font-size:12px;color:var(--primary);font-weight:600;max-width:170px;border:1px solid var(--border);border-radius:6px;background:var(--surface);padding:3px 4px;cursor:pointer;flex-shrink:0;">${await opcionesYoYColaboradoresHtml(s.asignado?.email || '')}</select>
         <button type="button" onclick="eliminarInSubtarea(${i})" style="background:none;border:none;color:#cbd5e1;cursor:pointer;font-size:16px;padding:0 2px;flex-shrink:0;" title="Eliminar">×</button>
       </div>
     `));
@@ -5601,7 +6418,7 @@
     // default, un colaborador ve solo lo suyo -- pero ahora SÍ puede
     // cambiarlo (antes el select venía deshabilitado para ese rol). Ver
     // comentario de matchVerDe sobre por qué '_todos' y no ''.
-    if (!_misTareasVerDe) _misTareasVerDe = user.role === 'admin' ? '_todos' : (user.email || '').toLowerCase();
+    if (!_misTareasVerDe) _misTareasVerDe = (user.email || '').toLowerCase(); // 28/11: "Mis tareas" arranca en "Yo" también para admin (puede elegir "Todos")
     const clients = await getAllClients();
     _misTareasClientsCache = clients;
     _nmtClientsCache = clients; // mismo dato -- evita que "+ Nueva tarea" arrastre una copia vieja
@@ -5716,7 +6533,7 @@
     // tareas de un colaborador puntual se quedaba trabado ahí para
     // siempre. Vuelve al default de cada rol: admin a "Todo el equipo",
     // colaborador a "Yo" (puede volver a cambiarlo, ya no está bloqueado).
-    _misTareasVerDe = user.role === 'admin' ? '_todos' : (user.email || '').toLowerCase();
+    _misTareasVerDe = (user.email || '').toLowerCase();
     const verDeSel = document.getElementById('misTareasVerDe');
     if (verDeSel) verDeSel.value = _misTareasVerDe;
     document.getElementById('misTareasBuscar').value = '';
@@ -5772,6 +6589,8 @@
     renderMisTareas();
   };
 
+  // Únicas vs Recurrentes (28/11): las tareas con repetición van en su propia pestaña; los contenidos asignados siempre van en Únicas.
+  const _modoOk = i => (i.tipo === 'tarea' ? !!i.tarea.recurrencia : false) === (window.__misTareasModo === 'recurrentes');
   function misTareasFiltradas(ignorarTab) {
     // OJO: "|| !i.asignadoEmail" se sacó a propósito -- con eso puesto,
     // CUALQUIER tarea sin asignar de un cliente le aparecía a TODOS los
@@ -5780,7 +6599,8 @@
     // que mostrar SOLO lo que está asignado a esa persona.
     return _misTareasCache.filter(i =>
       (ignorarTab || (_misTareasTab === 'personal' ? i.personal : !i.personal)) &&
-      matchVerDe(i.asignadoEmail, i.creadoPorEmail, _misTareasVerDe) &&
+      matchVerDeMis(i.asignadoEmail, i.creadoPorEmail, _misTareasVerDe) &&
+      _modoOk(i) &&
       (i.tipo !== 'tarea' || puedeVerTarea(i.tarea, user)) &&
       (!_misTareasFiltroCliente || i.clientId === _misTareasFiltroCliente) &&
       (!_misTareasFiltroVertical || i.tarea.vertical === _misTareasFiltroVertical) &&
@@ -5797,6 +6617,7 @@
   function misSubtareasFiltradas() {
     return _misSubtareasCache.filter(i =>
       (_misTareasTab === 'personal' ? i.personal : !i.personal) &&
+      (!!i.tarea.recurrencia) === (window.__misTareasModo === 'recurrentes') &&
       (_misTareasVerDe === '_todos' || !_misTareasVerDe || i.subAsignadoEmail === _misTareasVerDe) &&
       puedeVerTarea(i.tarea, user) &&
       (!_misTareasFiltroCliente || i.clientId === _misTareasFiltroCliente) &&
@@ -5908,8 +6729,8 @@
     const estaListo = (i) => i.tipo === 'tarea' ? i.tarea.estado === 'Listo' : ['Aprobado', 'Programado'].includes(i.tarea.estado);
     const visibles = misTareasFiltradas();
     const pendientes = visibles.filter(i => !estaListo(i));
-    const totalLaboral = _misTareasCache.filter(i => !i.personal && matchVerDe(i.asignadoEmail, i.creadoPorEmail, _misTareasVerDe) && (i.tipo !== 'tarea' || puedeVerTarea(i.tarea, user))).length;
-    const totalPersonal = _misTareasCache.filter(i => i.personal && matchVerDe(i.asignadoEmail, i.creadoPorEmail, _misTareasVerDe) && (i.tipo !== 'tarea' || puedeVerTarea(i.tarea, user))).length;
+    const totalLaboral = _misTareasCache.filter(i => !i.personal && _modoOk(i) && matchVerDeMis(i.asignadoEmail, i.creadoPorEmail, _misTareasVerDe) && (i.tipo !== 'tarea' || puedeVerTarea(i.tarea, user))).length;
+    const totalPersonal = _misTareasCache.filter(i => i.personal && _modoOk(i) && matchVerDeMis(i.asignadoEmail, i.creadoPorEmail, _misTareasVerDe) && (i.tipo !== 'tarea' || puedeVerTarea(i.tarea, user))).length;
     const subPendientes = misSubtareasFiltradas().length;
     countEl.textContent = `${pendientes.length} pendiente${pendientes.length !== 1 ? 's' : ''} · ${totalLaboral} laboral${totalLaboral !== 1 ? 'es' : ''}, ${totalPersonal} personal${totalPersonal !== 1 ? 'es' : ''} en total${subPendientes ? ` · ${subPendientes} subtarea${subPendientes !== 1 ? 's' : ''} asignada${subPendientes !== 1 ? 's' : ''}` : ''}`;
     if (_misTareasView === 'calendario') renderMisTareasCalendario();
@@ -6356,10 +7177,10 @@
     const list = document.getElementById('mt-subtareas-list');
     const clientIdActual = _misTareaModalIdx !== null ? _misTareasCache[_misTareaModalIdx]?.clientId : null;
     const filas = await Promise.all(_mtSubtareas.map(async (s, i) => `
-      <div style="display:flex;align-items:flex-start;gap:8px;padding:6px 10px;background:${s.done ? '#f0fdf4' : '#f8fafc'};border-radius:6px;border:1px solid ${s.done ? '#bbf7d0' : 'var(--border)'};">
+      <div style="display:flex;flex-wrap:wrap;align-items:flex-start;gap:8px;padding:6px 10px;background:${s.done ? '#f0fdf4' : '#f8fafc'};border-radius:6px;border:1px solid ${s.done ? '#bbf7d0' : 'var(--border)'};">
         <input type="checkbox" ${s.done ? 'checked' : ''} onchange="toggleMiSubtarea(${i})" style="flex-shrink:0;margin-top:3px;">
         <textarea rows="1" class="subtarea-titulo-ta" oninput="autoGrowTextarea(this)" onchange="renombrarMiSubtarea(${i}, this.value)" style="flex:1;min-width:0;font-size:13px;word-break:break-word;border:none;background:transparent;padding:2px 0;font-family:inherit;resize:none;overflow:hidden;line-height:1.4;${s.done ? 'text-decoration:line-through;color:var(--text-muted);' : ''}">${escapeHtml(s.titulo)}</textarea>
-        <select onchange="reasignarMiSubtarea(${i}, this)" style="font-size:10px;color:var(--primary);font-weight:600;max-width:120px;border:none;background:transparent;cursor:pointer;flex-shrink:0;">${escapeHtml(await opcionesYoYColaboradoresHtml(s.asignado?.email || '', clientIdActual))}</select>
+        <select onchange="reasignarMiSubtarea(${i}, this)" class="st-asignado" style="font-size:12px;color:var(--primary);font-weight:600;max-width:170px;border:1px solid var(--border);border-radius:6px;background:var(--surface);padding:3px 4px;cursor:pointer;flex-shrink:0;">${await opcionesYoYColaboradoresHtml(s.asignado?.email || '', clientIdActual)}</select>
         <button type="button" onclick="eliminarMiSubtarea(${i})" style="background:none;border:none;color:#cbd5e1;cursor:pointer;font-size:16px;padding:0 2px;flex-shrink:0;" title="Eliminar">×</button>
       </div>
     `));
@@ -6515,7 +7336,7 @@
     document.getElementById('nmt-visible-cliente').checked = false;
     document.getElementById('nmt-vencimiento').value = '';
     document.getElementById('nmt-hora').value = '';
-    document.getElementById('nmt-recurrencia').value = '';
+    document.getElementById('nmt-recurrencia').value = window.__misTareasModo === 'recurrentes' ? 'mensual' : ''; // desde "Recurrentes" ya viene con repetición (se puede cambiar)
     document.querySelectorAll('.nmt-dia-check').forEach(cb => { cb.checked = false; });
     toggleNmtRecurrencia();
     document.getElementById('nmt-es-proyecto').checked = false;
@@ -6563,10 +7384,10 @@
     const list = document.getElementById('nmt-subtareas-list');
     const clientIdActual = document.getElementById('nmt-cliente').value;
     const filas = await Promise.all(_nmtSubtareas.map(async (s, i) => `
-      <div style="display:flex;align-items:flex-start;gap:8px;padding:6px 10px;background:${s.done ? '#f0fdf4' : '#f8fafc'};border-radius:6px;border:1px solid ${s.done ? '#bbf7d0' : 'var(--border)'};">
+      <div style="display:flex;flex-wrap:wrap;align-items:flex-start;gap:8px;padding:6px 10px;background:${s.done ? '#f0fdf4' : '#f8fafc'};border-radius:6px;border:1px solid ${s.done ? '#bbf7d0' : 'var(--border)'};">
         <input type="checkbox" ${s.done ? 'checked' : ''} onchange="toggleNmtSubtarea(${i})" style="flex-shrink:0;margin-top:3px;">
         <textarea rows="1" class="subtarea-titulo-ta" oninput="autoGrowTextarea(this)" onchange="renombrarNmtSubtarea(${i}, this.value)" style="flex:1;min-width:0;font-size:13px;word-break:break-word;border:none;background:transparent;padding:2px 0;font-family:inherit;resize:none;overflow:hidden;line-height:1.4;${s.done ? 'text-decoration:line-through;color:var(--text-muted);' : ''}">${escapeHtml(s.titulo)}</textarea>
-        <select onchange="reasignarNmtSubtarea(${i}, this)" style="font-size:10px;color:var(--primary);font-weight:600;max-width:120px;border:none;background:transparent;cursor:pointer;flex-shrink:0;">${escapeHtml(await opcionesYoYColaboradoresHtml(s.asignado?.email || '', clientIdActual))}</select>
+        <select onchange="reasignarNmtSubtarea(${i}, this)" class="st-asignado" style="font-size:12px;color:var(--primary);font-weight:600;max-width:170px;border:1px solid var(--border);border-radius:6px;background:var(--surface);padding:3px 4px;cursor:pointer;flex-shrink:0;">${await opcionesYoYColaboradoresHtml(s.asignado?.email || '', clientIdActual)}</select>
         <button type="button" onclick="eliminarNmtSubtarea(${i})" style="background:none;border:none;color:#cbd5e1;cursor:pointer;font-size:16px;padding:0 2px;flex-shrink:0;" title="Eliminar">×</button>
       </div>
     `));
@@ -7573,6 +8394,7 @@
     document.getElementById('ecl-nombre').value = client.nombre || client.name || '';
     document.getElementById('ecl-codigo').value = client.codigo || codigoDesdeNombre(client.nombre || client.name || clientId);
     document.getElementById('ecl-activo').value = client.activo === false ? 'false' : 'true';
+    document.getElementById('ecl-categoria').value = client.categoria || '';
     const eclEmail = document.getElementById('ecl-email');
     eclEmail.value = client.email || '';
     eclEmail.dataset.orig = (client.email || '').trim().toLowerCase();
@@ -7707,6 +8529,7 @@
         nombre,
         codigo: (document.getElementById('ecl-codigo').value.trim() || codigoDesdeNombre(nombre)).toUpperCase(),
         activo: document.getElementById('ecl-activo').value === 'true',
+        categoria: document.getElementById('ecl-categoria').value,
         responsable: responsableEmail ? { email: responsableEmail, nombre: responsableNombre } : null,
         instagram: ig1,
         instagrams,
@@ -7774,6 +8597,7 @@
         website2: document.getElementById('nc-website2').value.trim(),
         metaBusinessId: document.getElementById('nc-meta-bm').value.trim(),
         usuarios: _ncUsuarios,
+        categoria: document.getElementById('nc-categoria').value,
         responsable: responsableEmail ? { email: responsableEmail, nombre: responsableNombre } : null,
       });
       // Colaboradores tildados + responsable: una sola asignación por persona (y un solo aviso por mail).
@@ -8327,7 +9151,7 @@
       const nueva = document.getElementById('mcp-nueva').value;
       const confirmar = document.getElementById('mcp-confirmar').value;
       if (!actual || !nueva) { errEl.textContent = 'Completá los dos campos.'; errEl.style.display = ''; return; }
-      if (nueva.length < 6) { errEl.textContent = 'La contraseña nueva debe tener al menos 6 caracteres.'; errEl.style.display = ''; return; }
+      if (nueva.length < 8) { errEl.textContent = 'La contraseña nueva debe tener al menos 8 caracteres.'; errEl.style.display = ''; return; }
       if (nueva !== confirmar) { errEl.textContent = 'Las contraseñas nuevas no coinciden.'; errEl.style.display = ''; return; }
       btn.disabled = true; btn.textContent = 'Guardando…';
       try {
@@ -8397,28 +9221,34 @@
   // recursos ni actividad".
   function construirTourAdmin() {
     const nombreInterno = esCosmart ? 'COSMART' : 'tu empresa';
+    const N = g => `.nav-item[data-grupo="${g}"]`;
     const steps = [
-      { selector: '.sidebar-logo', titulo: '¡Bienvenido/a al Marketing Hub!', texto: 'Este es tu panel de administración. Te dejamos un "Cliente Demo" ya cargado con datos de ejemplo para que explores sin miedo a romper nada.' },
+      { selector: '.sidebar-logo', titulo: '¡Bienvenido/a al Marketing Hub!', texto: esPerfilEmp ? 'Este es el panel de tu emprendimiento. Ya te dejamos datos de ejemplo para que explores sin miedo a romper nada.' : 'Este es tu panel de administración. Te dejamos un "Cliente Demo" ya cargado con datos de ejemplo para que explores sin miedo a romper nada.' },
       { selector: '.notif-bell-wrap', titulo: 'Notificaciones', texto: 'La campanita avisa de asignaciones, menciones, y cuando un cliente mueve una tarea, comenta o edita un contenido -- sin tener que revisar el mail. Además, todos los lunes a las 9am te llega un resumen de todo lo que sigue pendiente.' },
-      { selector: '.nav-item[onclick*="showSection(\'clientes\')"]', titulo: 'Clientes', texto: 'Acá ves y creás todos tus clientes. Cada uno tiene su propio panel (tareas, contenidos, pauta digital, informes) -- para abrirlo, entrá al cliente y buscá "Abrir panel del cliente".' },
+      { selector: N('clientes'), titulo: 'Gestión', texto: 'Acá ves y creás tus clientes y en las pestañas de arriba están Colaboradores (tu equipo), Proveedores, Administración (ingresos, gastos y pagos pendientes) y Procesos (instructivos y checklists internos, solo para colaboradores y admin).' },
     ];
     if (user.role === 'admin') steps.push({ selector: '#btnNuevoCliente', titulo: 'Dar de alta un cliente', texto: 'Tocá acá para cargar un cliente nuevo: nombre, redes, email de acceso y contraseña. Con eso ya tiene su propio panel.' });
-    steps.push({ selector: '.nav-item[onclick*="showSection(\'mistareas\')"]', titulo: 'Mis tareas', texto: `Tus propias tareas, de cualquier cliente o internas de ${nombreInterno}, todas juntas -- con Kanban, Lista y Calendario. El botón "+ Nueva tarea" está arriba a la derecha.` });
-    steps.push({ selector: '#navInternasBtn', titulo: 'Gestión interna', texto: `Tareas del equipo que no son de ningún cliente puntual (procesos internos de ${nombreInterno}, administrativas, etc.).` });
-    steps.push({ selector: '.nav-item[onclick*="showSection(\'procesos\')"]', titulo: 'Procesos', texto: 'Documentación interna del equipo (instructivos, checklists) -- solo la ven colaboradores y admin, nunca el cliente.' });
-    steps.push({ selector: '.nav-item[onclick*="showSection(\'ideas\')"]', titulo: 'Ideas', texto: 'Anotá lo que se te ocurra sin necesidad de un plan armado. Cuando esté madura, "Transformar en proyecto" la manda directo a tareas.' });
-    steps.push({ selector: '.nav-item[onclick*="showSection(\'proyectos\')"]', titulo: 'Proyectos', texto: 'Todas las tareas marcadas "Es un proyecto", de cualquier cliente o interna, juntas en un solo lugar.' });
-    if (user.role === 'admin') {
-      steps.push({ selector: '.nav-item[onclick*="showSection(\'colaboradores\')"]', titulo: 'Colaboradores', texto: 'Sumá gente a tu equipo y asignales clientes.' });
-      steps.push({ selector: '#btnClientesMenu', titulo: 'Dar de alta un colaborador', texto: 'Tocá acá arriba (los 3 puntitos) y vas a encontrar "Nuevo colaborador" -- con contraseña temporal, se lo forzamos a cambiar en su primer login.' });
+    steps.push({ selector: N('tareas'), titulo: 'Tareas', texto: `En una sola solapa: "Mis tareas" (las que te asignaron), las tareas internas de ${nombreInterno} y los Proyectos. Con Kanban, Lista y Calendario.` });
+    if (user.role === 'admin') steps.push({ selector: '#btnClientesMenu', titulo: 'Dar de alta un colaborador', texto: 'Tocá acá arriba (los 3 puntitos) y vas a encontrar "Nuevo colaborador" -- con contraseña temporal, se lo forzamos a cambiar en su primer login.' });
+    steps.push({ selector: N('contenidos'), titulo: 'Contenidos', texto: 'El calendario editorial: banco de contenidos, guiones y dashboard. Cada contenido sigue sus propios estados según sea video/reel o imagen/carrusel.' });
+    steps.push({ selector: N('pauta'), titulo: 'Pauta publicitaria', texto: 'Campañas, presupuesto y seguimiento de tu pauta paga.' });
+    steps.push({ selector: N('inventario'), titulo: 'Inventario', texto: esCosmart ? 'Inventario y mapa de productos, en solapas.' : 'Tus productos con stock, precio y costo. Los podés cargar uno a uno, con una planilla de Excel o con IA.' });
+    steps.push({ selector: N('ideas'), titulo: 'Ideas', texto: 'Anotá lo que se te ocurra sin necesidad de un plan armado. Cuando esté madura, "Transformar en proyecto" la manda directo a tareas.' });
+    steps.push({ selector: N('metricas'), titulo: 'Métricas', texto: 'Todo junto en solapas: actividad por persona, informes de clientes (se generan solos el día 1 de cada mes y no se envían hasta que los apruebes), estadísticas de mails' + (esCosmart && user.role === 'admin' ? ', panel de ventas y visitas.' : '.') });
+    steps.push({ selector: N('recursos'), titulo: 'Recursos útiles', texto: 'Tres solapas: Links, Archivos y Recursos (plantillas y archivos de referencia para todo el equipo).' });
+    steps.push({ selector: N('config'), titulo: 'Configuración', texto: 'Ajustes generales del Hub -- y desde acá podés volver a ver este recorrido cuando quieras.' });
+    // Cuenta de emprendedor: recorrido propio (sin clientes, proyectos ni informes, que no existen en su menú).
+    if (esPerfilEmp) {
+      return [
+        { selector: '.sidebar-logo', titulo: '¡Bienvenido/a al Marketing Hub!', texto: 'Este es el panel de tu emprendimiento: tareas, contenidos, productos y resultados en un solo lugar.' },
+        { selector: '.notif-bell-wrap', titulo: 'Notificaciones', texto: 'La campanita avisa de asignaciones, menciones y vencimientos.' },
+        { selector: N('tareas'), titulo: 'Tareas', texto: 'Todo lo que tenés que hacer, en tablero, lista o calendario.' },
+        { selector: N('contenidos'), titulo: 'Contenidos', texto: 'Planificá tus publicaciones: banco de contenidos y guiones.' },
+        { selector: N('inventario'), titulo: 'Inventario', texto: 'Tus productos: los cargás uno a uno, con Excel o pidiéndole a la IA que los arme a partir de lo que contás de tu negocio.' },
+        { selector: N('metricas'), titulo: 'Reportes y métricas', texto: 'El dashboard de tus contenidos, el inicio, tus reportes y la actividad, en solapas.' },
+        { selector: N('config'), titulo: 'Configuración', texto: 'Ajustes generales del Hub -- y desde acá podés volver a ver este recorrido cuando quieras.' },
+      ];
     }
-    steps.push({ selector: '.nav-item[onclick*="showSection(\'actividad\')"]', titulo: 'Actividad', texto: 'Reporte de tareas/contenidos/campañas completadas en un rango de fechas, por cliente y por colaborador -- sirve para medir productividad o adjuntar a una factura.' });
-    if (user.role === 'admin') {
-      steps.push({ selector: '.nav-item[onclick*="showSection(\'informes\')"]', titulo: 'Informes clientes', texto: 'Se generan solos el día 1 de cada mes. No se le mandan al cliente hasta que vos apruebes cada uno.' });
-      steps.push({ selector: '.nav-item[onclick*="showSection(\'email-stats\')"]', titulo: 'Métricas', texto: 'Estadísticas de los mails automáticos que manda el Hub.' });
-    }
-    steps.push({ selector: '.nav-item[onclick*="showSection(\'recursos\')"]', titulo: 'Recursos', texto: 'Plantillas y archivos de referencia para todo el equipo.' });
-    steps.push({ selector: '.nav-item[onclick*="showSection(\'config\')"]', titulo: 'Configuración', texto: 'Ajustes generales del Hub -- y desde acá podés volver a ver este recorrido cuando quieras.' });
     return steps;
   }
   const TOUR_STORAGE_KEY = 'hub_tour_admin_v1';
@@ -8667,6 +9497,41 @@
     try { await quitarConexionAds(id); cargarAdsConexiones(); } catch (e) { alert(e.message || 'No se pudo quitar.'); }
   };
 
+  // ── Google Ads: script que corre dentro de la cuenta y manda las métricas (clave propia hubgads_) ──
+  window.cargarGoogleAdsConfig = async function () {
+    const elC = document.getElementById('gadsCuentas'), elK = document.getElementById('gadsClaves'); if (!elC || !elK) return;
+    const esc2 = s => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    const fecha = d => d ? new Date(d).toLocaleString('es-AR', { timeZone: 'America/Argentina/Buenos_Aires', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : 'nunca';
+    try {
+      const [k, c] = await Promise.all([getGoogleAdsClaves(), getGoogleAdsCuentas()]);
+      elC.innerHTML = (c.cuentas || []).length ? '<div style="font-size:12px;font-weight:700;margin-bottom:4px;">Cuentas que ya mandaron datos</div>' + c.cuentas.map(x => `<div style="font-size:12px;color:var(--text-muted);">✓ ${esc2(x.nombre)} (${esc2(x.numero)}, ${esc2(x.moneda)}) · último envío: ${esc2(fecha(x.recibido))}</div>`).join('') : '<div style="font-size:12px;color:var(--text-muted);">Todavía no llegó ningún dato de Google Ads.</div>';
+      elK.innerHTML = (k.claves || []).map(x => `<div style="border:1px solid var(--border);border-radius:8px;padding:8px 10px;margin-top:6px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+          <div style="flex:1;min-width:160px;"><strong style="font-size:13px;">${esc2(x.nombre)}</strong><div style="font-size:11px;color:var(--text-muted);">${esc2(x.prefijo)}… · creada ${esc2(fecha(x.creada))} · último uso: ${esc2(fecha(x.ultimoUso))}</div></div>
+          <button class="btn btn-secondary btn-sm" onclick="revocarScriptGoogleAds('${esc2(x.id)}')">Revocar</button></div>`).join('');
+    } catch (e) { elC.innerHTML = '<div style="font-size:12px;color:#E02020;">' + esc2(e.message || e) + '</div>'; }
+  };
+  window.generarScriptGoogleAds = async function (btn) {
+    const msg = document.getElementById('gadsMsg'); btn.disabled = true; msg.style.color = 'var(--text-muted)'; msg.textContent = 'Generando…';
+    try {
+      const r = await crearGoogleAdsClave(document.getElementById('gadsNombre').value.trim());
+      document.getElementById('gadsScript').value = armarScriptGoogleAds(r.clave);
+      document.getElementById('gadsScriptWrap').style.display = 'block';
+      msg.style.color = '#10b981'; msg.textContent = 'Listo. Copialo y pegalo en Google Ads.';
+      cargarGoogleAdsConfig();
+    } catch (e) { msg.style.color = '#E02020'; msg.textContent = e.message || 'No se pudo generar.'; }
+    btn.disabled = false;
+  };
+  window.copiarScriptGoogleAds = async function (btn) {
+    const ta = document.getElementById('gadsScript');
+    try { await navigator.clipboard.writeText(ta.value); btn.textContent = '¡Copiado!'; }
+    catch { ta.select(); btn.textContent = 'Seleccionado: copialo'; }
+    setTimeout(() => { btn.textContent = 'Copiar script'; }, 2500);
+  };
+  window.revocarScriptGoogleAds = async function (id) {
+    if (!confirm('¿Revocar esta clave? El script que la usa deja de poder mandar datos (los que ya llegaron quedan).')) return;
+    try { await revocarGoogleAdsClave(id); cargarGoogleAdsConfig(); } catch (e) { alert(e.message || 'No se pudo revocar.'); }
+  };
+
   // ── Cuentas publicitarias propias de la agencia ──────────────────
   const PLATAFORMAS_PAUTA = [
     { key: 'meta', label: 'Meta Ads (Facebook/Instagram)' },
@@ -8738,12 +9603,14 @@
     { key: 'potencial', label: 'Potencial', color: '#94a3b8' },
     { key: 'email-marketing', label: 'Email Marketing', color: '#0ea5e9' },
     { key: 'whatsapp', label: 'WhatsApp', color: '#10b981' },
+    { key: 'consulto-precio', label: 'Consultó precio', color: '#e879f9' },
+    { key: 'meet-presupuesto', label: 'Meet/presupuesto', color: '#f59e0b' },
     { key: 'nuevo-cliente', label: 'Nuevo Cliente', color: '#1A4DAA' },
     { key: 'seguimiento', label: 'Seguimiento', color: '#a855f7' },
   ];
 
   window.irACrmLeads = function() {
-    document.querySelector('.nav-item[onclick*="showSection(\'crm\')"]')?.click();
+    window.irGrupo('crm');
   };
   window.filtrarLeadsPorVertical = function(v) { _leadsVerticalFiltro = v; renderLeadsBoard(); };
   window.filtrarLeadsPorEtiqueta = function(v) { _leadsEtiquetaFiltro = v; renderLeadsBoard(); };
@@ -8786,6 +9653,12 @@
     }
   }
 
+  // Fecha en la que arrancó el recorrido del lead: la más antigua entre su alta y el primer movimiento de su historial (hora de Argentina).
+  function fechaInicioLead(l) {
+    const ts = [l && l.creadoEn, ...((l && l.historial) || []).map(h => h && h.fecha)].map(x => Date.parse(x)).filter(n => !isNaN(n));
+    if (!ts.length) return '';
+    return new Date(Math.min(...ts)).toLocaleDateString('es-AR', { timeZone: 'America/Argentina/Buenos_Aires', day: '2-digit', month: '2-digit', year: 'numeric' });
+  }
   function renderLeadsBoard() {
     const board = document.getElementById('leadsBoard');
     actualizarFiltroEtiquetas();
@@ -8817,6 +9690,7 @@
                 ${l.email ? `<div style="font-size:11px;margin-top:4px;color:var(--text-muted);">✉️ ${escapeHtml(l.email)}</div>` : ''}
                 ${l.telefono ? `<div style="font-size:11px;margin-top:2px;color:var(--text-muted);">📱 ${l.telefono}</div>` : ''}
                 ${l.origen ? `<div style="font-size:10.5px;margin-top:4px;color:var(--text-muted);font-style:italic;">${l.origen}</div>` : ''}
+                ${fechaInicioLead(l) ? `<div style="font-size:11px;margin-top:4px;color:var(--text-muted);">📅 Inició el recorrido: <b>${fechaInicioLead(l)}</b></div>` : ''}
               </div>
             `).join('')}
           </div>
@@ -8855,6 +9729,7 @@
     _editingLeadId = id || null;
     const l = id ? _leadsCache.find(x => x.id === id) : null;
     document.getElementById('lead-modal-title').textContent = l ? 'Editar lead' : 'Nuevo lead';
+    const ini = document.getElementById('lead-inicio'); if (ini) { const f = l ? fechaInicioLead(l) : ''; ini.textContent = f ? '📅 Inició el recorrido: ' + f : ''; ini.style.display = f ? '' : 'none'; }
     document.getElementById('lead-nombre').value = l?.nombre || '';
     document.getElementById('lead-apellido').value = l?.apellido || '';
     document.getElementById('lead-email').value = l?.email || '';
@@ -9889,7 +10764,13 @@
 <script src="../js/theme.js?v=3"></script>
 <script type="module" src="../js/kanban-movil.js?v=1"></script>
 <script src="../js/heal.js?v=1"></script>
+<script type="module" src="../js/potenciales.js?v=10"></script>
+<script type="module" src="../js/presupuestos.js?v=1"></script>
+<script type="module" src="../js/prospeccion.js?v=4"></script>
+<script type="module" src="../js/interesados.js?v=1"></script>
+<script type="module" src="../js/seguidores-ig.js?v=5"></script>
 <script src="../js/refresh.js?v=1"></script>
-<script type="module" src="../js/instagram.js?v=34"></script>
+<script type="module" src="../js/instagram.js?v=38"></script>
+<script type="module" src="../js/estadisticas.js?v=3"></script>
 </body>
 </html>
