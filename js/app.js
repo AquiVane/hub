@@ -3848,6 +3848,7 @@ window.openContenidoModal = function(defaults = {}) {
   document.getElementById('cf-prompt-ia').value = c.promptIA || '';
   document.getElementById('cf-sugerencia-visual').value = c.sugerenciaVisual || '';
   document.getElementById('cf-guion').value = c.guion || '';
+  { const gt = document.getElementById('cf-guion'); gt.rows = /^\s*\n{4,}/.test(gt.value) ? 18 : 6; gt.scrollTop = 0; } // guion con renglones libres arriba: caja más alta para que se vea el arranque del texto
   const bAG = document.getElementById('cf-abrir-guion');
   if (bAG) bAG.style.display = (editingContenido && STATE.guiones.some(g => g.contenidoId === editingContenido.id)) ? '' : 'none';
   document.getElementById('cf-notas').value = c.notas || '';
