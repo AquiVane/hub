@@ -3840,6 +3840,7 @@ window.transcribirReferencia = async function(urlAuto) {
 
 // Lo usa el Transcriptor del admin: abre el formulario de "Nuevo contenido" con datos precargados (título, guion, link) y SIN elegir
 // Remix/Original por la persona; recién se crea cuando aprieta Guardar. onGuardado avisa al Transcriptor.
+window.hubRefrescarContenidos = async function() { STATE.contenidos = normContenidos(await getContenidos(clientId)); STATE.guiones = await getGuiones(clientId); };
 window.hubNuevoContenidoDesde = function(datos, onGuardado) { openContenidoModal({ borrador: datos, onGuardado }); };
 
 let _alGuardarContenido = null, _linkBorrador = '';
