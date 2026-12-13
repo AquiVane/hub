@@ -1029,6 +1029,11 @@ async function pedidoLargo(path, body) {
     throw e.name === 'AbortError' ? new Error('Tardó demasiado. Probá de nuevo en un rato.') : e;
   } finally { clearTimeout(t); }
 }
+// Usos del proveedor que descarga los reels en el ciclo actual: { usados, limite, desde, reinicia }.
+export async function usoTranscriptor() {
+  if (DEMO_MODE) return null;
+  return api('GET', '/admin/transcribir/uso');
+}
 export async function transcribirReel(url) {
   if (DEMO_MODE) return { ok: true, texto: 'Texto de ejemplo', idioma: 'en' };
   return pedidoLargo('/admin/transcribir', { url });
