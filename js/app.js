@@ -1,6 +1,6 @@
 import { requireAuth, logoutUser, changePassword } from './auth.js';
 import { montarConectorClaude } from './claude-conector.js?v=1';
-import { montarEstadisticas } from './estadisticas.js?v=3';
+import { montarEstadisticas } from './estadisticas.js?v=4';
 import { acomodarUbicFormato, ESTADOS_CONT, ESTADOS_EN_CURSO, tipoPieza, tipoDe, estadosPara, normEstado, normContenidos, convertirEstado, estadoClase, estadoColor, opcionesEstado, aplicarEstadosSelect } from './estados.js?v=1';
 import './kanban-movil.js?v=1'; // Kanban en celular: barra de estados, botones y arrastre con el dedo
 import { montarPlay, montarPlayBoton, detenerPlay, armarNarracionReporte, armarNarracionDashboard } from './play.js?v=2';
@@ -18,9 +18,9 @@ import {
   uploadArchivo, abrirArchivo, mostrarVisorArchivo, getArchivoBlobUrl, getAllClients, getEquipo,
   borrarArchivoR2, getAlmacenamiento, setPacksAlmacenamiento,
   getAlmacenamientoCliente, pagarEspacioMP, planPaypalEspacio, confirmarPaypalEspacio, cancelarEspacioCliente,
-  getNotificaciones, actualizarNotificacion, transcribirReel, getPlanLink, crearPlanLink, quitarPlanLink,
+  getNotificaciones, actualizarNotificacion, transcribirReel, textoEnEspanol, ordenarTexto, guionConEspacio, getPlanLink, crearPlanLink, quitarPlanLink,
   optimizarCargaCliente
-} from './data.js?v=51';
+} from './data.js?v=55';
 
 // HOSTED: este mismo módulo corre DENTRO de admin/index.html (sección "Contenidos propios"), en la
 // misma página -- sin iframe (Vaneh, 22/10: "tiene que estar ahí como todo lo demás"). En ese modo
@@ -3539,9 +3539,23 @@ window.addDriveLink = function(type) {
   else _refLinks.push('');
   renderDriveLinks(type);
 };
+let _autoTransTimer = null; const _autoTranscritos = new Set();
 window.updateDriveLink = function(type, idx, val) {
   if (type === 'drive') _driveLinks[idx] = val;
   else _refLinks[idx] = val;
+  // Material bruto: al pegar el link de un reel, se transcribe y traduce solo y el texto en español va al Guion (si el Guion está vacío). Solo COSMART.
+  if (type === 'ref') {
+    clearTimeout(_autoTransTimer);
+    const u = String(val || '').trim();
+    if (!/^https?:\/\/(www\.)?(instagram\.com|instagr\.am)\/(reels?|p|tv)\//i.test(u) || _autoTranscritos.has(u)) return;
+    if (user.agencyId && user.agencyId !== 'cosmart') return;
+    _autoTransTimer = setTimeout(() => {
+      const g = document.getElementById('cf-guion');
+      if (!g || g.value.trim() || !(_refLinks || []).some(x => String(x || '').trim() === u)) return;
+      _autoTranscritos.add(u);
+      window.transcribirReferencia(u);
+    }, 1200);
+  }
 };
 window.removeDriveLink = function(type, idx) {
   if (type === 'drive') _driveLinks.splice(idx, 1);
@@ -3764,7 +3778,12 @@ function aplicarModoClase() {
   // En celular las opciones avanzadas están plegadas: con Remix se abren solas para que la lista de remix se vea.
   if (esRemix) { const adv = document.getElementById('cont-advanced'); if (adv && !adv.classList.contains('open')) window.toggleContAdvanced?.(); }
 }
-document.getElementById('cf-clase')?.addEventListener('change', aplicarModoClase);
+document.getElementById('cf-clase')?.addEventListener('change', () => {
+  // Contenido que viene del Transcriptor: si elige Remix, el link del reel ya queda cargado como remix.
+  const cl = document.getElementById('cf-clase')?.value;
+  if (cl === 'Remix' && _linkBorrador && !_remixes.length) { _remixes.push({ id: 'rx' + Date.now().toString(36), fecha: '', link: _linkBorrador, estado: 'Idea' }); renderRemixes(); }
+  aplicarModoClase();
+});
 
 // Dimensión: desplegable de selección múltiple (muestra lo elegido) + campos largos (copy, texto, guion, prompt, sugerencia) contraídos por defecto.
 function actualizarDimResumen() {
@@ -3797,27 +3816,42 @@ function marcarCamposLargos() {
 }
 
 // Botón "Transcribir" (bajo el material de referencia): transcribe el video del primer link de referencia y lo deja en el Guion.
-window.transcribirReferencia = async function() {
-  const url = (_refLinks || []).map(u => String(u || '').trim()).find(u => /^https?:\/\//i.test(u));
+window.transcribirReferencia = async function(urlAuto) {
+  const url = urlAuto || (_refLinks || []).map(u => String(u || '').trim()).find(u => /^https?:\/\//i.test(u));
   if (!url) { alert('Pegá primero un link de referencia (ej. un reel de Instagram).'); return; }
   const btn = document.getElementById('cf-transcribir'), txt = btn ? btn.textContent : '';
   if (btn) { btn.disabled = true; btn.textContent = 'Transcribiendo…'; }
   try {
     const r = await transcribirReel(url);
     if (!r || !r.texto) throw new Error('No se pudo obtener el texto de ese video.');
+    // Si el video no está en español, primero se traduce y es la traducción la que pasa al Guion (nunca la transcripción cruda).
+    if (btn) btn.textContent = 'Traduciendo…';
+    const es = await textoEnEspanol(r.texto, r.idioma);
+    r.texto = es.texto;
     const g = document.getElementById('cf-guion');
-    g.value = g.value.trim() ? g.value.replace(/\s+$/, '') + '\n\n— Transcripción del material de referencia —\n' + r.texto : r.texto;
+    if (urlAuto && g.value.trim()) return; // automático: si mientras tanto se escribió un guion, no se pisa ni se agrega nada
+    g.value = g.value.trim() ? g.value.replace(/\s+$/, '') + (es.traducido ? '\n\n— Traducción al español del material de referencia —\n' : '\n\n— Transcripción del material de referencia —\n') + ordenarTexto(r.texto) : guionConEspacio(r.texto);
     const d = document.getElementById('det-cf-guion'); if (d) { d.open = true; d.querySelector('.cm-dot').textContent = '● con contenido'; }
     g.scrollIntoView({ block: 'center', behavior: 'smooth' });
-  } catch (e) { alert('No se pudo transcribir: ' + (e.message || 'probá de nuevo.')); }
+    if (urlAuto) g.rows = 18;
+  } catch (e) { if (!urlAuto) alert('No se pudo transcribir: ' + (e.message || 'probá de nuevo.')); else alert('No se pudo transcribir el link automáticamente (' + (e.message || 'error') + '). Podés tocar "Transcribir" para reintentar.'); }
   if (btn) { btn.disabled = false; btn.textContent = txt; }
 };
 
+// Lo usa el Transcriptor del admin: abre el formulario de "Nuevo contenido" con datos precargados (título, guion, link) y SIN elegir
+// Remix/Original por la persona; recién se crea cuando aprieta Guardar. onGuardado avisa al Transcriptor.
+window.hubRefrescarContenidos = async function() { STATE.contenidos = normContenidos(await getContenidos(clientId)); STATE.guiones = await getGuiones(clientId); };
+window.hubNuevoContenidoDesde = function(datos, onGuardado) { openContenidoModal({ borrador: datos, onGuardado }); };
+
+let _alGuardarContenido = null, _linkBorrador = '';
 window.openContenidoModal = function(defaults = {}) {
   defaults = defaults || {};
   { const bt = document.getElementById('cf-transcribir'); if (bt) bt.style.display = (user.agencyId && user.agencyId !== 'cosmart') ? 'none' : ''; } // el transcriptor es solo de COSMART por ahora
   editingContenido = defaults?.id ? STATE.contenidos.find(c => c.id === defaults.id) : null;
-  const c = editingContenido || {};
+  _alGuardarContenido = defaults.onGuardado || null;
+  clearTimeout(_autoTransTimer); _autoTranscritos.clear();
+  _linkBorrador = (!defaults.id && defaults.borrador && [].concat(defaults.borrador.linkDriveRef || [])[0]) || '';
+  const c = editingContenido || defaults.borrador || {};
 
   document.getElementById('modal-cont-title').textContent = editingContenido ? 'Editar contenido' : 'Nuevo contenido';
   document.getElementById('cf-titulo').value = c.titulo || '';
@@ -3832,6 +3866,7 @@ window.openContenidoModal = function(defaults = {}) {
   document.getElementById('cf-prompt-ia').value = c.promptIA || '';
   document.getElementById('cf-sugerencia-visual').value = c.sugerenciaVisual || '';
   document.getElementById('cf-guion').value = c.guion || '';
+  { const gt = document.getElementById('cf-guion'); gt.rows = /^\s*\n{4,}/.test(gt.value) ? 18 : 6; gt.scrollTop = 0; } // guion con renglones libres arriba: caja más alta para que se vea el arranque del texto
   const bAG = document.getElementById('cf-abrir-guion');
   if (bAG) bAG.style.display = (editingContenido && STATE.guiones.some(g => g.contenidoId === editingContenido.id)) ? '' : 'none';
   document.getElementById('cf-notas').value = c.notas || '';
@@ -4057,6 +4092,7 @@ document.getElementById('saveContenidoBtn').addEventListener('click', async (e) 
     } else {
       STATE.contenidos.push(saved);
     }
+    if (_alGuardarContenido) { try { _alGuardarContenido(saved); } catch (e) {} _alGuardarContenido = null; }
     // Los guiones se guardan en su propia lista (que puede ser pesada o tardar): el formulario espera como máximo 6 s y
     // sigue; lo que falta termina solo en segundo plano y queda en la cola si no hay respuesta.
     const guardarGuionDelModal = async () => {
