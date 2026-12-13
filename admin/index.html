@@ -3419,7 +3419,10 @@
           ${it.texto ? `<button class="btn btn-primary btn-sm" onclick="trCopiar(${i})">Copiar transcripción</button>
           <button class="btn btn-ghost btn-sm" onclick="trTraducir(${i})" ${it.traduciendo ? 'disabled' : ''}>${it.traduciendo ? 'Traduciendo…' : 'Traducir'}</button>
           ${it.traduccion ? `<button class="btn btn-ghost btn-sm" onclick="trCopiar(${i},true)">Copiar traducción</button>` : ''}` : ''}
+          ${it.texto && !it.contenidoId ? `<button class="btn btn-secondary btn-sm" onclick="trAContenido(${i})" ${it.guardando ? 'disabled' : ''}>${it.guardando ? 'Creando…' : '➕ Pasar a contenido'}</button>` : ''}
+          ${it.contenidoId ? `<span class="badge">✓ Ya está en Contenidos propios</span>` : ''}
           ${it.estado !== 'cargando' ? `<button class="btn btn-ghost btn-sm" onclick="trReintentar(${i})">Volver a transcribir</button>` : ''}
+          ${it.estado !== 'cargando' ? `<button class="btn btn-ghost btn-sm" style="color:#ef6b6b;" onclick="trQuitar(${i})">🗑 Quitar</button>` : ''}
         </div>
       </div>`).join('');
   }
@@ -3446,6 +3449,22 @@
     try { const r = await traducirTexto(it.texto, it.idioma ? ({en:'english',es:'spanish',pt:'portuguese',fr:'french',it:'italian',de:'german'}[it.idioma] || 'english') : 'english'); it.traduccion = r.texto; }
     catch (e) { alert(e.message || 'No se pudo traducir.'); }
     it.traduciendo = false; trPintar();
+  };
+  window.trQuitar = i => { trItems.splice(i, 1); trPintar(); };
+  // Crea un contenido en "Contenidos propios" (cliente interno _cosmart): la transcripción va al Guion, el link al material de
+  // referencia y queda como Remix (es el reel de otra cuenta) en estado "Sin empezar".
+  window.trAContenido = async i => {
+    const it = trItems[i]; if (!it || !it.texto || it.contenidoId || it.guardando) return;
+    const sug = it.texto.replace(/\s+/g, ' ').trim().split(' ').slice(0, 7).join(' ');
+    const titulo = (prompt('Título del contenido:', sug) || '').trim();
+    if (!titulo) return;
+    it.guardando = true; trPintar();
+    try {
+      const guion = it.traduccion ? `${it.traduccion}\n\n— Transcripción original —\n${it.texto}` : it.texto;
+      const saved = await saveContenido('_cosmart', { titulo, clase: 'Remix', estado: 'Sin empezar', plataformas: ['Instagram'], ubicacion: 'Reel', formato: ['Video'], guion, linkDriveRef: [it.url], notas: '', comentarios: [] });
+      it.contenidoId = saved.id;
+    } catch (e) { alert('No se pudo crear el contenido: ' + (e.message || 'probá de nuevo.')); }
+    it.guardando = false; trPintar();
   };
   window.limpiarTranscripciones = () => { trItems.length = 0; trPintar(); };
 
