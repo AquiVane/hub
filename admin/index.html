@@ -510,6 +510,11 @@
         <div class="mb-20 flex items-center gap-8" style="flex-wrap:wrap;">
           <h2 style="font-size:18px;font-weight:700;">Transcriptor de reels</h2>
           <span class="text-muted text-sm">Pegá links de Instagram y obtené el audio en texto. Después podés traducirlo.</span>
+          <span id="trUso" class="text-sm hidden" title="Pedidos al proveedor que descarga los reels (plan gratis). Se reinicia solo cada ciclo." style="margin-left:auto;padding:4px 10px;border-radius:999px;border:1px solid var(--border,#2a3a5c);font-weight:600;white-space:nowrap;"></span>
+        </div>
+        <div id="trProgreso" class="hidden" style="margin:0 0 14px;padding:10px 12px;border-radius:8px;background:rgba(80,140,255,.12);">
+          <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between;"><strong id="trProgresoTxt" class="text-sm"></strong><button class="btn btn-ghost btn-sm" id="trDetener" type="button" onclick="trDetenerLote()">Detener</button></div>
+          <div style="height:6px;border-radius:4px;background:rgba(128,128,128,.25);margin-top:8px;overflow:hidden;"><div id="trProgresoBarra" style="height:100%;width:0;background:var(--primary,#2a6df4);transition:width .3s;"></div></div>
         </div>
         <label class="text-sm" style="font-weight:600;display:block;margin-bottom:6px;" for="trLinks">Pegá el link del video a transcribir</label>
         <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-start;">
@@ -3080,7 +3085,7 @@
 <script type="module">
   import { requireAuth, logoutUser, getSessionToken, changePassword } from '../js/auth.js';
   import { montarConectorClaude } from '../js/claude-conector.js?v=1';
-  import { getAllClients, transcribirReel, traducirTexto, textoEnEspanol, espaciarOraciones, getGuiones, saveGuion, ordenarTexto, guionConEspacio, getListaTipo, saveListaTipo, reorderClients, createClient, createColaborador, getClientData, saveClientData, getTareas, saveTarea, saveTareasList, deleteTarea, getContenidos, saveContenido, deleteContenido, getCampanas, getColaboradores, getEquipo, updateColaborador, deleteColaborador, getInformes, aprobarInforme, desaprobarInforme, eliminarInforme, generarInformesManual, enviarResumenEquipoManual, previewResumenEquipo, getEmailStats, getEmailRegistro, getProcesos, saveProcesos, getAgencias, updateAgencia, getPrecioMP, setPrecioMP, getIdeas, saveIdea, deleteIdea, migrarIdeasContenidoPropias, getClaudeConfig, setClaudeApiKey, preguntarClaude, getIntegracionesChatGPT, crearIntegracionChatGPT, revocarIntegracionChatGPT, getCuentasPubAgencia, setCuentasPubAgencia, getWebhookConfig, setWebhookConfig, getLeads, saveLead, deleteLead, getRecursos, saveRecursos, getVerticalesAgencia, setVerticalesAgencia, getNotificaciones, actualizarNotificacion, marcarTodasNotifsLeidasApi, suscribirPush, desuscribirPush, probarPush, getChatMensajes, enviarMensajeChat, getChatNoLeidos, getEmkConfig, setEmkConfig, getAgenteEstado, agenteClaude, getVentasPanel, getNewsletterMetricas, getVentasPanelMeses, getVentasPanelConfig, setVentasPanelConfig, getAdsConexiones, conectarMetaAds, quitarConexionAds, getGoogleAdsClaves, crearGoogleAdsClave, revocarGoogleAdsClave, getGoogleAdsCuentas, getVisitas } from '../js/data.js?v=55';
+  import { getAllClients, transcribirReel, usoTranscriptor, traducirTexto, textoEnEspanol, espaciarOraciones, getGuiones, saveGuion, ordenarTexto, guionConEspacio, getListaTipo, saveListaTipo, reorderClients, createClient, createColaborador, getClientData, saveClientData, getTareas, saveTarea, saveTareasList, deleteTarea, getContenidos, saveContenido, deleteContenido, getCampanas, getColaboradores, getEquipo, updateColaborador, deleteColaborador, getInformes, aprobarInforme, desaprobarInforme, eliminarInforme, generarInformesManual, enviarResumenEquipoManual, previewResumenEquipo, getEmailStats, getEmailRegistro, getProcesos, saveProcesos, getAgencias, updateAgencia, getPrecioMP, setPrecioMP, getIdeas, saveIdea, deleteIdea, migrarIdeasContenidoPropias, getClaudeConfig, setClaudeApiKey, preguntarClaude, getIntegracionesChatGPT, crearIntegracionChatGPT, revocarIntegracionChatGPT, getCuentasPubAgencia, setCuentasPubAgencia, getWebhookConfig, setWebhookConfig, getLeads, saveLead, deleteLead, getRecursos, saveRecursos, getVerticalesAgencia, setVerticalesAgencia, getNotificaciones, actualizarNotificacion, marcarTodasNotifsLeidasApi, suscribirPush, desuscribirPush, probarPush, getChatMensajes, enviarMensajeChat, getChatNoLeidos, getEmkConfig, setEmkConfig, getAgenteEstado, agenteClaude, getVentasPanel, getNewsletterMetricas, getVentasPanelMeses, getVentasPanelConfig, setVentasPanelConfig, getAdsConexiones, conectarMetaAds, quitarConexionAds, getGoogleAdsClaves, crearGoogleAdsClave, revocarGoogleAdsClave, getGoogleAdsCuentas, getVisitas } from '../js/data.js?v=56';
   import { armarScriptGoogleAds } from '../js/google-ads-script.js?v=1';
   import { DEMO_MODE, WORKER_URL } from '../js/firebase.js';
   import { ESTADOS_CONT, ESTADOS_EN_CURSO, tipoDe, estadosPara, normEstado, opcionesEstado, estadoColor } from '../js/estados.js?v=1';
@@ -3556,16 +3561,44 @@
     it.contenidoId = saved.id; it.nota = 'Contenido creado: ' + titulo + ' (falta elegir si es Remix o Original).';
     trGuardar();
   }
+  // Contador de usos del proveedor (arriba a la derecha).
+  async function trUso() {
+    const el = document.getElementById('trUso'); if (!el) return;
+    try {
+      const u = await usoTranscriptor(); if (!u || u.limite == null) return el.classList.add('hidden');
+      const f = iso => iso.slice(8, 10) + '/' + iso.slice(5, 7);
+      const quedan = Math.max(0, u.limite - u.usados);
+      el.textContent = '📊 ' + u.usados + ' / ' + u.limite + ' usos · quedan ' + quedan + ' · reinicia el ' + f(u.reinicia);
+      el.style.color = quedan <= u.limite * 0.1 ? '#e5484d' : quedan <= u.limite * 0.25 ? '#d98e04' : '';
+      el.classList.remove('hidden');
+    } catch (e) { el.classList.add('hidden'); } // si el servidor todavía no tiene el contador, simplemente no se muestra
+  }
+  window.trUso = trUso;
+  const trLote = { activo: false, detener: false };
+  window.trDetenerLote = () => { trLote.detener = true; const b = document.getElementById('trDetener'); if (b) { b.disabled = true; b.textContent = 'Deteniendo…'; } };
+  window.addEventListener('beforeunload', e => { if (trLote.activo) { e.preventDefault(); e.returnValue = ''; } });
   async function trProcesar(cl) {
     const btn = document.getElementById('trBtn'); btn.disabled = true;
     const items = [...cl.nuevos.map(url => ({ url, estado: 'cargando' })), ...cl.completar.map(x => ({ url: x.url, estado: 'cargando', destino: x.c }))];
     items.forEach(it => trItems.unshift(it));
     trPintar();
+    const prog = document.getElementById('trProgreso'), ptxt = document.getElementById('trProgresoTxt'), pbar = document.getElementById('trProgresoBarra'), pdet = document.getElementById('trDetener');
+    trLote.activo = true; trLote.detener = false; pdet.disabled = false; pdet.textContent = 'Detener'; pdet.classList.remove('hidden'); prog.classList.remove('hidden');
+    let hecho = 0;
     for (const it of items) {
+      if (trLote.detener) break;
+      ptxt.textContent = '⏳ En curso: ' + (hecho + 1) + ' de ' + items.length + ' · no cierres ni recargues esta pantalla';
+      pbar.style.width = Math.round(hecho / items.length * 100) + '%';
       await trCorrer(it);
+      hecho++;
+      trUso();
       if (it.estado === 'ok') { try { if (it.destino) await trLlenarGuion(it, cl); else await trCrearContenido(it, cl); } catch (e) { it.nota = 'No se pudo guardar en Contenidos: ' + (e.message || 'error'); } trPintar(); }
     }
     if (cl.completar.length || cl.nuevos.length) { try { await window.hubRefrescarContenidos?.(); } catch (e) {} }
+    trLote.activo = false;
+    const errores = items.filter(i => i.estado === 'error').length, listos = items.filter(i => i.estado === 'ok').length, sinHacer = items.length - hecho;
+    ptxt.textContent = (sinHacer ? '⏹ Detenido' : '✓ Terminó') + ': ' + listos + ' listo' + (listos === 1 ? '' : 's') + (errores ? ', ' + errores + ' con error' : '') + (sinHacer ? ', ' + sinHacer + ' sin procesar (volvé a subir el documento para continuar)' : '') + '.';
+    pbar.style.width = Math.round(hecho / items.length * 100) + '%'; pdet.classList.add('hidden');
     btn.disabled = false;
   }
   window.transcribirLinks = async function() {
@@ -3640,7 +3673,7 @@
     if (sec === 'estadisticas') window.cargarEstadisticas?.();
     if (sec === 'ventas-panel') loadVentasPanel();
     if (sec === 'visitas') cargarVisitas();
-    if (sec === 'transcribir') window.trCargar();
+    if (sec === 'transcribir') { window.trCargar(); window.trUso?.(); }
     if (sec === 'newsletter') cargarNewsletter();
     if (sec === 'config') { cargarClaudeConfigStatus(); cargarIntegracionesChatGPT(); cargarConectorClaude(); cargarCuentasPubAgencia(); cargarWebhookConfig(); cargarAdsConexiones(); cargarGoogleAdsConfig(); actualizarEstadoPushHub(); cargarEmkConfig(); }
     if (sec === 'recursos') loadRecursos();
