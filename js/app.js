@@ -18,7 +18,7 @@ import {
   uploadArchivo, abrirArchivo, mostrarVisorArchivo, getArchivoBlobUrl, getAllClients, getEquipo,
   borrarArchivoR2, getAlmacenamiento, setPacksAlmacenamiento,
   getAlmacenamientoCliente, pagarEspacioMP, planPaypalEspacio, confirmarPaypalEspacio, cancelarEspacioCliente,
-  getNotificaciones, actualizarNotificacion, transcribirReel, getPlanLink, crearPlanLink, quitarPlanLink,
+  getNotificaciones, actualizarNotificacion, transcribirReel, textoEnEspanol, getPlanLink, crearPlanLink, quitarPlanLink,
   optimizarCargaCliente
 } from './data.js?v=52';
 
@@ -3805,8 +3805,12 @@ window.transcribirReferencia = async function() {
   try {
     const r = await transcribirReel(url);
     if (!r || !r.texto) throw new Error('No se pudo obtener el texto de ese video.');
+    // Si el video no está en español, primero se traduce y es la traducción la que pasa al Guion (nunca la transcripción cruda).
+    if (btn) btn.textContent = 'Traduciendo…';
+    const es = await textoEnEspanol(r.texto, r.idioma);
+    r.texto = es.texto;
     const g = document.getElementById('cf-guion');
-    g.value = g.value.trim() ? g.value.replace(/\s+$/, '') + '\n\n— Transcripción del material de referencia —\n' + r.texto : r.texto;
+    g.value = g.value.trim() ? g.value.replace(/\s+$/, '') + (es.traducido ? '\n\n— Traducción al español del material de referencia —\n' : '\n\n— Transcripción del material de referencia —\n') + r.texto : r.texto;
     const d = document.getElementById('det-cf-guion'); if (d) { d.open = true; d.querySelector('.cm-dot').textContent = '● con contenido'; }
     g.scrollIntoView({ block: 'center', behavior: 'smooth' });
   } catch (e) { alert('No se pudo transcribir: ' + (e.message || 'probá de nuevo.')); }

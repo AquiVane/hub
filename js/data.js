@@ -1016,13 +1016,37 @@ export async function getVisitas(dias) {
 }
 
 // ── Transcriptor de reels (27/11) ──
+// Pedido directo (sin la cola offline: no tiene sentido reintentar una transcripción más tarde) y con hasta 2 min de espera:
+// bajar el reel + transcribir tarda más que los 20 s que espera api().
+async function pedidoLargo(path, body) {
+  const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 120000);
+  try {
+    const res = await fetch(WORKER_URL + path, { method: 'POST', headers: { Authorization: 'Bearer ' + getSessionToken(), 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: ctl.signal });
+    const d = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(d.error || 'No se pudo completar. Probá de nuevo.');
+    return d;
+  } catch (e) {
+    throw e.name === 'AbortError' ? new Error('Tardó demasiado. Probá de nuevo en un rato.') : e;
+  } finally { clearTimeout(t); }
+}
 export async function transcribirReel(url) {
   if (DEMO_MODE) return { ok: true, texto: 'Texto de ejemplo', idioma: 'en' };
-  return api('POST', '/admin/transcribir', { url });
+  return pedidoLargo('/admin/transcribir', { url });
 }
 export async function traducirTexto(texto, de) {
   if (DEMO_MODE) return { ok: true, texto: 'Texto de ejemplo' };
-  return api('POST', '/admin/traducir', { texto, de });
+  return pedidoLargo('/admin/traducir', { texto, de });
+}
+
+// Devuelve el texto en español: si el idioma detectado ya es español lo deja igual; si no, lo traduce primero.
+// Sin idioma detectado no se traduce (se evita "traducir" un texto que ya está en español como si fuera inglés).
+const IDIOMAS_TRAD = { en: 'english', pt: 'portuguese', fr: 'french', it: 'italian', de: 'german', ca: 'catalan', ja: 'japanese', ko: 'korean', zh: 'chinese', ru: 'russian', ar: 'arabic', nl: 'dutch', pl: 'polish', tr: 'turkish', hi: 'hindi' };
+export async function textoEnEspanol(texto, idioma) {
+  const id = String(idioma || '').trim().toLowerCase();
+  if (!id || /^(es|spa)/.test(id)) return { texto, traducido: false };
+  const r = await traducirTexto(texto, IDIOMAS_TRAD[id] || id);
+  if (!r || !r.texto) throw new Error('No se pudo traducir el texto al español.');
+  return { texto: r.texto, traducido: true };
 }
 
 // Link de lectura al Plan de ejecución (sin login): ver plan-link.js en marketing-hub.
