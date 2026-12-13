@@ -1284,3 +1284,9 @@ Bug (desde el 18/11, commit a586a6a): en los modales de tarea del admin (Mis Tar
 - Pendiente posible: importar la planilla de Vaneh (Excel/Sheet) a esta lista.
 - 10/12: botón **«Pasar a Contactos (CRM)»** en la ficha de Prospección y de Postulaciones (clientes artistas). Crea un contacto en `/data/<clientId>/leads` (etapa «Nuevo», origen «Prospección»/«Postulación», con nombre, empresa, mail/teléfono y notas) y marca la ficha (`crmId`, `crmEn`) para no duplicar; la ficha se mantiene. `busquedas.js ?v=3`, `postulaciones.js ?v=3`.
 - 10/12: el botón «→ Contactos» también está en cada fila de las tablas (sin abrir la ficha); la fila pasa a «✓ En Contactos». `busquedas.js ?v=4`, `postulaciones.js ?v=4`.
+
+## 13/12 — Transcriptor de reels (admin) — resumen
+- Sección `#sec-transcribir`: transcribe + traduce con solo el link (proveedor RapidAPI "Instagram Downloader", 1.000 pedidos/mes; secrets `IG_DOWNLOADER_*` en `marketing-hub`; `IG_CICLO_DIA`/`IG_LIMITE` opcionales para el contador de usos).
+- "Pasar a contenido" abre el formulario como borrador (sin Remix por defecto). Título `AV-NNN · primera oración`. Pegar un link en "Material de referencia" auto-transcribe y llena el Guion (solo COSMART).
+- "Subir documento" (xlsx/docx/csv/txt/html): lee links, revisa duplicados contra Contenidos (con guion = duplicado; sin guion = completa ese contenido; nuevo = crea AV-NNN) y los manda a la **cola del servidor** (`TranscripcionCola`, Durable Object con alarma, 1 reel por vez, sin cron; rutas `/admin/transcribir/cola[/cancelar|/reintentar]`). El panel `#trServ` muestra el avance. Requiere deploy manual de `marketing-hub`.
+- El pegado manual de pocos links sigue procesándose en el navegador.
