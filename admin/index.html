@@ -3499,7 +3499,7 @@
       const lista = (arr, f) => arr.slice(0, 8).map(f).join('\n') + (arr.length > 8 ? '\n… y ' + (arr.length - 8) + ' más' : '');
       if (!cl.nuevos.length && !cl.completar.length) return alert('Todos los links de ese documento ya están en Contenidos propios con guion (' + cl.dup.length + '). No hay nada para hacer.');
       let msg = 'Encontré ' + links.length + ' link' + (links.length > 1 ? 's' : '') + ' de Instagram en el documento:\n';
-      if (cl.nuevos.length) msg += '\n• ' + cl.nuevos.length + ' nuevo' + (cl.nuevos.length > 1 ? 's' : '') + ' (no están en Contenidos): se transcriben y traducen.';
+      if (cl.nuevos.length) msg += '\n• ' + cl.nuevos.length + ' nuevo' + (cl.nuevos.length > 1 ? 's' : '') + ' (no están en Contenidos): se transcriben, traducen y se crea el contenido con el próximo número AV.';
       if (cl.completar.length) msg += '\n• ' + cl.completar.length + ' ya están en Contenidos pero SIN guion: se transcribe, traduce y se carga el guion en ese contenido:\n' + lista(cl.completar, x => '    – ' + (x.c.titulo || 'Sin título'));
       if (cl.dup.length) msg += '\n• ' + cl.dup.length + ' ya tienen guion (duplicados): los salteo.';
       msg += '\n\nCada uno tarda unos 25 segundos y usa un pedido del plan gratis del proveedor (1.000 por mes). Dejá esta pantalla abierta mientras trabaja.\n\n¿Seguimos?';
@@ -3516,7 +3516,8 @@
     const conts = await getContenidos('_cosmart');
     let guiones = []; try { guiones = await getGuiones('_cosmart'); } catch (e) {}
     const tieneGuion = c => !!(String(c.guion || '').trim() || guiones.some(g => g.contenidoId === c.id && String(g.texto || '').trim()));
-    const out = { nuevos: [], completar: [], dup: [], guiones };
+    let maxAV = 0; conts.forEach(c => { const m = /^\s*AV-(\d+)/i.exec(c.titulo || ''); if (m) maxAV = Math.max(maxAV, parseInt(m[1], 10)); });
+    const out = { nuevos: [], completar: [], dup: [], guiones, maxAV };
     links.forEach(url => {
       const k = trClave(url);
       const ms = k ? conts.filter(c => [].concat(c.linkDriveRef || [], c.linkDrive || [], (c.remixes || []).map(r => r && r.link)).some(l => trClave(l) === k)) : [];
@@ -3539,6 +3540,22 @@
     it.contenidoId = c.id; it.nota = 'Guion cargado en el contenido: ' + (c.titulo || '');
     trGuardar();
   }
+  // Link nuevo (no estaba en Contenidos): crea el contenido con el próximo número AV-NNN, el guion en español y el link de referencia.
+  async function trCrearContenido(it, cl) {
+    if (!it.texto) return;
+    let texto = it.traduccion;
+    if (!texto) { try { texto = (await textoEnEspanol(it.texto, it.idioma)).texto; } catch (e) { it.nota = 'Se transcribió, pero no se pudo traducir: no se creó el contenido. Tocá Traducir y luego Pasar a contenido.'; return; } }
+    texto = espaciarOraciones(texto);
+    const primera = texto.replace(/\s+/g, ' ').trim().split(/(?<=[.!?…])\s/)[0].replace(/[.!?…]+$/, '');
+    const titulo = 'AV-' + String(++cl.maxAV).padStart(3, '0') + ' · ' + primera.split(' ').slice(0, 12).join(' ');
+    const guion = guionConEspacio(texto);
+    // Remix/Original no se asigna solo: queda para elegirlo en el contenido.
+    const saved = await saveContenido('_cosmart', { titulo, estado: 'Sin empezar', plataformas: ['Instagram'], ubicacion: 'Reel', formato: ['Video'], guion, linkDriveRef: [it.url], notas: '', comentarios: [] });
+    const g = await saveGuion('_cosmart', { titulo, texto: guion, contenidoId: saved.id, fecha: new Date().toISOString().split('T')[0] }, cl.guiones);
+    cl.guiones.push(g);
+    it.contenidoId = saved.id; it.nota = 'Contenido creado: ' + titulo + ' (falta elegir si es Remix o Original).';
+    trGuardar();
+  }
   async function trProcesar(cl) {
     const btn = document.getElementById('trBtn'); btn.disabled = true;
     const items = [...cl.nuevos.map(url => ({ url, estado: 'cargando' })), ...cl.completar.map(x => ({ url: x.url, estado: 'cargando', destino: x.c }))];
@@ -3546,9 +3563,9 @@
     trPintar();
     for (const it of items) {
       await trCorrer(it);
-      if (it.destino && it.estado === 'ok') { try { await trLlenarGuion(it, cl); } catch (e) { it.nota = 'No se pudo guardar el guion en el contenido: ' + (e.message || 'error'); } trPintar(); }
+      if (it.estado === 'ok') { try { if (it.destino) await trLlenarGuion(it, cl); else await trCrearContenido(it, cl); } catch (e) { it.nota = 'No se pudo guardar en Contenidos: ' + (e.message || 'error'); } trPintar(); }
     }
-    if (cl.completar.length) { try { await window.hubRefrescarContenidos?.(); } catch (e) {} }
+    if (cl.completar.length || cl.nuevos.length) { try { await window.hubRefrescarContenidos?.(); } catch (e) {} }
     btn.disabled = false;
   }
   window.transcribirLinks = async function() {
