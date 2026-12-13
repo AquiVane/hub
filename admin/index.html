@@ -512,6 +512,9 @@
           <span class="text-muted text-sm">Pegá links de Instagram y obtené el audio en texto. Después podés traducirlo.</span>
           <span id="trUso" class="text-sm hidden" title="Pedidos al proveedor que descarga los reels (plan gratis). Se reinicia solo cada ciclo." style="margin-left:auto;padding:4px 10px;border-radius:999px;border:1px solid var(--border,#2a3a5c);font-weight:600;white-space:nowrap;"></span>
         </div>
+        <div id="trCola" class="hidden" style="margin:0 0 14px;padding:10px 12px;border-radius:8px;background:rgba(217,142,4,.15);">
+          <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between;"><strong id="trColaTxt" class="text-sm"></strong><span style="display:flex;gap:8px;flex-wrap:wrap;"><button class="btn btn-primary btn-sm" type="button" onclick="trColaContinuar()">Continuar</button><button class="btn btn-ghost btn-sm" type="button" onclick="trColaDescartar()">Descartar</button></span></div>
+        </div>
         <div id="trProgreso" class="hidden" style="margin:0 0 14px;padding:10px 12px;border-radius:8px;background:rgba(80,140,255,.12);">
           <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between;"><strong id="trProgresoTxt" class="text-sm"></strong><button class="btn btn-ghost btn-sm" id="trDetener" type="button" onclick="trDetenerLote()">Detener</button></div>
           <div style="height:6px;border-radius:4px;background:rgba(128,128,128,.25);margin-top:8px;overflow:hidden;"><div id="trProgresoBarra" style="height:100%;width:0;background:var(--primary,#2a6df4);transition:width .3s;"></div></div>
@@ -3409,11 +3412,34 @@
   // Los resultados se guardan en el servidor (lista `transcripciones` del cliente interno _cosmart), así sobreviven a recargar
   // la página y se ven desde cualquier dispositivo. Solo se guardan los que salieron bien.
   let trCargado = false;
+  const trBorrados = new Set(); let trTodoBorrado = false;
   async function trGuardar() {
-    const lista = trItems.filter(it => it.estado === 'ok' && it.id).map(({ id, url, texto, idioma, traduccion, contenidoId, fecha }) => ({ id, url, texto, idioma: idioma || null, traduccion: traduccion || '', contenidoId: contenidoId || '', fecha }));
-    try { await saveListaTipo('_cosmart', 'transcripciones', lista); }
-    catch (e) { console.warn('No se pudo guardar el historial del transcriptor', e); }
+    const locales = trItems.filter(it => it.estado === 'ok' && it.id).map(({ id, url, texto, idioma, traduccion, contenidoId, fecha }) => ({ id, url, texto, idioma: idioma || null, traduccion: traduccion || '', contenidoId: contenidoId || '', fecha }));
+    try {
+      // Se mezcla con lo que ya está guardado (otra pestaña, otra tanda) para no pisarlo; si no se puede leer, no se guarda (mejor que perder el historial).
+      let previos = [];
+      if (!trTodoBorrado) previos = await getListaTipo('_cosmart', 'transcripciones');
+      const ids = new Set(locales.map(x => x.id));
+      const lista = [...locales, ...previos.filter(p => p && p.id && !ids.has(p.id) && !trBorrados.has(p.id))];
+      await saveListaTipo('_cosmart', 'transcripciones', lista);
+    } catch (e) { console.warn('No se pudo guardar el historial del transcriptor', e); }
   }
+  // Cola de la tanda en curso: si se corta (recarga, cierre), los links que faltaban quedan guardados para continuar.
+  let trColaPend = [];
+  const trColaGuardar = async urls => { try { await saveListaTipo('_cosmart', 'transcripciones_cola', urls.map(url => ({ url }))); } catch (e) {} };
+  function trColaMostrar() {
+    const box = document.getElementById('trCola'); if (!box) return;
+    if (!trColaPend.length || trLote.activo) return box.classList.add('hidden');
+    document.getElementById('trColaTxt').textContent = '⚠️ Una tanda anterior quedó cortada: faltan ' + trColaPend.length + ' link' + (trColaPend.length > 1 ? 's' : '') + ' por procesar.';
+    box.classList.remove('hidden');
+  }
+  window.trColaDescartar = async () => { if (!confirm('¿Descartar los ' + trColaPend.length + ' links pendientes?')) return; trColaPend = []; await trColaGuardar([]); trColaMostrar(); };
+  window.trColaContinuar = async () => {
+    const urls = trColaPend.map(x => x.url); trColaPend = []; trColaMostrar();
+    let cl; try { cl = await trClasificar(urls); } catch (e) { return alert('No pude revisar Contenidos propios: ' + (e.message || 'probá de nuevo.')); }
+    if (!cl.nuevos.length && !cl.completar.length) { await trColaGuardar([]); return alert('Los links pendientes ya estaban todos en Contenidos con guion. No hay nada para hacer.'); }
+    await trProcesar(cl);
+  };
   window.trCargar = async function() {
     if (trCargado) return; trCargado = true;
     try {
@@ -3422,6 +3448,8 @@
       guardados.filter(g => g && g.id && !ids.has(g.id)).forEach(g => trItems.push({ ...g, estado: 'ok' }));
       trItems.sort((a, b) => String(b.fecha || '').localeCompare(String(a.fecha || '')));
       trPintar();
+      try { trColaPend = (await getListaTipo('_cosmart', 'transcripciones_cola')).filter(x => x && x.url); } catch (e) { trColaPend = []; }
+      trColaMostrar();
     } catch (e) { trCargado = false; }
   };
   const trEsc = t => String(t).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -3585,6 +3613,7 @@
     const prog = document.getElementById('trProgreso'), ptxt = document.getElementById('trProgresoTxt'), pbar = document.getElementById('trProgresoBarra'), pdet = document.getElementById('trDetener');
     trLote.activo = true; trLote.detener = false; pdet.disabled = false; pdet.textContent = 'Detener'; pdet.classList.remove('hidden'); prog.classList.remove('hidden');
     let hecho = 0;
+    const pendientes = items.map(i => i.url); await trColaGuardar(pendientes); trColaMostrar();
     for (const it of items) {
       if (trLote.detener) break;
       ptxt.textContent = '⏳ En curso: ' + (hecho + 1) + ' de ' + items.length + ' · no cierres ni recargues esta pantalla';
@@ -3592,10 +3621,12 @@
       await trCorrer(it);
       hecho++;
       trUso();
+      pendientes.shift(); trColaGuardar(pendientes);
       if (it.estado === 'ok') { try { if (it.destino) await trLlenarGuion(it, cl); else await trCrearContenido(it, cl); } catch (e) { it.nota = 'No se pudo guardar en Contenidos: ' + (e.message || 'error'); } trPintar(); }
     }
     if (cl.completar.length || cl.nuevos.length) { try { await window.hubRefrescarContenidos?.(); } catch (e) {} }
     trLote.activo = false;
+    trColaPend = pendientes.map(url => ({ url })); trColaMostrar();
     const errores = items.filter(i => i.estado === 'error').length, listos = items.filter(i => i.estado === 'ok').length, sinHacer = items.length - hecho;
     ptxt.textContent = (sinHacer ? '⏹ Detenido' : '✓ Terminó') + ': ' + listos + ' listo' + (listos === 1 ? '' : 's') + (errores ? ', ' + errores + ' con error' : '') + (sinHacer ? ', ' + sinHacer + ' sin procesar (volvé a subir el documento para continuar)' : '') + '.';
     pbar.style.width = Math.round(hecho / items.length * 100) + '%'; pdet.classList.add('hidden');
@@ -3620,7 +3651,7 @@
     catch (e) { alert(e.message || 'No se pudo traducir.'); }
     it.traduciendo = false; trPintar();
   };
-  window.trQuitar = i => { trItems.splice(i, 1); trPintar(); trGuardar(); };
+  window.trQuitar = i => { if (trItems[i] && trItems[i].id) trBorrados.add(trItems[i].id); trItems.splice(i, 1); trPintar(); trGuardar(); };
   // Crea un contenido en "Contenidos propios" (cliente interno _cosmart): la transcripción va al Guion, el link al material de
   // referencia y queda como Remix (es el reel de otra cuenta) en estado "Sin empezar".
   window.trAContenido = async i => {
@@ -3644,7 +3675,7 @@
     } catch (e) { alert('No se pudo preparar el contenido: ' + (e.message || 'probá de nuevo.')); }
     it.guardando = false; trPintar();
   };
-  window.limpiarTranscripciones = () => { if (trItems.length && !confirm('¿Borrar todos los resultados guardados del Transcriptor?')) return; trItems.length = 0; trPintar(); trGuardar(); };
+  window.limpiarTranscripciones = () => { if (trItems.length && !confirm('¿Borrar todos los resultados guardados del Transcriptor?')) return; trItems.length = 0; trTodoBorrado = true; trPintar(); trGuardar(); };
 
   window.showSection = function(sec) {
     try { localStorage.setItem('mh_admin_sec', sec); } catch (e) {}
