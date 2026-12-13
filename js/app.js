@@ -18,9 +18,9 @@ import {
   uploadArchivo, abrirArchivo, mostrarVisorArchivo, getArchivoBlobUrl, getAllClients, getEquipo,
   borrarArchivoR2, getAlmacenamiento, setPacksAlmacenamiento,
   getAlmacenamientoCliente, pagarEspacioMP, planPaypalEspacio, confirmarPaypalEspacio, cancelarEspacioCliente,
-  getNotificaciones, actualizarNotificacion, transcribirReel, textoEnEspanol, getPlanLink, crearPlanLink, quitarPlanLink,
+  getNotificaciones, actualizarNotificacion, transcribirReel, textoEnEspanol, ordenarTexto, guionConEspacio, getPlanLink, crearPlanLink, quitarPlanLink,
   optimizarCargaCliente
-} from './data.js?v=53';
+} from './data.js?v=54';
 
 // HOSTED: este mismo módulo corre DENTRO de admin/index.html (sección "Contenidos propios"), en la
 // misma página -- sin iframe (Vaneh, 22/10: "tiene que estar ahí como todo lo demás"). En ese modo
@@ -3810,11 +3810,18 @@ window.transcribirReferencia = async function() {
     const es = await textoEnEspanol(r.texto, r.idioma);
     r.texto = es.texto;
     const g = document.getElementById('cf-guion');
-    g.value = g.value.trim() ? g.value.replace(/\s+$/, '') + (es.traducido ? '\n\n— Traducción al español del material de referencia —\n' : '\n\n— Transcripción del material de referencia —\n') + r.texto : r.texto;
+    g.value = g.value.trim() ? g.value.replace(/\s+$/, '') + (es.traducido ? '\n\n— Traducción al español del material de referencia —\n' : '\n\n— Transcripción del material de referencia —\n') + ordenarTexto(r.texto) : guionConEspacio(r.texto);
     const d = document.getElementById('det-cf-guion'); if (d) { d.open = true; d.querySelector('.cm-dot').textContent = '● con contenido'; }
     g.scrollIntoView({ block: 'center', behavior: 'smooth' });
   } catch (e) { alert('No se pudo transcribir: ' + (e.message || 'probá de nuevo.')); }
   if (btn) { btn.disabled = false; btn.textContent = txt; }
+};
+
+// Lo usa el Transcriptor del admin: suma el contenido recién creado a la lista y abre el formulario para completarlo.
+window.hubAbrirContenido = function(c) {
+  if (!c || !c.id) return;
+  if (!STATE.contenidos.some(x => x.id === c.id)) STATE.contenidos = normContenidos([...STATE.contenidos, c]);
+  openContenidoModal({ id: c.id });
 };
 
 window.openContenidoModal = function(defaults = {}) {

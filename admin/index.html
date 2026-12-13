@@ -3078,7 +3078,7 @@
 <script type="module">
   import { requireAuth, logoutUser, getSessionToken, changePassword } from '../js/auth.js';
   import { montarConectorClaude } from '../js/claude-conector.js?v=1';
-  import { getAllClients, transcribirReel, traducirTexto, textoEnEspanol, espaciarOraciones, getListaTipo, saveListaTipo, reorderClients, createClient, createColaborador, getClientData, saveClientData, getTareas, saveTarea, saveTareasList, deleteTarea, getContenidos, saveContenido, deleteContenido, getCampanas, getColaboradores, getEquipo, updateColaborador, deleteColaborador, getInformes, aprobarInforme, desaprobarInforme, eliminarInforme, generarInformesManual, enviarResumenEquipoManual, previewResumenEquipo, getEmailStats, getEmailRegistro, getProcesos, saveProcesos, getAgencias, updateAgencia, getPrecioMP, setPrecioMP, getIdeas, saveIdea, deleteIdea, migrarIdeasContenidoPropias, getClaudeConfig, setClaudeApiKey, preguntarClaude, getIntegracionesChatGPT, crearIntegracionChatGPT, revocarIntegracionChatGPT, getCuentasPubAgencia, setCuentasPubAgencia, getWebhookConfig, setWebhookConfig, getLeads, saveLead, deleteLead, getRecursos, saveRecursos, getVerticalesAgencia, setVerticalesAgencia, getNotificaciones, actualizarNotificacion, marcarTodasNotifsLeidasApi, suscribirPush, desuscribirPush, probarPush, getChatMensajes, enviarMensajeChat, getChatNoLeidos, getEmkConfig, setEmkConfig, getAgenteEstado, agenteClaude, getVentasPanel, getNewsletterMetricas, getVentasPanelMeses, getVentasPanelConfig, setVentasPanelConfig, getAdsConexiones, conectarMetaAds, quitarConexionAds, getGoogleAdsClaves, crearGoogleAdsClave, revocarGoogleAdsClave, getGoogleAdsCuentas, getVisitas } from '../js/data.js?v=53';
+  import { getAllClients, transcribirReel, traducirTexto, textoEnEspanol, espaciarOraciones, ordenarTexto, guionConEspacio, getListaTipo, saveListaTipo, reorderClients, createClient, createColaborador, getClientData, saveClientData, getTareas, saveTarea, saveTareasList, deleteTarea, getContenidos, saveContenido, deleteContenido, getCampanas, getColaboradores, getEquipo, updateColaborador, deleteColaborador, getInformes, aprobarInforme, desaprobarInforme, eliminarInforme, generarInformesManual, enviarResumenEquipoManual, previewResumenEquipo, getEmailStats, getEmailRegistro, getProcesos, saveProcesos, getAgencias, updateAgencia, getPrecioMP, setPrecioMP, getIdeas, saveIdea, deleteIdea, migrarIdeasContenidoPropias, getClaudeConfig, setClaudeApiKey, preguntarClaude, getIntegracionesChatGPT, crearIntegracionChatGPT, revocarIntegracionChatGPT, getCuentasPubAgencia, setCuentasPubAgencia, getWebhookConfig, setWebhookConfig, getLeads, saveLead, deleteLead, getRecursos, saveRecursos, getVerticalesAgencia, setVerticalesAgencia, getNotificaciones, actualizarNotificacion, marcarTodasNotifsLeidasApi, suscribirPush, desuscribirPush, probarPush, getChatMensajes, enviarMensajeChat, getChatNoLeidos, getEmkConfig, setEmkConfig, getAgenteEstado, agenteClaude, getVentasPanel, getNewsletterMetricas, getVentasPanelMeses, getVentasPanelConfig, setVentasPanelConfig, getAdsConexiones, conectarMetaAds, quitarConexionAds, getGoogleAdsClaves, crearGoogleAdsClave, revocarGoogleAdsClave, getGoogleAdsCuentas, getVisitas } from '../js/data.js?v=54';
   import { armarScriptGoogleAds } from '../js/google-ads-script.js?v=1';
   import { DEMO_MODE, WORKER_URL } from '../js/firebase.js';
   import { ESTADOS_CONT, ESTADOS_EN_CURSO, tipoDe, estadosPara, normEstado, opcionesEstado, estadoColor } from '../js/estados.js?v=1';
@@ -3349,7 +3349,7 @@
       });
       window.__HUB_HOSTED__ = true;
       const listo = new Promise(r => { window.addEventListener('hub-cp-ready', r, { once: true }); setTimeout(r, 10000); });
-      await import('../js/app.js?v=127');
+      await import('../js/app.js?v=128');
       await listo;
       mostrarContenidosPropiosListo();
     })().catch(err => {
@@ -3431,8 +3431,8 @@
           <span class="badge">${it.estado === 'ok' ? 'Listo' : it.estado === 'cargando' ? 'Transcribiendo…' : 'Error'}</span>
         </div>
         ${it.estado === 'error' ? `<p style="color:#ef6b6b;margin:8px 0;">${trEsc(it.error)}</p>` : ''}
-        ${it.texto ? `<p style="white-space:pre-wrap;line-height:1.5;margin:10px 0;">${trEsc(it.texto)}</p>` : ''}
-        ${it.traduccion ? `<p style="white-space:pre-wrap;line-height:1.5;margin:10px 0;padding:10px 12px;border-radius:8px;background:rgba(80,140,255,.12);"><strong>Traducción:</strong><br>${trEsc(it.traduccion)}</p>` : ''}
+        ${it.texto ? `<p style="white-space:pre-wrap;line-height:1.5;margin:10px 0;">${trEsc(ordenarTexto(it.texto))}</p>` : ''}
+        ${it.traduccion ? `<p style="white-space:pre-wrap;line-height:1.5;margin:10px 0;padding:10px 12px;border-radius:8px;background:rgba(80,140,255,.12);"><strong>Traducción:</strong><br>${trEsc(ordenarTexto(it.traduccion))}</p>` : ''}
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
           ${it.texto ? `<button class="btn btn-primary btn-sm" onclick="trCopiar(${i})">Copiar transcripción</button>
           <button class="btn btn-ghost btn-sm" onclick="trTraducir(${i})" ${it.traduciendo ? 'disabled' : ''}>${it.traduciendo ? 'Traduciendo…' : 'Traducir'}</button>
@@ -3493,8 +3493,10 @@
     } catch (e) { it.guardando = false; trPintar(); alert('No se pudo preparar el contenido: ' + (e.message || 'probá de nuevo.')); return; }
     it.guardando = true; trPintar();
     try {
-      const saved = await saveContenido('_cosmart', { titulo, clase: 'Remix', estado: 'Sin empezar', plataformas: ['Instagram'], ubicacion: 'Reel', formato: ['Video'], guion, linkDriveRef: [it.url], notas: '', comentarios: [] });
+      const saved = await saveContenido('_cosmart', { titulo, clase: 'Remix', estado: 'Sin empezar', plataformas: ['Instagram'], ubicacion: 'Reel', formato: ['Video'], guion: guionConEspacio(guion), linkDriveRef: [it.url], notas: '', comentarios: [] });
       it.contenidoId = saved.id; trGuardar();
+      // Abre Contenidos propios con el formulario del contenido nuevo para completar el resto (copy, fecha, etc.).
+      try { await window.abrirEmbedAdmin('contenidos'); window.hubAbrirContenido?.({ ...saved }); } catch (e) {}
     } catch (e) { alert('No se pudo crear el contenido: ' + (e.message || 'probá de nuevo.')); }
     it.guardando = false; trPintar();
   };
