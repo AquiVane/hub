@@ -507,10 +507,23 @@
 
       <!-- Transcriptor de reels (27/11) -->
       <div id="sec-transcribir" class="hidden">
+        <style>
+          #sec-transcribir{max-width:100%;overflow-wrap:anywhere;}
+          #sec-transcribir #trCola,#sec-transcribir #trServ,#sec-transcribir #trProgreso{box-sizing:border-box;max-width:100%;}
+          #sec-transcribir #trServErr{white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word;}
+          #sec-transcribir #trUso{white-space:normal;}
+          @media (max-width:600px){
+            #sec-transcribir #trUso{margin-left:0!important;}
+            #sec-transcribir #trCola .btn,#sec-transcribir #trServ .btn,#sec-transcribir #trProgreso .btn{flex:1 1 auto;}
+            #sec-transcribir #trCola span,#sec-transcribir #trServ span{width:100%;}
+            #sec-transcribir #trBtn,#sec-transcribir #trDocBtn{flex:1 1 100%!important;}
+            #sec-transcribir #trResultados a{word-break:break-all;}
+          }
+        </style>
         <div class="mb-20 flex items-center gap-8" style="flex-wrap:wrap;">
           <h2 style="font-size:18px;font-weight:700;">Transcriptor de reels</h2>
           <span class="text-muted text-sm">Pegá links de Instagram y obtené el audio en texto. Después podés traducirlo.</span>
-          <span id="trUso" class="text-sm hidden" title="Pedidos al proveedor que descarga los reels (plan gratis). Se reinicia solo cada ciclo." style="margin-left:auto;padding:4px 10px;border-radius:999px;border:1px solid var(--border,#2a3a5c);font-weight:600;white-space:nowrap;"></span>
+          <span id="trUso" class="text-sm hidden" title="Pedidos al proveedor que descarga los reels (plan gratis). Se reinicia solo cada ciclo." style="margin-left:auto;padding:4px 10px;border-radius:999px;border:1px solid var(--border,#2a3a5c);font-weight:600;max-width:100%;"></span>
         </div>
         <div id="trCola" class="hidden" style="margin:0 0 14px;padding:10px 12px;border-radius:8px;background:rgba(217,142,4,.15);">
           <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between;"><strong id="trColaTxt" class="text-sm"></strong><span style="display:flex;gap:8px;flex-wrap:wrap;"><button class="btn btn-primary btn-sm" type="button" onclick="trColaContinuar()">Continuar</button><button class="btn btn-ghost btn-sm" type="button" onclick="trColaDescartar()">Descartar</button></span></div>
