@@ -4513,8 +4513,9 @@ const IMPORT_HEADER_MAP = {
   'responsable sugerido': 'asignado',
 };
 
-// Columnas de los remix del Excel: "Remix 1 · Fecha / Link / Estado / Copy" (hasta 3 remix por fila).
-[1, 2, 3].forEach(n => { ['fecha', 'link', 'estado', 'copy'].forEach(c => { IMPORT_HEADER_MAP[`remix ${n} ${c}`] = `rx${n}_${c}`; }); });
+// Columnas de los remix del Excel: "Remix 1 · Fecha / Link / Estado / Copy" (hasta 14 remix por fila).
+const REMIX_MAX = 14;
+Array.from({ length: REMIX_MAX }, (_, i) => i + 1).forEach(n => { ['fecha', 'link', 'estado', 'copy'].forEach(c => { IMPORT_HEADER_MAP[`remix ${n} ${c}`] = `rx${n}_${c}`; }); });
 // Valores viejos de Objetivo / Eje / Tipo -> los vigentes (mismo criterio que el formulario de contenido).
 const _IMP_OBJ = { Engagement: 'Interacción', Alcance: 'Notoriedad', 'Conversión': 'Acción', 'Tráfico': 'Acción', Interaccion: 'Interacción', Accion: 'Acción' };
 const _IMP_EJE = { Institucional: 'Informar', Entretenimiento: 'Entretener', Comercial: 'Informar', 'Interacción': 'Entretener', Educativo: 'Informar', Inspiracional: 'Inspirar' };
@@ -4523,7 +4524,7 @@ const _impMap = (m, v) => { const t = String(v || '').trim(); return m[t] || t; 
 // Remix de la fila: [{ id, fecha, link, estado: Idea|En proceso|Publicado, copy }]
 function importParseRemixes(obj) {
   const out = [];
-  [1, 2, 3].forEach(n => {
+  Array.from({ length: REMIX_MAX }, (_, i) => i + 1).forEach(n => {
     const fecha = importParseFecha(obj[`rx${n}_fecha`]), link = String(obj[`rx${n}_link`] || '').trim(), copy = String(obj[`rx${n}_copy`] || '').trim();
     const e = String(obj[`rx${n}_estado`] || '').trim().toLowerCase();
     if (!fecha && !link && !copy && !e) return;
@@ -4872,10 +4873,10 @@ function closeImportModal() {
 // para hacer modificaciones masivas afuera y volver a subirlo. Mismas
 // columnas y mismo orden que la plantilla de importación, para que el
 // archivo exportado se pueda volver a importar sin tocar encabezados.
-const EXPORT_CONTENIDOS_HEADERS = ['Título del contenido', 'Remix o contenido original', 'Fecha de publicación', 'Estado', 'Cuenta', 'Plataformas', 'Ubicación', 'Formato', 'Dimensiones', 'Objetivo', 'Eje de comunicación', 'Tipo de contenido', 'Copy', 'Texto en pantalla', 'Prompt sugerido para IA', 'Sugerencia de pieza creativa', 'Guion', 'Pauta', 'Link pieza terminada', 'Link material de referencia', 'Notas internas', 'Asignar a', 'Remix 1 · Fecha', 'Remix 1 · Link', 'Remix 1 · Estado', 'Remix 1 · Copy', 'Remix 2 · Fecha', 'Remix 2 · Link', 'Remix 2 · Estado', 'Remix 2 · Copy', 'Remix 3 · Fecha', 'Remix 3 · Link', 'Remix 3 · Estado', 'Remix 3 · Copy'];
+const EXPORT_CONTENIDOS_HEADERS = ['Título del contenido', 'Remix o contenido original', 'Fecha de publicación', 'Estado', 'Cuenta', 'Plataformas', 'Ubicación', 'Formato', 'Dimensiones', 'Objetivo', 'Eje de comunicación', 'Tipo de contenido', 'Copy', 'Texto en pantalla', 'Prompt sugerido para IA', 'Sugerencia de pieza creativa', 'Guion', 'Pauta', 'Link pieza terminada', 'Link material de referencia', 'Notas internas', 'Asignar a', ...Array.from({ length: REMIX_MAX }, (_, i) => i + 1).flatMap(n => [`Remix ${n} · Fecha`, `Remix ${n} · Link`, `Remix ${n} · Estado`, `Remix ${n} · Copy`])];
 
 function contenidoAFilaExport(c) {
-  const rx = [0, 1, 2].flatMap(i => { const r = (c.remixes || [])[i]; return r ? [r.fecha || '', r.link || '', remixEstadoDe(r), r.copy || ''] : ['', '', '', '']; });
+  const rx = Array.from({ length: REMIX_MAX }, (_, i) => i).flatMap(i => { const r = (c.remixes || [])[i]; return r ? [r.fecha || '', r.link || '', remixEstadoDe(r), r.copy || ''] : ['', '', '', '']; });
   return [
     c.titulo || '',
     c.clase || '',

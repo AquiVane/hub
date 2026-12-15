@@ -166,6 +166,9 @@
 - Cartel "N cambio(s) sin sincronizar": en `offline.js` (v17) al guardar se fija `fondoHasta = ahora + 12 s` → durante el primer intento el cartel es neutro ("Guardado en tu teléfono · sincronizando…"); si a los 12 s sigue pendiente, o el servidor devuelve un error NO pasajero (ej. 403), se pinta rojo. Probado con servidor lento (6 s, nunca rojo) y con 403 (rojo enseguida).
 - Pendiente: sigue sin saberse por qué el guardado de contenidos de "Contenidos propios" tarda (botón en "Guardando…" hasta ~14 s). Falta el diagnóstico del cartel (tocar "Reintentar" y mandar captura).
 
+## 15/12 — Remix: el máximo pasa de 3 a 14 (Excel)
+- El modal de contenido (`addRemix`) nunca tuvo límite. El límite real estaba en Excel: exportación/importación solo leían/escribían Remix 1, 2 y 3 (`EXPORT_CONTENIDOS_HEADERS`, `importParseRemixes`, `IMPORT_HEADER_MAP` en `app.js`). Pedido de Vaneh: que entren 14. Se generalizó todo con `REMIX_MAX = 14` y se regeneró `plantillas/Plantilla_Contenidos_Hub_COSMART.xlsx` con las columnas Remix 4 a 14 (mismo estilo rojo, misma validación Idea/En proceso/Publicado) e instrucciones actualizadas.
+
 ## 18/11 — Contenidos: sección "Remix" en el formulario de contenido
 - En el modal de contenido (`app/index.html` `#remix-section`, `app.js` `renderRemixes/addRemix/updateRemix/removeRemix`) se pueden sumar Remix 1, 2, 3… Cada uno con SU fecha, su link (🔗 abre en otra pestaña, igual que las referencias) y estado Pendiente/Publicado. Se guardan en `contenido.remixes = [{id, fecha, link, estado}]`; el nombre "Remix N" sale del orden. La fecha del contenido no se toca; los contenidos que nunca tuvieron remix no reciben el campo.
 - Un solo formulario sirve a todos los módulos de contenido (panel del cliente y "Contenidos propios" del admin vía HOSTED). `app.js?v=92`, `hv=38`.
