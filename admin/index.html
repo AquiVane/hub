@@ -548,6 +548,10 @@
         <div class="flex items-center gap-8" style="flex-wrap:wrap;margin-bottom:10px;">
           <button class="btn btn-ghost btn-sm" onclick="limpiarTranscripciones()">Limpiar resultados</button>
         </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:6px;">
+          <input type="search" id="trBusca" placeholder="🔍 Buscar por título, AV-091, texto, traducción o link…" oninput="trBuscar(this.value)" autocomplete="off" style="flex:1 1 260px;min-width:0;padding:10px 12px;border-radius:8px;border:1px solid var(--border,#2a3a5c);background:var(--surface,#0b1730);color:inherit;font:inherit;">
+          <span class="text-muted text-sm" id="trBuscaCuenta"></span>
+        </div>
         <div id="trResultados"></div>
       </div>
 
@@ -3430,6 +3434,9 @@
   // Los resultados se guardan en el servidor (lista `transcripciones` del cliente interno _cosmart), así sobreviven a recargar
   // la página y se ven desde cualquier dispositivo. Solo se guardan los que salieron bien.
   let trCargado = false;
+  let trBusqueda = '';
+  const trNorm = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+  window.trBuscar = v => { trBusqueda = v || ''; trPintar(); };
   const trTitulos = new Map(); // id de contenido -> título (para mostrar a qué contenido pertenece cada transcripción)
   async function trCargarTitulos() { try { (await getContenidos('_cosmart')).forEach(c => { if (c && c.id) trTitulos.set(c.id, c.titulo || ''); }); trPintar(); } catch (e) {} }
   const trBorrados = new Set(); let trTodoBorrado = false;
@@ -3479,7 +3486,11 @@
     document.getElementById('trCuenta').textContent = `${n} link${n === 1 ? '' : 's'} detectado${n === 1 ? '' : 's'} · uno por línea`;
   });
   function trPintar() {
-    document.getElementById('trResultados').innerHTML = trItems.map((it, i) => `
+    const q = trNorm(trBusqueda), terminos = q ? q.split(/\s+/) : [];
+    const coincide = it => !terminos.length || (() => { const h = trNorm([it.url, it.texto, it.traduccion, it.nota, trTitulos.get(it.contenidoId)].join(' ')); return terminos.every(t => h.includes(t)); })();
+    const cuenta = document.getElementById('trBuscaCuenta');
+    if (cuenta) cuenta.textContent = terminos.length ? trItems.filter(coincide).length + ' de ' + trItems.length + ' resultados' : (trItems.length ? trItems.length + ' resultados' : '');
+    document.getElementById('trResultados').innerHTML = (terminos.length && !trItems.some(coincide) ? '<p class="text-muted" style="padding:16px 0;">No encontré nada con “' + trEsc(trBusqueda) + '”.</p>' : '') + trItems.map((it, i) => !coincide(it) ? '' : `
       <div style="border-top:1px solid var(--border,#2a3a5c);padding:16px 0;">
         <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center;">
           <a href="${trEsc(it.url)}" target="_blank" rel="noopener" style="word-break:break-all;font-weight:600;">${trEsc(it.url)}</a>
