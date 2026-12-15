@@ -3430,6 +3430,8 @@
   // Los resultados se guardan en el servidor (lista `transcripciones` del cliente interno _cosmart), así sobreviven a recargar
   // la página y se ven desde cualquier dispositivo. Solo se guardan los que salieron bien.
   let trCargado = false;
+  const trTitulos = new Map(); // id de contenido -> título (para mostrar a qué contenido pertenece cada transcripción)
+  async function trCargarTitulos() { try { (await getContenidos('_cosmart')).forEach(c => { if (c && c.id) trTitulos.set(c.id, c.titulo || ''); }); trPintar(); } catch (e) {} }
   const trBorrados = new Set(); let trTodoBorrado = false;
   async function trGuardar() {
     const locales = trItems.filter(it => it.estado === 'ok' && it.id).map(({ id, url, texto, idioma, traduccion, contenidoId, fecha }) => ({ id, url, texto, idioma: idioma || null, traduccion: traduccion || '', contenidoId: contenidoId || '', fecha }));
@@ -3465,7 +3467,7 @@
       const ids = new Set(trItems.map(it => it.id));
       guardados.filter(g => g && g.id && !ids.has(g.id)).forEach(g => trItems.push({ ...g, estado: 'ok' }));
       trItems.sort((a, b) => String(b.fecha || '').localeCompare(String(a.fecha || '')));
-      trPintar();
+      trPintar(); trCargarTitulos();
       try { trColaPend = (await getListaTipo('_cosmart', 'transcripciones_cola')).filter(x => x && x.url); } catch (e) { trColaPend = []; }
       trColaMostrar();
     } catch (e) { trCargado = false; }
@@ -3492,7 +3494,7 @@
           <button class="btn btn-ghost btn-sm" onclick="trTraducir(${i})" ${it.traduciendo ? 'disabled' : ''}>${it.traduciendo ? 'Traduciendo…' : 'Traducir'}</button>
           ${it.traduccion ? `<button class="btn btn-ghost btn-sm" onclick="trCopiar(${i},true)">Copiar traducción</button>` : ''}` : ''}
           ${it.texto && !it.contenidoId ? `<button class="btn btn-secondary btn-sm" onclick="trAContenido(${i})" ${it.guardando ? 'disabled' : ''}>${it.guardando ? 'Creando…' : '➕ Pasar a contenido'}</button>` : ''}
-          ${it.contenidoId ? `<span class="badge">✓ Ya está en Contenidos propios</span>` : ''}
+          ${it.contenidoId ? `<span class="badge" style="white-space:normal;text-align:left;">✓ En Contenidos propios${trTitulos.get(it.contenidoId) ? ': <strong>' + trEsc(trTitulos.get(it.contenidoId)) + '</strong>' : ''}</span>` : ''}
           ${it.estado !== 'cargando' && it.url ? `<button class="btn btn-ghost btn-sm" onclick="trDescargar(${i})" ${it.bajando ? 'disabled' : ''} title="Baja el video para ver cómo está editado (gasta 1 uso del proveedor)">${it.bajando ? 'Bajando…' : '⬇ Descargar video'}</button>` : ''}
           ${it.estado !== 'cargando' ? `<button class="btn btn-ghost btn-sm" onclick="trReintentar(${i})">Volver a transcribir</button>` : ''}
           ${it.estado !== 'cargando' ? `<button class="btn btn-ghost btn-sm" style="color:#ef6b6b;" onclick="trQuitar(${i})">🗑 Quitar</button>` : ''}
@@ -3622,7 +3624,7 @@
     const ex = cl.guiones.find(g => g.contenidoId === c.id);
     const g = await saveGuion('_cosmart', ex ? { ...ex, titulo: c.titulo, texto: guion } : { titulo: c.titulo, texto: guion, contenidoId: c.id, fecha: new Date().toISOString().split('T')[0] }, cl.guiones);
     if (ex) cl.guiones[cl.guiones.indexOf(ex)] = g; else cl.guiones.push(g);
-    it.contenidoId = c.id; it.nota = 'Guion cargado en el contenido: ' + (c.titulo || '');
+    it.contenidoId = c.id; trTitulos.set(c.id, c.titulo || ''); it.nota = 'Guion cargado en el contenido: ' + (c.titulo || '');
     trGuardar();
   }
   // Link nuevo (no estaba en Contenidos): crea el contenido con el próximo número AV-NNN, el guion en español y el link de referencia.
@@ -3638,7 +3640,7 @@
     const saved = await saveContenido('_cosmart', { titulo, estado: 'Sin empezar', plataformas: ['Instagram'], ubicacion: 'Reel', formato: ['Video'], guion, linkDriveRef: [it.url], notas: '', comentarios: [] });
     const g = await saveGuion('_cosmart', { titulo, texto: guion, contenidoId: saved.id, fecha: new Date().toISOString().split('T')[0] }, cl.guiones);
     cl.guiones.push(g);
-    it.contenidoId = saved.id; it.nota = 'Contenido creado: ' + titulo + ' (falta elegir si es Remix o Original).';
+    it.contenidoId = saved.id; trTitulos.set(saved.id, titulo); it.nota = 'Contenido creado: ' + titulo + ' (falta elegir si es Remix o Original).';
     trGuardar();
   }
   // Contador de usos del proveedor (arriba a la derecha).
@@ -3735,7 +3737,7 @@
       await window.abrirEmbedAdmin('contenidos');
       window.hubNuevoContenidoDesde(
         { titulo, estado: 'Sin empezar', plataformas: ['Instagram'], ubicacion: 'Reel', formato: ['Video'], guion: guionConEspacio(guion), linkDriveRef: [it.url] },
-        saved => { it.contenidoId = saved.id; trGuardar(); trPintar(); }
+        saved => { it.contenidoId = saved.id; trTitulos.set(saved.id, saved.titulo || ''); trGuardar(); trPintar(); }
       );
     } catch (e) { alert('No se pudo preparar el contenido: ' + (e.message || 'probá de nuevo.')); }
     it.guardando = false; trPintar();
