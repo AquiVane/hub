@@ -1047,6 +1047,18 @@ export async function accionColaTranscripcion(accion) {
   if (DEMO_MODE) return { ok: true };
   return api('POST', '/admin/transcribir/cola/' + accion, {});
 }
+// Baja el video original del reel (para ver cómo está editado). Devuelve un Blob; no se guarda en ningún lado.
+export async function descargarVideoReel(url, nombre) {
+  if (DEMO_MODE) throw new Error('No disponible en modo demo.');
+  const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 180000);
+  try {
+    const res = await fetch(WORKER_URL + '/admin/transcribir/video', { method: 'POST', headers: { Authorization: 'Bearer ' + getSessionToken(), 'Content-Type': 'application/json' }, body: JSON.stringify({ url, nombre }), signal: ctl.signal });
+    if (!res.ok) { const d = await res.json().catch(() => ({})); throw new Error(d.error || 'No se pudo bajar el video.'); }
+    return await res.blob();
+  } catch (e) {
+    throw e.name === 'AbortError' ? new Error('Tardó demasiado. Probá de nuevo en un rato.') : e;
+  } finally { clearTimeout(t); }
+}
 export async function transcribirReel(url) {
   if (DEMO_MODE) return { ok: true, texto: 'Texto de ejemplo', idioma: 'en' };
   return pedidoLargo('/admin/transcribir', { url });
