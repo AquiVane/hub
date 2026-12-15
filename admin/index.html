@@ -3106,7 +3106,7 @@
 <script type="module">
   import { requireAuth, logoutUser, getSessionToken, changePassword } from '../js/auth.js';
   import { montarConectorClaude } from '../js/claude-conector.js?v=1';
-  import { getAllClients, transcribirReel, usoTranscriptor, colaTranscripcion, estadoColaTranscripcion, accionColaTranscripcion, traducirTexto, textoEnEspanol, espaciarOraciones, getGuiones, saveGuion, ordenarTexto, guionConEspacio, getListaTipo, saveListaTipo, reorderClients, createClient, createColaborador, getClientData, saveClientData, getTareas, saveTarea, saveTareasList, deleteTarea, getContenidos, saveContenido, deleteContenido, getCampanas, getColaboradores, getEquipo, updateColaborador, deleteColaborador, getInformes, aprobarInforme, desaprobarInforme, eliminarInforme, generarInformesManual, enviarResumenEquipoManual, previewResumenEquipo, getEmailStats, getEmailRegistro, getProcesos, saveProcesos, getAgencias, updateAgencia, getPrecioMP, setPrecioMP, getIdeas, saveIdea, deleteIdea, migrarIdeasContenidoPropias, getClaudeConfig, setClaudeApiKey, preguntarClaude, getIntegracionesChatGPT, crearIntegracionChatGPT, revocarIntegracionChatGPT, getCuentasPubAgencia, setCuentasPubAgencia, getWebhookConfig, setWebhookConfig, getLeads, saveLead, deleteLead, getRecursos, saveRecursos, getVerticalesAgencia, setVerticalesAgencia, getNotificaciones, actualizarNotificacion, marcarTodasNotifsLeidasApi, suscribirPush, desuscribirPush, probarPush, getChatMensajes, enviarMensajeChat, getChatNoLeidos, getEmkConfig, setEmkConfig, getAgenteEstado, agenteClaude, getVentasPanel, getNewsletterMetricas, getVentasPanelMeses, getVentasPanelConfig, setVentasPanelConfig, getAdsConexiones, conectarMetaAds, quitarConexionAds, getGoogleAdsClaves, crearGoogleAdsClave, revocarGoogleAdsClave, getGoogleAdsCuentas, getVisitas } from '../js/data.js?v=57';
+  import { getAllClients, transcribirReel, usoTranscriptor, colaTranscripcion, descargarVideoReel, estadoColaTranscripcion, accionColaTranscripcion, traducirTexto, textoEnEspanol, espaciarOraciones, getGuiones, saveGuion, ordenarTexto, guionConEspacio, getListaTipo, saveListaTipo, reorderClients, createClient, createColaborador, getClientData, saveClientData, getTareas, saveTarea, saveTareasList, deleteTarea, getContenidos, saveContenido, deleteContenido, getCampanas, getColaboradores, getEquipo, updateColaborador, deleteColaborador, getInformes, aprobarInforme, desaprobarInforme, eliminarInforme, generarInformesManual, enviarResumenEquipoManual, previewResumenEquipo, getEmailStats, getEmailRegistro, getProcesos, saveProcesos, getAgencias, updateAgencia, getPrecioMP, setPrecioMP, getIdeas, saveIdea, deleteIdea, migrarIdeasContenidoPropias, getClaudeConfig, setClaudeApiKey, preguntarClaude, getIntegracionesChatGPT, crearIntegracionChatGPT, revocarIntegracionChatGPT, getCuentasPubAgencia, setCuentasPubAgencia, getWebhookConfig, setWebhookConfig, getLeads, saveLead, deleteLead, getRecursos, saveRecursos, getVerticalesAgencia, setVerticalesAgencia, getNotificaciones, actualizarNotificacion, marcarTodasNotifsLeidasApi, suscribirPush, desuscribirPush, probarPush, getChatMensajes, enviarMensajeChat, getChatNoLeidos, getEmkConfig, setEmkConfig, getAgenteEstado, agenteClaude, getVentasPanel, getNewsletterMetricas, getVentasPanelMeses, getVentasPanelConfig, setVentasPanelConfig, getAdsConexiones, conectarMetaAds, quitarConexionAds, getGoogleAdsClaves, crearGoogleAdsClave, revocarGoogleAdsClave, getGoogleAdsCuentas, getVisitas } from '../js/data.js?v=58';
   import { armarScriptGoogleAds } from '../js/google-ads-script.js?v=1';
   import { DEMO_MODE, WORKER_URL } from '../js/firebase.js';
   import { ESTADOS_CONT, ESTADOS_EN_CURSO, tipoDe, estadosPara, normEstado, opcionesEstado, estadoColor } from '../js/estados.js?v=1';
@@ -3493,6 +3493,7 @@
           ${it.traduccion ? `<button class="btn btn-ghost btn-sm" onclick="trCopiar(${i},true)">Copiar traducción</button>` : ''}` : ''}
           ${it.texto && !it.contenidoId ? `<button class="btn btn-secondary btn-sm" onclick="trAContenido(${i})" ${it.guardando ? 'disabled' : ''}>${it.guardando ? 'Creando…' : '➕ Pasar a contenido'}</button>` : ''}
           ${it.contenidoId ? `<span class="badge">✓ Ya está en Contenidos propios</span>` : ''}
+          ${it.estado !== 'cargando' && it.url ? `<button class="btn btn-ghost btn-sm" onclick="trDescargar(${i})" ${it.bajando ? 'disabled' : ''} title="Baja el video para ver cómo está editado (gasta 1 uso del proveedor)">${it.bajando ? 'Bajando…' : '⬇ Descargar video'}</button>` : ''}
           ${it.estado !== 'cargando' ? `<button class="btn btn-ghost btn-sm" onclick="trReintentar(${i})">Volver a transcribir</button>` : ''}
           ${it.estado !== 'cargando' ? `<button class="btn btn-ghost btn-sm" style="color:#ef6b6b;" onclick="trQuitar(${i})">🗑 Quitar</button>` : ''}
         </div>
@@ -3701,6 +3702,19 @@
     try { const r = await traducirTexto(it.texto, it.idioma ? ({en:'english',es:'spanish',pt:'portuguese',fr:'french',it:'italian',de:'german'}[it.idioma] || 'english') : 'english'); it.traduccion = r.texto; trGuardar(); }
     catch (e) { alert(e.message || 'No se pudo traducir.'); }
     it.traduciendo = false; trPintar();
+  };
+  // Baja el video original para tener la referencia de cómo está editado (no se guarda en el Hub).
+  window.trDescargar = async i => {
+    const it = trItems[i]; if (!it || !it.url || it.bajando) return;
+    it.bajando = true; trPintar();
+    try {
+      const m = /\/(?:reels?|p|tv)\/([^\/?#]+)/i.exec(it.url);
+      const blob = await descargarVideoReel(it.url, 'reel-' + (m ? m[1] : 'video'));
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'reel-' + (m ? m[1] : 'video') + '.mp4';
+      document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+      window.trUso?.();
+    } catch (e) { alert(e.message || 'No se pudo bajar el video.'); }
+    it.bajando = false; trPintar();
   };
   window.trQuitar = i => { if (trItems[i] && trItems[i].id) trBorrados.add(trItems[i].id); trItems.splice(i, 1); trPintar(); trGuardar(); };
   // Crea un contenido en "Contenidos propios" (cliente interno _cosmart): la transcripción va al Guion, el link al material de
