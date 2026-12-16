@@ -27,7 +27,7 @@
   <script>if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('/sw.js'));}</script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="../css/style.css?v=71">
+  <link rel="stylesheet" href="../css/style.css?v=72">
   <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
 <style>
   .cp-skeleton { display:flex; flex-direction:column; gap:12px; padding:4px 0; pointer-events:none; }
@@ -382,6 +382,7 @@
               <button class="btn btn-primary btn-sm" onclick="intrNuevo()">+ Nueva persona</button>
             </div>
           </div>
+          <div id="intrAviso"></div>
           <div id="intrChips" class="pro-chips"></div>
           <div class="flex items-center gap-8 pro-filtros" style="flex-wrap:wrap;margin:10px 0 12px;">
             <input id="intrQ" class="form-control" placeholder="🔎 Buscar nombre, teléfono, @usuario…" style="width:230px;max-width:100%;font-size:12px;padding:4px 8px;" oninput="intrFiltrar()">
@@ -1767,8 +1768,12 @@
       <div class="pro-grid"><label class="pro-f"><span>Nombre</span><input id="inf_nombre" class="form-control"></label><label class="pro-f"><span>Teléfono (con código de país)</span><input id="inf_telefono" class="form-control" inputmode="tel"></label><label class="pro-f"><span>Usuario de Instagram</span><input id="inf_usuario" class="form-control"></label><label class="pro-f"><span>País</span><input id="inf_pais" class="form-control"></label><label class="pro-f pro-full"><span>Origen</span><input id="inf_origen" class="form-control" placeholder="Ej.: Grupo de WhatsApp de apps"></label></div>
       <div class="pro-sec">Qué quiere y diagnóstico</div>
       <div class="pro-grid"><label class="pro-f pro-full"><span>Qué quiere lograr (según lo que dijo)</span><textarea id="inf_interes" class="form-control" rows="2"></textarea></label><label class="pro-f pro-full"><span>Diagnóstico</span><textarea id="inf_diagnostico" class="form-control" rows="3"></textarea></label><label class="pro-f"><span>Quién lo armó</span><select id="inf_diagnosticoFuente" class="form-control"></select></label><label class="pro-f pro-chk"><input type="checkbox" id="inf_diagnosticoRevisado"><span>Lo revisé y está bien (la IA no siempre acierta)</span></label></div>
+      <div class="pro-sec">Mensaje para enviar <span class="text-muted" style="font-weight:400;">(lo redacta Dot; acá solo se guarda: el Hub no envía nada)</span></div>
+      <div class="pro-grid"><label class="pro-f pro-full"><span>Mensaje</span><textarea id="inf_mensaje" class="form-control" rows="4" maxlength="2000" placeholder="Pegá acá el mensaje que redactó Dot para esta persona."></textarea></label></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 2px;"><button type="button" class="btn btn-primary btn-sm" id="intrMsgWABtn" onclick="intrMsgWA()">Abrir WhatsApp con el mensaje</button><button type="button" class="btn btn-secondary btn-sm" onclick="intrMsgCopiar()">Copiar mensaje</button><button type="button" class="btn btn-secondary btn-sm" onclick="intrYaEnvie()">Ya lo envié</button></div>
+      <p id="intrMsgAviso" class="text-muted" style="font-size:12px;margin:4px 0 0;min-height:16px;"></p>
       <div class="pro-sec">Seguimiento <span class="text-muted" style="font-weight:400;">(se anota a mano: cambiar el estado no envía nada)</span></div>
-      <div class="pro-grid"><label class="pro-f"><span>Estado</span><select id="inf_estado" class="form-control"></select></label><label class="pro-f"><span>Fecha del mensaje enviado</span><input id="inf_mensajeFecha" type="date" class="form-control"></label><label class="pro-f"><span>Fecha de respuesta</span><input id="inf_respuestaFecha" type="date" class="form-control"></label><label class="pro-f"><span>Recontactar el</span><input id="inf_recontactarFecha" type="date" class="form-control"></label><label class="pro-f pro-full"><span>Qué respondió</span><textarea id="inf_respuestaTexto" class="form-control" rows="2"></textarea></label><label class="pro-f pro-full"><span>Próxima acción</span><input id="inf_proximaAccion" class="form-control"></label></div>
+      <div class="pro-grid"><label class="pro-f"><span>Estado</span><select id="inf_estado" class="form-control"></select></label><label class="pro-f"><span>Fecha del mensaje enviado</span><input id="inf_mensajeFecha" type="date" class="form-control"></label><label class="pro-f"><span>Fecha de respuesta</span><input id="inf_respuestaFecha" type="date" class="form-control"></label><label class="pro-f"><span>Recontactar el</span><input id="inf_recontactarFecha" type="date" class="form-control"><span style="display:flex;gap:6px;flex-wrap:wrap;margin-top:4px;"><button type="button" class="btn btn-secondary btn-sm" onclick="intrRecontactoEn(3)">En 3 días</button><button type="button" class="btn btn-secondary btn-sm" onclick="intrRecontactoEn(7)">En 7 días</button></span></label><label class="pro-f pro-full"><span>Qué respondió</span><textarea id="inf_respuestaTexto" class="form-control" rows="2"></textarea></label><label class="pro-f pro-full"><span>Próxima acción</span><input id="inf_proximaAccion" class="form-control"></label></div>
       <div class="pro-sec">Compra</div>
       <div class="pro-grid"><label class="pro-f"><span>Fecha de compra</span><input id="inf_compraFecha" type="date" class="form-control"></label><label class="pro-f"><span>Qué compró</span><input id="inf_compraDetalle" class="form-control"></label><label class="pro-f pro-full"><span>Notas</span><textarea id="inf_notas" class="form-control" rows="2"></textarea></label></div>
       <p id="intrFichaErr" style="color:#ef4444;font-size:12px;margin:8px 0 0;min-height:16px;"></p>
@@ -11074,7 +11079,7 @@
 <script type="module" src="../js/potenciales.js?v=10"></script>
 <script type="module" src="../js/presupuestos.js?v=1"></script>
 <script type="module" src="../js/prospeccion.js?v=4"></script>
-<script type="module" src="../js/interesados.js?v=1"></script>
+<script type="module" src="../js/interesados.js?v=2"></script>
 <script type="module" src="../js/seguidores-ig.js?v=5"></script>
 <script src="../js/refresh.js?v=1"></script>
 <script type="module" src="../js/instagram.js?v=38"></script>
