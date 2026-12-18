@@ -1916,3 +1916,8 @@ body.embed #embed-tabs .tab-btn { flex: 1 1 0; min-width: 0; text-align: center;
 .crm-tabs-cat { display:flex; gap:6px; margin:0 0 14px; flex-wrap:wrap; }
 .crm-tabs-cat button { border:1px solid var(--border); background:transparent; color:var(--text); padding:7px 14px; border-radius:999px; font-size:13px; font-weight:600; cursor:pointer; }
 .crm-tabs-cat button.on { background:var(--primary); border-color:var(--primary); color:#fff; }
+
+/* Interesados Apps: aviso de recontactos (se ve en claro y en oscuro; en celular se apila) */
+.pro-aviso { display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; margin:10px 0 4px; padding:10px 12px; border-radius:10px; background:rgba(251,146,60,.14); border:1px solid #fb923c; color:var(--text); font-size:13px; }
+.pro-aviso .btn { white-space:nowrap; }
+@media (max-width:700px) { .pro-aviso .btn { width:100%; justify-content:center; padding:10px; } }

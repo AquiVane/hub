@@ -8,6 +8,13 @@
 - Versiones: `data.js?v=55` en todos los importadores (main ya usó v=52 a v=54 para el Transcriptor; al mergear, dejar siempre un número mayor al de main), `estadisticas.js?v=4`. Sin Chromium en la sesión: vista previa en un artifact con los datos de Ando.
 - El script de Ando quedó con nombre "Hub COSMART" y frecuencia semanal (lunes 6 a 7 a.m.); lee 90 días, así que cubre la semana. Falta asignar Ando → cliente Ando en el selector después de publicar.
 
+## 16/12/2026 — Interesados Apps: mensaje para enviar + recordatorios (rama `claude/interesados-mensaje`; NO mergear antes de desplegar `marketing-hub`)
+- Pedido de Vaneh: **no tocar «Potenciales redes sociales»** (se descartó el diagnóstico ahí). En «Interesados Apps»: (1) campo **`mensaje`** por ficha, vacío, para que lo redacte **Dot/ChatGPT** (el Hub no escribe textos); (2) botón **«WhatsApp con mensaje»** (`wa.me/<número>?text=…`, nueva pestaña): solo ABRE el chat con el texto cargado, la persona toca «enviar»; no cambia el estado solo, hay un botón aparte **«Ya lo envié»** (→ Mensaje enviado + fecha); (3) **recordatorios**: banner «N personas para recontactar hoy» con botón «Verlas», etiqueta «Ya toca» y botones «En 3 / 7 días» en la ficha. Sin cron, sin mails, sin envíos.
+- Regla de «toca»: fecha de recontacto vencida, o **Mensaje enviado hace ≥3 días sin respuesta ni fecha propia** (decisión mía, ajustable: `DIAS_SIN_RESPUESTA` en `interesados.js` del worker). Compra/Descartado nunca tocan. El backend devuelve `toca` por ficha y `recontactarHoy`.
+- Si el front llega antes que el worker: degrada sin romper (el campo se ignora, no hay banner). Igual, desplegar primero.
+- Archivos: `js/interesados.js?v=2`, `admin/index.html` (ids `inf_mensaje`, `intrMsgWABtn`, `intrMsgAviso`, `intrAviso`), `style.css?v=72` (`.pro-aviso`). Probado en Playwright 390 y 1280 px.
+- Pendiente (no pedido): que Dot cargue el `mensaje` solo por el conector MCP: hoy `/admin/interesados` no figura en la lista de rutas de `hub_rutas` (`claude-mcp.js`), aunque el conector sí la deja leer.
+
 ## 10/12/2026 — Solapa «Interesados Apps» en el CRM — EN PRODUCCIÓN (hub#25 mergeado; `marketing-hub` desplegado el 10/12, run 48447722712)
 
 ## 11/12/2026 — Google Ads en Estadísticas → Pauta (rama `claude/google-ads-script`, NO mergear antes de desplegar `marketing-hub`)
