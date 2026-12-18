@@ -250,7 +250,7 @@ function pintarRec(id) {
       ${st.estado !== 'corriendo' && st.estado !== 'terminada' && st.total > (st.pos || 0) ? `
         <select id="igRecRitmo-${esc(id)}" class="form-control">${[10, 20, 40, 60, 120].map(n => `<option value="${n}" ${n === (st.porHora || 20) ? 'selected' : ''}>${n} por hora</option>`).join('')}</select>
         <button class="btn btn-primary btn-sm" onclick="igRecIniciar('${esc(id)}',this)">${st.estado === 'pausada' ? 'Reanudar' : 'Empezar a enviar'}</button>` : ''}
-      ${st.estado === 'corriendo' ? `<button class="btn btn-primary btn-sm" onclick="igRecAccion('${esc(id)}','lote',this)">Enviar ahora el próximo lote</button> <button class="btn btn-secondary btn-sm" onclick="igRecAccion('${esc(id)}','pausar',this)">Pausar</button>` : ''}
+      ${st.estado === 'corriendo' ? `<button class="btn btn-primary btn-sm" onclick="igRecAccion('${esc(id)}','lote',this)">Enviar ahora 1 mensaje</button> <button class="btn btn-secondary btn-sm" onclick="igRecAccion('${esc(id)}','pausar',this)">Pausar</button>` : ''}
       ${st.estado !== 'corriendo' ? `<button class="btn btn-secondary btn-sm" onclick="igRecAccion('${esc(id)}','escanear',this)">Volver a buscar</button>
         <button class="btn btn-secondary btn-sm" onclick="igRecAccion('${esc(id)}','cancelar',this)">Descartar</button>` : ''}
     </div>` + btnReintentar(id, st);
@@ -261,8 +261,9 @@ window.igRecAccion = async function (id, accion, btn) {
   recMsg[id] = { cargando: true, txt: accion === 'escanear' ? 'Iniciando la búsqueda…' : accion === 'reintentar' ? 'Preparando el reintento…' : 'Procesando…' };
   pintarRec(id);
   try {
-    await recuperarInstagram(id, accion);
-    recMsg[id] = accion === 'escanear' ? null : { txt: accion === 'lote' ? 'Lote enviado. Mirá los números.' : accion === 'pausar' ? 'Envío pausado.' : accion === 'reintentar' ? 'Listo: se reenvían de a poco, solos. Podés cerrar esta pantalla.' : 'Listo.' };
+    const rr = await recuperarInstagram(id, accion);
+    const detalle = accion === 'lote' && rr && Array.isArray(rr.ultimos) ? 'Listo en ' + (rr.segundos || 0) + ' s. ' + (rr.ultimos.length ? rr.ultimos.map(u => (u.dm || '') + (u.usuario ? ' @' + u.usuario : '') + (u.motivo ? ' (' + u.motivo + ')' : '')).join(' · ') : 'No se registró ningún envío: revisá Actividad.') : '';
+    recMsg[id] = accion === 'escanear' ? null : { txt: accion === 'lote' ? detalle : accion === 'lote_' ? '' : accion === 'pausar' ? 'Envío pausado.' : accion === 'reintentar' ? 'Listo: se reenvían de a poco, solos. Podés cerrar esta pantalla.' : 'Listo.' };
     if (!recMsg[id]) delete recMsg[id];
     await window.cargarInstagram();
   } catch (e) { recMsg[id] = { error: true, txt: 'No se pudo: ' + e.message }; pintarRec(id); }
