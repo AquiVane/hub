@@ -9960,13 +9960,26 @@
     const board = document.getElementById('leadsBoard');
     if (_leadsCache.length) renderLeadsBoard();
     else board.innerHTML = `<div class="empty-state"><p>Cargando...</p></div>`;
+    // Si tarda, se avisa (antes quedaba «Cargando…» sin explicación).
+    const aviso = setTimeout(() => { if (!_leadsCache.length) board.innerHTML = `<div class="empty-state"><p>Esto está tardando más de lo normal… sigue intentando.</p></div>`; }, 8000);
     try {
       _leadsCache = await getLeads();
-      renderLeadsBoard();
     } catch (e) {
+      clearTimeout(aviso);
       if (!_leadsCache.length) board.innerHTML = `<div class="empty-state"><div class="empty-state-icon">⚠️</div><h3>Error al cargar</h3><p>${e.message || ''}</p><button class="btn btn-primary" style="margin-top:12px;" onclick="loadLeadsAdmin()">Reintentar</button></div>`;
+      return;
+    }
+    clearTimeout(aviso);
+    // Si dibujar el tablero falla (por algún dato raro de un lead) se dice y se deja registro, en vez de quedar «Cargando…» para siempre.
+    try { renderLeadsBoard(); }
+    catch (e) {
+      console.error('[CRM Leads] no se pudo dibujar el tablero', e);
+      _leadsCache = [];   // para que «Reintentar» vuelva a leer del servidor en vez de repetir con los mismos datos
+      board.innerHTML = `<div class="empty-state"><div class="empty-state-icon">⚠️</div><h3>No se pudo mostrar el tablero</h3><p>${escapeHtml(e.message || String(e))}</p><button class="btn btn-primary" style="margin-top:12px;" onclick="loadLeadsAdmin()">Reintentar</button></div>`;
     }
   }
+
+  window.loadLeadsAdmin = loadLeadsAdmin;   // los botones «Reintentar» del tablero la llaman desde el HTML (el módulo no la exponía y no hacían nada)
 
   // Fecha en la que arrancó el recorrido del lead: la más antigua entre su alta y el primer movimiento de su historial (hora de Argentina).
   function fechaInicioLead(l) {
