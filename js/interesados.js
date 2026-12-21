@@ -3,7 +3,7 @@
 // una persona) y queda en la ficha; el botón de WhatsApp solo ABRE el chat con ese texto cargado en otra pestaña y el envío lo hace una
 // persona tocando «enviar». Los recordatorios («Ya toca») son avisos en pantalla: no mandan nada. El diagnóstico puede venir de una IA y no siempre acierta:
 // queda «sin revisar» hasta que se tilda «Lo revisé».
-import { getInteresados, crearInteresado, guardarInteresado, borrarInteresado, notaInteresado, importarInteresados } from './data.js?v=61';
+import { getInteresados, crearInteresado, guardarInteresado, borrarInteresado, notaInteresado, importarInteresados } from './data.js?v=62';
 
 const esc = t => String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const $ = id => document.getElementById(id);

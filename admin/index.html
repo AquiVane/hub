@@ -323,6 +323,7 @@
           <button type="button" class="tab-btn" id="crmTabProsp" onclick="crmVista('prospeccion')">Prospección<span id="crmProspConteo"></span></button>
           <button type="button" class="tab-btn" id="crmTabInt" onclick="crmVista('interesados')">Interesados Apps<span id="crmIntConteo"></span></button>
           <button type="button" class="tab-btn" id="crmTabEu" onclick="crmVista('euforia')">Euforia UGC<span id="crmEuConteo"></span></button>
+          <button type="button" class="tab-btn" id="crmTabWa" onclick="crmVista('whatsapp')">WhatsApp<span id="crmWaConteo"></span></button>
           <button type="button" class="tab-btn" id="crmTabSeg" onclick="crmVista('seguidores')">Seguidores IG</button>
         </div>
         <div id="crmRedes" class="hidden">
@@ -372,6 +373,13 @@
             <span id="proMsg" style="font-size:12px;color:var(--text-muted);"></span>
           </div>
           <div class="card pro-card" style="padding:0;overflow-x:auto;"><div id="proTabla"></div></div>
+        </div>
+        <div id="crmWhatsapp" class="hidden">
+          <div class="mb-20 flex items-center gap-8 pro-head" style="flex-wrap:wrap;">
+            <h2 style="font-size:18px;font-weight:700;">WhatsApp</h2>
+            <span class="text-muted text-sm">Los mensajes que entran al WhatsApp Business de COSMART, para leerlos y contestarlos desde acá. Nada se envía solo: sale únicamente lo que vos escribís y mandás.</span>
+          </div>
+          <div id="waRoot"></div>
         </div>
         <div id="crmEuforia" class="hidden">
           <div class="mb-20 flex items-center gap-8 pro-head" style="flex-wrap:wrap;">
@@ -3170,7 +3178,7 @@
   import { requireAuth, logoutUser, getSessionToken, changePassword } from '../js/auth.js';
   import { tsLead, masRecientePrimero } from '../js/leads-orden.js?v=1';
   import { montarConectorClaude } from '../js/claude-conector.js?v=1';
-  import { getAllClients, transcribirReel, usoTranscriptor, colaTranscripcion, descargarVideoReel, estadoColaTranscripcion, accionColaTranscripcion, traducirTexto, textoEnEspanol, espaciarOraciones, getGuiones, saveGuion, ordenarTexto, guionConEspacio, getListaTipo, saveListaTipo, reorderClients, createClient, createColaborador, getClientData, saveClientData, getTareas, saveTarea, saveTareasList, deleteTarea, getContenidos, saveContenido, deleteContenido, getCampanas, getColaboradores, getEquipo, updateColaborador, deleteColaborador, getInformes, aprobarInforme, desaprobarInforme, eliminarInforme, generarInformesManual, enviarResumenEquipoManual, previewResumenEquipo, getEmailStats, getEmailRegistro, getProcesos, saveProcesos, getAgencias, updateAgencia, getPrecioMP, setPrecioMP, getIdeas, saveIdea, deleteIdea, migrarIdeasContenidoPropias, getClaudeConfig, setClaudeApiKey, preguntarClaude, getIntegracionesChatGPT, crearIntegracionChatGPT, revocarIntegracionChatGPT, getCuentasPubAgencia, setCuentasPubAgencia, getWebhookConfig, setWebhookConfig, getLeads, saveLead, deleteLead, getRecursos, saveRecursos, getVerticalesAgencia, setVerticalesAgencia, getNotificaciones, actualizarNotificacion, marcarTodasNotifsLeidasApi, suscribirPush, desuscribirPush, probarPush, getChatMensajes, enviarMensajeChat, getChatNoLeidos, getEmkConfig, setEmkConfig, getAgenteEstado, agenteClaude, getVentasPanel, getNewsletterMetricas, getVentasPanelMeses, getVentasPanelConfig, setVentasPanelConfig, getAdsConexiones, conectarMetaAds, quitarConexionAds, getGoogleAdsClaves, crearGoogleAdsClave, revocarGoogleAdsClave, getGoogleAdsCuentas, getVisitas, eventoLead, getLeadsHoy, getEmbudoLeads } from '../js/data.js?v=61';
+  import { getAllClients, transcribirReel, usoTranscriptor, colaTranscripcion, descargarVideoReel, estadoColaTranscripcion, accionColaTranscripcion, traducirTexto, textoEnEspanol, espaciarOraciones, getGuiones, saveGuion, ordenarTexto, guionConEspacio, getListaTipo, saveListaTipo, reorderClients, createClient, createColaborador, getClientData, saveClientData, getTareas, saveTarea, saveTareasList, deleteTarea, getContenidos, saveContenido, deleteContenido, getCampanas, getColaboradores, getEquipo, updateColaborador, deleteColaborador, getInformes, aprobarInforme, desaprobarInforme, eliminarInforme, generarInformesManual, enviarResumenEquipoManual, previewResumenEquipo, getEmailStats, getEmailRegistro, getProcesos, saveProcesos, getAgencias, updateAgencia, getPrecioMP, setPrecioMP, getIdeas, saveIdea, deleteIdea, migrarIdeasContenidoPropias, getClaudeConfig, setClaudeApiKey, preguntarClaude, getIntegracionesChatGPT, crearIntegracionChatGPT, revocarIntegracionChatGPT, getCuentasPubAgencia, setCuentasPubAgencia, getWebhookConfig, setWebhookConfig, getLeads, saveLead, deleteLead, getRecursos, saveRecursos, getVerticalesAgencia, setVerticalesAgencia, getNotificaciones, actualizarNotificacion, marcarTodasNotifsLeidasApi, suscribirPush, desuscribirPush, probarPush, getChatMensajes, enviarMensajeChat, getChatNoLeidos, getEmkConfig, setEmkConfig, getAgenteEstado, agenteClaude, getVentasPanel, getNewsletterMetricas, getVentasPanelMeses, getVentasPanelConfig, setVentasPanelConfig, getAdsConexiones, conectarMetaAds, quitarConexionAds, getGoogleAdsClaves, crearGoogleAdsClave, revocarGoogleAdsClave, getGoogleAdsCuentas, getVisitas, eventoLead, getLeadsHoy, getEmbudoLeads } from '../js/data.js?v=62';
   import { armarScriptGoogleAds } from '../js/google-ads-script.js?v=1';
   import { DEMO_MODE, WORKER_URL } from '../js/firebase.js';
   import { ESTADOS_CONT, ESTADOS_EN_CURSO, tipoDe, estadosPara, normEstado, opcionesEstado, estadoColor } from '../js/estados.js?v=1';
@@ -11265,8 +11273,9 @@
 <script src="../js/heal.js?v=1"></script>
 <script src="../js/nueva-version.js?v=1"></script>
 <script src="../js/barra-horizontal.js?v=1"></script>
-<script type="module" src="../js/potenciales.js?v=13"></script>
+<script type="module" src="../js/potenciales.js?v=14"></script>
 <script type="module" src="../js/euforia-ugc.js?v=1"></script>
+<script type="module" src="../js/whatsapp.js?v=1"></script>
 <script type="module" src="../js/presupuestos.js?v=2"></script>
 <script type="module" src="../js/prospeccion.js?v=4"></script>
 <script type="module" src="../js/interesados.js?v=2"></script>
