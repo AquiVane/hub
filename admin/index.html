@@ -494,6 +494,8 @@
             <option value="">Todas</option>
           </select>
           <span id="leadsEtiquetaConteo" style="font-size:12px;font-weight:700;color:var(--text);"></span>
+          <button type="button" class="btn btn-secondary btn-sm" onclick="abrirLeadsHoy()">📋 A quién le escribo hoy<span id="leadsHoyN"></span></button>
+          <button type="button" class="btn btn-secondary btn-sm" onclick="abrirEmbudoLeads()">📊 Resumen del embudo</button>
         </div>
         <div id="leadsBoard" class="kanban-board">
           <div class="empty-state"><div class="empty-state-icon"><svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="none" stroke="#1A4DAA" stroke-width="1.5"/><polygon points="12,5 13.3,11.2 12,12 10.7,11.2" fill="#E02020"/><polygon points="12,19 13.3,12.8 12,12 10.7,12.8" fill="#1A4DAA"/><circle cx="12" cy="12" r="1" fill="#1A4DAA"/></svg></div><p>Cargando...</p></div>
@@ -3128,6 +3130,32 @@
         <textarea id="lead-notas" class="form-control" rows="2"></textarea>
       </div>
       <p id="lead-err" role="alert" style="color:#ef4444;font-size:12px;margin:8px 0 0;min-height:16px;"></p>
+      <div id="lead-seg" style="display:none;border-top:1px solid var(--border);margin-top:10px;padding-top:10px;">
+        <div style="font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--text-muted);margin-bottom:6px;">Seguimiento comercial <span style="font-weight:400;text-transform:none;">(se anota a mano: nada de acá envía mensajes ni reserva reuniones)</span></div>
+        <div id="lead-seg-estado" style="font-size:13px;line-height:1.5;margin-bottom:8px;"></div>
+        <div id="lead-seg-pend" style="margin-bottom:8px;"></div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;">
+          <button type="button" class="btn btn-secondary btn-sm" onclick="leadEvento('precio_pedido')" title="Solo agrega la etiqueta «Precio pedido»: no cuenta como aceptar una meet">Pidió precio</button>
+          <button type="button" class="btn btn-secondary btn-sm" onclick="leadEvento('meet_aceptada')" title="Dijo EXPLÍCITAMENTE que quiere reunirse">Aceptó una meet</button>
+          <button type="button" class="btn btn-secondary btn-sm" onclick="leadEvento('link_agenda_enviado')" title="Mandar el link NO es una reserva">Le mandé el link de agenda</button>
+          <button type="button" class="btn btn-secondary btn-sm" onclick="leadEvento('respondio')">Respondió</button>
+          <button type="button" class="btn btn-secondary btn-sm" onclick="leadEvento('no_seguimiento')" title="Sale de «A quién le escribo hoy»">Pidió no recibir seguimiento</button>
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:8px;">
+          <input type="datetime-local" id="lead-meet-inicio" class="form-control" style="width:auto;font-size:12px;padding:4px 8px;">
+          <label style="font-size:12px;display:flex;align-items:center;gap:4px;"><input type="checkbox" id="lead-meet-ok"> Tengo la confirmación de la reserva (hora de Argentina)</label>
+          <button type="button" class="btn btn-secondary btn-sm" onclick="leadMeetAgendada()">Meet agendada</button>
+          <button type="button" class="btn btn-secondary btn-sm" onclick="leadMeetRealizada()" title="Que haya pasado el horario no alcanza: confirmá que ocurrió">Confirmar que la meet se hizo</button>
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+          <select id="lead-pres-canal" class="form-control" style="width:auto;font-size:12px;padding:4px 8px;"><option value="">Canal del envío…</option><option>Mail</option><option>WhatsApp</option><option>Instagram</option><option>Otro</option></select>
+          <input type="number" min="0" step="any" id="lead-pres-monto" class="form-control" placeholder="Monto" style="width:100px;font-size:12px;padding:4px 8px;">
+          <select id="lead-pres-moneda" class="form-control" style="width:auto;font-size:12px;padding:4px 8px;"><option>ARS</option><option>USD</option></select>
+          <input type="date" id="lead-pres-fecha" class="form-control" style="width:auto;font-size:12px;padding:4px 8px;" title="Fecha del envío (vacío = hoy)">
+          <button type="button" class="btn btn-secondary btn-sm" onclick="leadPresupuestoEnviado()" title="Solo si ya lo enviaste de verdad: un borrador no cuenta">Presupuesto enviado</button>
+          <button type="button" class="btn btn-secondary btn-sm" onclick="leadEvento('presupuesto_respuesta')">Respondió al presupuesto</button>
+        </div>
+      </div>
     </div>
     <div class="modal-footer">
       <button class="btn btn-danger btn-sm" id="deleteLeadBtn" style="margin-right:auto;display:none;" onclick="deleteLeadActual()">Eliminar</button>
@@ -3142,7 +3170,7 @@
   import { requireAuth, logoutUser, getSessionToken, changePassword } from '../js/auth.js';
   import { tsLead, masRecientePrimero } from '../js/leads-orden.js?v=1';
   import { montarConectorClaude } from '../js/claude-conector.js?v=1';
-  import { getAllClients, transcribirReel, usoTranscriptor, colaTranscripcion, descargarVideoReel, estadoColaTranscripcion, accionColaTranscripcion, traducirTexto, textoEnEspanol, espaciarOraciones, getGuiones, saveGuion, ordenarTexto, guionConEspacio, getListaTipo, saveListaTipo, reorderClients, createClient, createColaborador, getClientData, saveClientData, getTareas, saveTarea, saveTareasList, deleteTarea, getContenidos, saveContenido, deleteContenido, getCampanas, getColaboradores, getEquipo, updateColaborador, deleteColaborador, getInformes, aprobarInforme, desaprobarInforme, eliminarInforme, generarInformesManual, enviarResumenEquipoManual, previewResumenEquipo, getEmailStats, getEmailRegistro, getProcesos, saveProcesos, getAgencias, updateAgencia, getPrecioMP, setPrecioMP, getIdeas, saveIdea, deleteIdea, migrarIdeasContenidoPropias, getClaudeConfig, setClaudeApiKey, preguntarClaude, getIntegracionesChatGPT, crearIntegracionChatGPT, revocarIntegracionChatGPT, getCuentasPubAgencia, setCuentasPubAgencia, getWebhookConfig, setWebhookConfig, getLeads, saveLead, deleteLead, getRecursos, saveRecursos, getVerticalesAgencia, setVerticalesAgencia, getNotificaciones, actualizarNotificacion, marcarTodasNotifsLeidasApi, suscribirPush, desuscribirPush, probarPush, getChatMensajes, enviarMensajeChat, getChatNoLeidos, getEmkConfig, setEmkConfig, getAgenteEstado, agenteClaude, getVentasPanel, getNewsletterMetricas, getVentasPanelMeses, getVentasPanelConfig, setVentasPanelConfig, getAdsConexiones, conectarMetaAds, quitarConexionAds, getGoogleAdsClaves, crearGoogleAdsClave, revocarGoogleAdsClave, getGoogleAdsCuentas, getVisitas } from '../js/data.js?v=60';
+  import { getAllClients, transcribirReel, usoTranscriptor, colaTranscripcion, descargarVideoReel, estadoColaTranscripcion, accionColaTranscripcion, traducirTexto, textoEnEspanol, espaciarOraciones, getGuiones, saveGuion, ordenarTexto, guionConEspacio, getListaTipo, saveListaTipo, reorderClients, createClient, createColaborador, getClientData, saveClientData, getTareas, saveTarea, saveTareasList, deleteTarea, getContenidos, saveContenido, deleteContenido, getCampanas, getColaboradores, getEquipo, updateColaborador, deleteColaborador, getInformes, aprobarInforme, desaprobarInforme, eliminarInforme, generarInformesManual, enviarResumenEquipoManual, previewResumenEquipo, getEmailStats, getEmailRegistro, getProcesos, saveProcesos, getAgencias, updateAgencia, getPrecioMP, setPrecioMP, getIdeas, saveIdea, deleteIdea, migrarIdeasContenidoPropias, getClaudeConfig, setClaudeApiKey, preguntarClaude, getIntegracionesChatGPT, crearIntegracionChatGPT, revocarIntegracionChatGPT, getCuentasPubAgencia, setCuentasPubAgencia, getWebhookConfig, setWebhookConfig, getLeads, saveLead, deleteLead, getRecursos, saveRecursos, getVerticalesAgencia, setVerticalesAgencia, getNotificaciones, actualizarNotificacion, marcarTodasNotifsLeidasApi, suscribirPush, desuscribirPush, probarPush, getChatMensajes, enviarMensajeChat, getChatNoLeidos, getEmkConfig, setEmkConfig, getAgenteEstado, agenteClaude, getVentasPanel, getNewsletterMetricas, getVentasPanelMeses, getVentasPanelConfig, setVentasPanelConfig, getAdsConexiones, conectarMetaAds, quitarConexionAds, getGoogleAdsClaves, crearGoogleAdsClave, revocarGoogleAdsClave, getGoogleAdsCuentas, getVisitas, eventoLead, getLeadsHoy, getEmbudoLeads } from '../js/data.js?v=61';
   import { armarScriptGoogleAds } from '../js/google-ads-script.js?v=1';
   import { DEMO_MODE, WORKER_URL } from '../js/firebase.js';
   import { ESTADOS_CONT, ESTADOS_EN_CURSO, tipoDe, estadosPara, normEstado, opcionesEstado, estadoColor } from '../js/estados.js?v=1';
@@ -9943,9 +9971,14 @@
     { key: 'email-marketing', label: 'Email Marketing', color: '#0ea5e9' },
     { key: 'whatsapp', label: 'WhatsApp', color: '#10b981' },
     { key: 'consulto-precio', label: 'Consultó precio', color: '#e879f9' },
-    { key: 'meet-presupuesto', label: 'Meet/presupuesto', color: '#f59e0b' },
+    { key: 'interes-confirmado', label: 'Interés confirmado', color: '#f59e0b' },
+    { key: 'meet-por-coordinar', label: 'Meet por coordinar', color: '#fb923c' },
+    { key: 'meet-agendada', label: 'Meet agendada', color: '#38bdf8' },
+    { key: 'meet-realizada', label: 'Meet realizada', color: '#2dd4bf' },
     { key: 'nuevo-cliente', label: 'Nuevo Cliente', color: '#1A4DAA' },
     { key: 'seguimiento', label: 'Seguimiento', color: '#a855f7' },
+    // Fichas que estaban en la columna vieja «Meet/presupuesto» y no tienen evidencia para ubicarlas en otra etapa (guardan su columna anterior).
+    { key: 'para-revisar', label: 'Para revisar', color: '#64748b' },
   ];
 
   window.irACrmLeads = function() {
@@ -9995,7 +10028,7 @@
     }
     clearTimeout(aviso);
     // Si dibujar el tablero falla (por algún dato raro de un lead) se dice y se deja registro, en vez de quedar «Cargando…» para siempre.
-    try { renderLeadsBoard(); }
+    try { renderLeadsBoard(); actualizarLeadsHoyN(); }
     catch (e) {
       console.error('[CRM Leads] no se pudo dibujar el tablero', e);
       _leadsCache = [];   // para que «Reintentar» vuelva a leer del servidor en vez de repetir con los mismos datos
@@ -10091,10 +10124,109 @@
     document.getElementById('lead-notas').value = l?.notas || '';
     document.getElementById('deleteLeadBtn').style.display = l ? '' : 'none';
     document.getElementById('lead-err').textContent = '';
+    pintarSeguimientoLead(l);
     document.getElementById('leadModal').dataset.colNueva = columnaNueva || '';
     document.getElementById('leadModal').classList.remove('hidden');
   };
   window.closeLeadModal = () => document.getElementById('leadModal').classList.add('hidden');
+
+  // ── Seguimiento comercial (22/12): todo se anota a mano; nada envía mensajes ni reserva reuniones ──────────────
+  const fmtFecha = iso => { const t = Date.parse(iso); return isNaN(t) ? '' : new Date(t).toLocaleString('es-AR', { timeZone: 'America/Argentina/Buenos_Aires', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }); };
+  const fmtDia = iso => { const t = Date.parse(iso); return isNaN(t) ? '' : new Date(t).toLocaleDateString('es-AR', { timeZone: 'America/Argentina/Buenos_Aires', day: '2-digit', month: '2-digit', year: 'numeric' }); };
+  function toastLeads(t, err) { const d = document.createElement('div'); d.textContent = t; d.style.cssText = 'position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:' + (err ? '#dc2626' : '#16a34a') + ';color:#fff;padding:12px 20px;border-radius:10px;font-size:14px;font-weight:600;z-index:100000;box-shadow:0 4px 16px rgba(0,0,0,.3);max-width:90vw;text-align:center;'; document.body.appendChild(d); setTimeout(() => d.remove(), 3000); }
+  function pintarSeguimientoLead(l) {
+    const box = document.getElementById('lead-seg'); if (!box) return;
+    box.style.display = l ? '' : 'none'; if (!l) return;
+    const m = l.meet || {}, p = l.presupuesto || {}, lineas = [];
+    const col = (LEADS_COLS.find(c => c.key === l.columna) || {}).label || l.columna;
+    lineas.push(`<b>Etapa:</b> ${escapeHtml(col)}${l.columnaAnterior ? ` <span class="text-muted">(antes: «Meet/presupuesto»)</span>` : ''}`);
+    if (m.aceptadoEn) lineas.push(`✔ Aceptó una meet (${fmtDia(m.aceptadoEn)})`);
+    if (m.linkAgendaEnviadoEn) lineas.push(`🔗 Link de agenda enviado el ${fmtDia(m.linkAgendaEnviadoEn)} <span class="text-muted">(no es una reserva)</span>`);
+    if (m.inicio) lineas.push(`📅 Meet agendada: <b>${fmtFecha(m.inicio)}</b> (${escapeHtml(m.zona || 'America/Argentina/Buenos_Aires')})`);
+    if (m.realizadaConfirmadaEn) lineas.push(`✅ Meet realizada (confirmada ${fmtDia(m.realizadaConfirmadaEn)})`);
+    if (l.precioPedidoEn) lineas.push(`💲 Precio pedido (${fmtDia(l.precioPedidoEn)})`);
+    if (p.enviadoEn) lineas.push(`📨 Presupuesto enviado el ${fmtDia(p.enviadoEn)} por ${escapeHtml(p.canal || '—')}${p.monto != null ? ` · ${escapeHtml(p.moneda || '')} ${Number(p.monto).toLocaleString('es-AR')}` : ''}${p.respondioEn ? ` · <b>respondió ${fmtDia(p.respondioEn)}</b> (evaluar la respuesta)` : ''}`);
+    if (l.noSeguimiento) lineas.push('🚫 Pidió no recibir seguimiento');
+    document.getElementById('lead-seg-estado').innerHTML = lineas.map(x => `<div>${x}</div>`).join('');
+    const ab = (l.pendientes || []).filter(x => x.estado === 'abierto');
+    document.getElementById('lead-seg-pend').innerHTML = ab.length ? `<div style="font-size:12px;font-weight:700;margin-bottom:4px;">Pendientes</div>` + ab.map(x => `<div style="display:flex;gap:8px;align-items:center;justify-content:space-between;border:1px solid var(--border);border-radius:8px;padding:6px 10px;margin-bottom:4px;font-size:12px;"><span><b>${escapeHtml(x.accion)}</b> · ${escapeHtml(x.motivo)}<br><span class="text-muted">Vence: ${fmtFecha(x.venceEn)}</span></span><button type="button" class="btn btn-secondary btn-sm" onclick="leadPendienteHecho('${escapeHtml(x.id)}')">Hecho</button></div>`).join('') : '';
+  }
+  async function enviarEvento(body, okMsg) {
+    const errEl = document.getElementById('lead-err'); errEl.textContent = '';
+    if (!_editingLeadId) return;
+    try {
+      const r = await eventoLead(_editingLeadId, body);
+      const i = _leadsCache.findIndex(x => x.id === _editingLeadId); if (i >= 0 && r.lead) _leadsCache[i] = r.lead;
+      pintarSeguimientoLead(r.lead); renderLeadsBoard(); actualizarLeadsHoyN(); toastLeads('✓ ' + (okMsg || 'Guardado'));
+    } catch (e) { errEl.textContent = 'No se guardó: ' + (e.message || 'error'); toastLeads('✗ No se guardó: ' + (e.message || 'error'), true); }
+  }
+  window.leadEvento = (tipo) => enviarEvento({ tipo }, 'Anotado');
+  window.leadPendienteHecho = (id) => enviarEvento({ tipo: 'pendiente_hecho', pendienteId: id }, 'Pendiente hecho');
+  window.leadMeetAgendada = function () {
+    const v = document.getElementById('lead-meet-inicio').value, ok = document.getElementById('lead-meet-ok').checked, errEl = document.getElementById('lead-err');
+    if (!v) { errEl.textContent = 'Elegí el día y la hora de la meet.'; return; }
+    if (!ok) { errEl.textContent = 'Tildá «Tengo la confirmación de la reserva»: mandar el link de agenda no alcanza para agendar.'; return; }
+    enviarEvento({ tipo: 'meet_agendada', inicio: v }, 'Meet agendada');
+  };
+  window.leadMeetRealizada = function () { if (confirm('¿Confirmás que la reunión SE HIZO? (que haya pasado el horario no alcanza)')) enviarEvento({ tipo: 'meet_realizada', confirmada: true }, 'Meet realizada'); };
+  window.leadPresupuestoEnviado = function () {
+    const canal = document.getElementById('lead-pres-canal').value, errEl = document.getElementById('lead-err');
+    if (!canal) { errEl.textContent = 'Elegí por qué canal lo enviaste. Un borrador no cuenta como envío.'; return; }
+    const monto = document.getElementById('lead-pres-monto').value, fecha = document.getElementById('lead-pres-fecha').value;
+    enviarEvento({ tipo: 'presupuesto_enviado', canal, ...(monto !== '' ? { monto: Number(monto), moneda: document.getElementById('lead-pres-moneda').value } : {}), ...(fecha ? { fecha: fecha + 'T12:00:00-03:00' } : {}) }, 'Presupuesto enviado');
+  };
+
+  // «A quién le escribo hoy»: pendientes de hoy y vencidos (primero reuniones aceptadas sin horario, después presupuestos sin respuesta).
+  async function actualizarLeadsHoyN() { try { const r = await getLeadsHoy(); const n = document.getElementById('leadsHoyN'); if (n) n.textContent = r.total ? ` (${r.total})` : ''; } catch (e) { /* no molesta */ } }
+  function modalSimple(id, titulo, cuerpo) {
+    let m = document.getElementById(id);
+    if (!m) { m = document.createElement('div'); m.id = id; m.className = 'modal-overlay'; document.body.appendChild(m); }
+    m.classList.remove('hidden');
+    m.innerHTML = `<div class="modal" style="max-width:640px;"><div class="modal-header"><h3>${titulo}</h3><button class="modal-close" onclick="document.getElementById('${id}').classList.add('hidden')">×</button></div><div class="modal-body">${cuerpo}</div></div>`;
+    return m;
+  }
+  window.abrirLeadsHoy = async function () {
+    const m = modalSimple('leadsHoyModal', '📋 A quién le escribo hoy', '<p class="text-muted text-sm">Cargando…</p>');
+    try {
+      const r = await getLeadsHoy();
+      const filas = r.items.map(x => `<div style="border:1px solid var(--border);border-radius:10px;padding:10px 12px;margin-bottom:8px;">
+        <div style="display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap;"><a href="#" onclick="document.getElementById('leadsHoyModal').classList.add('hidden');openLeadModal('${escapeHtml(x.leadId)}');return false;" style="font-weight:700;">${escapeHtml(x.nombre)}</a>
+          <span style="font-size:11px;font-weight:700;padding:2px 8px;border-radius:10px;background:${x.vencido ? '#fee2e2' : '#dcfce7'};color:${x.vencido ? '#991b1b' : '#166534'};">${x.vencido ? 'Vencido' : 'Hoy'}</span></div>
+        <div style="font-size:12px;margin-top:4px;"><b>${escapeHtml(x.accion)}</b> · ${escapeHtml(x.motivo)}</div>
+        <div class="text-muted" style="font-size:11px;margin-top:2px;">${escapeHtml((LEADS_COLS.find(c => c.key === x.columna) || {}).label || x.columna)} · vence ${fmtDia(x.venceEn)}</div>
+        <div style="margin-top:6px;"><button type="button" class="btn btn-secondary btn-sm" onclick="leadsHoyHecho('${escapeHtml(x.leadId)}','${escapeHtml(x.pendienteId)}')">Hecho</button></div></div>`).join('');
+      m.querySelector('.modal-body').innerHTML = (filas || '<p class="text-muted">No hay pendientes para hoy. 🎉</p>') + '<p class="text-muted" style="font-size:11px;margin-top:8px;">Quedan afuera los clientes ya cerrados, las bajas y quienes pidieron no recibir seguimiento.</p>';
+    } catch (e) { m.querySelector('.modal-body').innerHTML = `<p style="color:#ef4444;">${escapeHtml(e.message || 'No se pudo cargar.')}</p>`; }
+  };
+  window.leadsHoyHecho = async function (leadId, pendienteId) {
+    try { const r = await eventoLead(leadId, { tipo: 'pendiente_hecho', pendienteId }); const i = _leadsCache.findIndex(x => x.id === leadId); if (i >= 0 && r.lead) _leadsCache[i] = r.lead; await abrirLeadsHoy(); actualizarLeadsHoyN(); }
+    catch (e) { toastLeads('✗ No se guardó: ' + (e.message || 'error'), true); }
+  };
+
+  // Resumen del embudo: fichas DISTINTAS que llegaron a cada hito en el período (según los cambios de etapa registrados).
+  window.abrirEmbudoLeads = function () {
+    const hoy = new Date(Date.now() - 3 * 3600000).toISOString().slice(0, 10);
+    const m = modalSimple('embudoLeadsModal', '📊 Resumen del embudo', `<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:10px;">
+      <select id="embPer" class="form-control" style="width:auto;font-size:12px;padding:4px 8px;" onchange="embudoPeriodo()"><option value="mes">Este mes</option><option value="mesant">Mes pasado</option><option value="30">Últimos 30 días</option><option value="otro">Elegir fechas…</option></select>
+      <input type="date" id="embDesde" class="form-control" style="width:auto;font-size:12px;padding:4px 8px;" onchange="embudoCargar()"><span>→</span><input type="date" id="embHasta" class="form-control" style="width:auto;font-size:12px;padding:4px 8px;" onchange="embudoCargar()"></div><div id="embRes"></div>`);
+    void m; void hoy; embudoPeriodo();
+  };
+  window.embudoPeriodo = function () {
+    const per = document.getElementById('embPer').value, ahora = new Date(Date.now() - 3 * 3600000), y = ahora.getUTCFullYear(), mo = ahora.getUTCMonth();
+    const dia = d => d.toISOString().slice(0, 10); let d0, d1;
+    if (per === 'mes') { d0 = new Date(Date.UTC(y, mo, 1)); d1 = ahora; } else if (per === 'mesant') { d0 = new Date(Date.UTC(y, mo - 1, 1)); d1 = new Date(Date.UTC(y, mo, 0)); } else if (per === '30') { d0 = new Date(ahora.getTime() - 29 * 86400000); d1 = ahora; }
+    if (d0) { document.getElementById('embDesde').value = dia(d0); document.getElementById('embHasta').value = dia(d1); }
+    embudoCargar();
+  };
+  window.embudoCargar = async function () {
+    const desde = document.getElementById('embDesde').value, hasta = document.getElementById('embHasta').value, res = document.getElementById('embRes');
+    if (!desde || !hasta) return; res.innerHTML = '<p class="text-muted text-sm">Calculando…</p>';
+    try {
+      const r = await getEmbudoLeads(desde, hasta), tit = { interes: 'Confirmaron interés', agendaron: 'Agendaron', reunion: 'Tuvieron la reunión', contrataron: 'Contrataron' };
+      res.innerHTML = `<p class="text-muted" style="font-size:12px;margin:0 0 8px;">Período: ${fmtDia(desde + 'T12:00:00-03:00')} → ${fmtDia(hasta + 'T12:00:00-03:00')}</p><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;">${Object.keys(tit).map(k => `<div class="card"><div class="card-body" style="padding:12px;text-align:center;"><div style="font-size:26px;font-weight:800;">${r.hitos[k] ?? 0}</div><div class="text-muted" style="font-size:12px;">${tit[k]}</div></div></div>`).join('')}</div>
+        <p class="text-muted" style="font-size:11px;margin-top:10px;">Cada ficha se cuenta una sola vez por métrica. Se arma con los cambios de etapa registrados desde que existe este seguimiento: las fichas anteriores no tienen ese registro y no entran.</p>`;
+    } catch (e) { res.innerHTML = `<p style="color:#ef4444;">${escapeHtml(e.message || 'No se pudo calcular.')}</p>`; }
+  };
 
   // Guardar un lead (también los importados de Instagram, que no tienen correo). El modal se cierra SOLO cuando, al volver a leer
   // del servidor, el lead quedó como se guardó; si algo falla se explica ACÁ ADENTRO (no con un alert, que puede no verse) y queda abierto.
@@ -11135,7 +11267,7 @@
 <script src="../js/barra-horizontal.js?v=1"></script>
 <script type="module" src="../js/potenciales.js?v=13"></script>
 <script type="module" src="../js/euforia-ugc.js?v=1"></script>
-<script type="module" src="../js/presupuestos.js?v=1"></script>
+<script type="module" src="../js/presupuestos.js?v=2"></script>
 <script type="module" src="../js/prospeccion.js?v=4"></script>
 <script type="module" src="../js/interesados.js?v=2"></script>
 <script type="module" src="../js/seguidores-ig.js?v=5"></script>

@@ -1108,6 +1108,11 @@ export async function saveLead(lead) {
   return api('POST', '/admin/leads', lead);
 }
 
+// Seguimiento comercial de los leads (22/12): eventos registrados a mano, «a quién le escribo hoy» y resumen del embudo. Nada de esto envía mensajes.
+export async function eventoLead(id, body) { if (DEMO_MODE) return { ok: true }; return rawApi('POST', `/admin/leads/${encodeURIComponent(id)}/evento`, body); }
+export async function getLeadsHoy() { if (DEMO_MODE) return { items: [], total: 0 }; return rawApi('GET', '/admin/leads/hoy'); }
+export async function getEmbudoLeads(desde, hasta) { if (DEMO_MODE) return { hitos: {} }; return rawApi('GET', '/admin/leads/embudo?' + new URLSearchParams({ ...(desde ? { desde } : {}), ...(hasta ? { hasta } : {}) })); }
+
 export async function deleteLead(id) {
   if (DEMO_MODE) return { ok: true };
   return api('DELETE', `/admin/leads/${id}`);
