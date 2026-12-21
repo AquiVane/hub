@@ -1,7 +1,7 @@
 // "Potenciales redes sociales" dentro del CRM: lista de quienes comentaron o escribieron por privado (Instagram/Facebook),
 // con etiqueta "Potencial cliente", seguimiento, Excel y los Excel semanales que genera el sistema solo.
 import { reconciliar, leerConfirmados, guardarConfirmados, anotarConfirmado, anotarPendiente, quitarPendiente, leerPendientes, pendientesParaReenviar } from './potenciales-sync.js?v=2';
-import { getPotenciales, getPotencialSemana, sincronizarPotenciales, actualizarPotencial, potencialAlCrm, conversacionPotencial, mensajePotencial, completarEtapasPotenciales } from './data.js?v=60';
+import { getPotenciales, getPotencialSemana, sincronizarPotenciales, actualizarPotencial, potencialAlCrm, conversacionPotencial, mensajePotencial, completarEtapasPotenciales } from './data.js?v=61';
 
 const esc = t => String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const $ = id => document.getElementById(id);
