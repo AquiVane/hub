@@ -21,6 +21,7 @@ import {
   getNotificaciones, actualizarNotificacion, transcribirReel, textoEnEspanol, ordenarTexto, guionConEspacio, getPlanLink, crearPlanLink, quitarPlanLink,
   optimizarCargaCliente
 } from './data.js?v=59';
+import { masRecientePrimero } from './leads-orden.js?v=1';
 
 // HOSTED: este mismo módulo corre DENTRO de admin/index.html (sección "Contenidos propios"), en la
 // misma página -- sin iframe (Vaneh, 22/10: "tiene que estar ahí como todo lo demás"). En ese modo
@@ -9459,7 +9460,7 @@ function renderCrm(container) {
     </div>`;
   };
   container.innerHTML = `<div class="kanban-board crm-board" id="kanban-crm">${CRM_ETAPAS.map(e => {
-    const items = filtrados.filter(l => (l.etapa || 'Nuevo') === e.key).sort((a, b) => String(b.actualizadoEn || '').localeCompare(String(a.actualizadoEn || '')));
+    const items = filtrados.filter(l => (l.etapa || 'Nuevo') === e.key).sort(masRecientePrimero);
     return `<div class="kanban-col" data-col="${e.key}" style="flex:1;max-width:none;">
       <div class="kanban-col-header"><span class="kanban-col-dot" style="background:${e.color};"></span><span class="col-title">${e.key}</span><span class="col-count">${items.length}</span></div>
       <div class="kanban-cards" data-col="${e.key}">${items.map(tarjeta).join('')}</div>
