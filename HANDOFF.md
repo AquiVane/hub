@@ -1321,3 +1321,6 @@ Bug (desde el 18/11, commit a586a6a): en los modales de tarea del admin (Mis Tar
 
 ## 22/12 — CRM → «Euforia UGC»
 - Pestaña nueva (`js/euforia-ugc.js ?v=1`, `potenciales.js ?v=13`, `data.js ?v=60`): ver el HANDOFF de `cosmart-workers` (22/12) por campos, estados y reglas. Tabla con cambio rápido de estado, «Mail enviado» y «Base ofrecida» tildables, 🔥 para quienes pidieron WhatsApp, filtros por país/industria/prioridad/mail enviado, ficha completa con historial. Cada error de guardado se ve en rojo (nada de alert); el duplicado dice quién es (`data.js` excluye `/admin/euforia-ugc` del mensaje genérico de 409).
+
+## 22/12 — Aviso «hay una versión nueva del Hub»
+- `js/nueva-version.js` (script común, en admin y panel de cliente, después de heal.js): cada 5 min y al volver a la pestaña mira si la página cambió en el servidor (ETag/Last-Modified; si no hay, hash del HTML) y muestra una franja «Hay una versión nueva del Hub — Actualizar / Después». NO recarga sola (no pierde lo que se está escribiendo). Motivo: una pestaña abierta durante una actualización sigue con el código VIEJO hasta recargar (el «CRM no carga» del 21-22/12 era eso: la pestaña seguía con el bug del orden de fechas ya corregido).
