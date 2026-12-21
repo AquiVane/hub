@@ -1324,3 +1324,7 @@ Bug (desde el 18/11, commit a586a6a): en los modales de tarea del admin (Mis Tar
 
 ## 22/12 — Aviso «hay una versión nueva del Hub»
 - `js/nueva-version.js` (script común, en admin y panel de cliente, después de heal.js): cada 5 min y al volver a la pestaña mira si la página cambió en el servidor (ETag/Last-Modified; si no hay, hash del HTML) y muestra una franja «Hay una versión nueva del Hub — Actualizar / Después». NO recarga sola (no pierde lo que se está escribiendo). Motivo: una pestaña abierta durante una actualización sigue con el código VIEJO hasta recargar (el «CRM no carga» del 21-22/12 era eso: la pestaña seguía con el bug del orden de fechas ya corregido).
+
+## 22/12 — Barras de desplazamiento visibles (notebook táctil usada con mouse)
+- `css/style.css` (final): barras de 14 px con riel visible (claro/oscuro). El tablero de CRM Leads (`.kanban-board`, solo >768 px) se limita al alto de la ventana (`calc(100vh - 250px)`): su barra horizontal queda siempre a la vista y arrastrable.
+- `js/barra-horizontal.js` (script común, admin y panel de cliente): para tablas anchas (`.pro-card`, `.table-wrapper`, `.card` con overflow-x) que se salen de la pantalla y cuya barra propia quedó debajo del borde de la ventana, muestra una barra fija abajo, alineada y sincronizada (arrastrable con el mouse). Se oculta sola si la tabla entra o su barra ya se ve. Shift + rueda también corre de costado.
