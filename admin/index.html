@@ -482,7 +482,7 @@
           <button class="btn btn-primary btn-sm" style="margin-left:auto;" onclick="openLeadModal()">+ Agregar lead</button>
         </div>
         <div class="flex items-center gap-8" style="flex-wrap:wrap;margin-bottom:14px;">
-          <input type="text" id="leadsBuscar" class="form-control" placeholder="🔎 Buscar nombre, email o empresa..." style="width:220px;font-size:12px;padding:4px 8px;" oninput="filtrarLeadsPorBusqueda(this.value)">
+          <input type="text" id="leadsBuscar" class="form-control" placeholder="🔎 Buscar nombre, email, empresa o #número..." style="width:220px;font-size:12px;padding:4px 8px;" oninput="filtrarLeadsPorBusqueda(this.value)">
           <label style="font-size:12px;color:var(--text-muted);">Vertical:</label>
           <select id="leadsVerticalFiltro" class="form-control" style="width:auto;font-size:12px;padding:4px 8px;" onchange="filtrarLeadsPorVertical(this.value)">
             <option value="">Todas</option>
@@ -502,6 +502,7 @@
             <option value="">Todas</option>
           </select>
           <span id="leadsEtiquetaConteo" style="font-size:12px;font-weight:700;color:var(--text);"></span>
+          <span id="leadsTotal" style="font-size:12px;font-weight:700;color:var(--text);"></span>
           <button type="button" class="btn btn-secondary btn-sm" onclick="abrirLeadsHoy()">📋 A quién le escribo hoy<span id="leadsHoyN"></span></button>
           <button type="button" class="btn btn-secondary btn-sm" onclick="abrirEmbudoLeads()">📊 Resumen del embudo</button>
         </div>
@@ -10059,8 +10060,9 @@
     const filtrados = _leadsCache.filter(l =>
       (!_leadsVerticalFiltro || l.vertical === _leadsVerticalFiltro) &&
       (!_leadsEtiquetaFiltro || etiquetasDeLead(l).includes(_leadsEtiquetaFiltro)) &&
-      (!_leadsBusqueda || `${escapeHtml(l.nombre)} ${l.apellido} ${escapeHtml(l.email)} ${l.empresa}`.toLowerCase().includes(_leadsBusqueda))
+      (!_leadsBusqueda || (/^#?\d+$/.test(_leadsBusqueda) ? String(l.numero || '') === _leadsBusqueda.replace('#', '') : `${escapeHtml(l.nombre)} ${l.apellido} ${escapeHtml(l.email)} ${l.empresa}`.toLowerCase().includes(_leadsBusqueda)))
     );
+    const totEl = document.getElementById('leadsTotal'); if (totEl) totEl.textContent = filtrados.length === _leadsCache.length ? `${_leadsCache.length} leads en total` : `${filtrados.length} de ${_leadsCache.length} leads`;
     board.innerHTML = LEADS_COLS.map(col => {
       const items = filtrados.filter(l => l.columna === col.key).sort(masRecientePrimero);
       return `
@@ -10073,7 +10075,7 @@
           <div class="kanban-cards" data-col="${col.key}">
             ${items.map(l => `
               <div class="kanban-card" draggable="true" data-id="${l.id}" onclick="if(!this._dragged)openLeadModal('${l.id}')" ondragstart="this._dragged=true" ondragend="setTimeout(()=>{this._dragged=false},200)">
-                <div class="kanban-card-title">${[l.nombre, l.apellido].filter(Boolean).join(' ') || l.email || l.telefono || 'Sin nombre'}</div>
+                <div class="kanban-card-title">${l.numero ? `<span class="lead-num" title="Número de lead">#${l.numero}</span> ` : ''}${[l.nombre, l.apellido].filter(Boolean).join(' ') || l.email || l.telefono || 'Sin nombre'}</div>
                 <div style="display:flex;gap:4px;flex-wrap:wrap;margin-top:4px;">
                   ${l.etiqueta === 'Suscriptor' ? `<span style="font-size:10px;padding:2px 7px;border-radius:10px;background:#f1f5f9;color:#64748b;font-weight:700;">🔔 Suscriptor</span>` : ''}
                   ${(Array.isArray(l.etiquetas) ? l.etiquetas : []).map(e => `<span style="font-size:10px;padding:2px 7px;border-radius:10px;background:#fef3c7;color:#92400e;font-weight:700;max-width:100%;white-space:normal;">🏷️ ${String(e).replace(/</g, '&lt;')}</span>`).join('')}
@@ -10121,7 +10123,7 @@
   window.openLeadModal = function(id, columnaNueva) {
     _editingLeadId = id || null;
     const l = id ? _leadsCache.find(x => x.id === id) : null;
-    document.getElementById('lead-modal-title').textContent = l ? 'Editar lead' : 'Nuevo lead';
+    document.getElementById('lead-modal-title').textContent = l ? 'Editar lead' + (l.numero ? ' #' + l.numero : '') : 'Nuevo lead';
     const ini = document.getElementById('lead-inicio'); if (ini) { const f = l ? fechaInicioLead(l) : ''; ini.textContent = f ? '📅 Inició el recorrido: ' + f : ''; ini.style.display = f ? '' : 'none'; }
     document.getElementById('lead-nombre').value = l?.nombre || '';
     document.getElementById('lead-apellido').value = l?.apellido || '';
