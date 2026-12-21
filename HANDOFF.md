@@ -1318,3 +1318,6 @@ Bug (desde el 18/11, commit a586a6a): en los modales de tarea del admin (Mis Tar
 
 ## 21/12 — CRM Leads: orden por fecha tolerante
 - Causa del «No se pudo mostrar el tablero (b.actualizadoEn || "").localeCompare is not a function»: los leads pasados desde Potenciales redes sociales guardaban `creadoEn/actualizadoEn` como NÚMERO (`Date.now()`), y el tablero ordenaba asumiendo texto. Ahora `js/leads-orden.js` (`tsLead`, `masRecientePrimero`) entiende ISO, milisegundos (número o texto), nulo y basura (van al final); lo usan el tablero del admin y el del panel de cliente. Prueba: `test/leads-orden.test.js`. `app.js ?v=135`. El backend (`leadDesdeContacto`) ahora también guarda texto ISO.
+
+## 22/12 — CRM → «Euforia UGC»
+- Pestaña nueva (`js/euforia-ugc.js ?v=1`, `potenciales.js ?v=13`, `data.js ?v=60`): ver el HANDOFF de `cosmart-workers` (22/12) por campos, estados y reglas. Tabla con cambio rápido de estado, «Mail enviado» y «Base ofrecida» tildables, 🔥 para quienes pidieron WhatsApp, filtros por país/industria/prioridad/mail enviado, ficha completa con historial. Cada error de guardado se ve en rojo (nada de alert); el duplicado dice quién es (`data.js` excluye `/admin/euforia-ugc` del mensaje genérico de 409).
