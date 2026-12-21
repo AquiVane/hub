@@ -45,3 +45,22 @@ test('sin almacenamiento disponible no se rompe nada', () => {
   anotarConfirmado('ana_demo', 'contactado', '', T0, roto);
   assert.deepEqual(leerConfirmados(roto), {});
 });
+
+import { anotarPendiente, quitarPendiente, leerPendientes, pendientesParaReenviar, ESPERA_REENVIO_MS } from '../js/potenciales-sync.js';
+
+test('cola de salida: una nota anotada y no confirmada (página recargada a mitad de camino) se vuelve a mandar', () => {
+  const ls = memoria(); anotarPendiente('ana_demo', 'nt', 'nota breve demo', T0, ls);
+  assert.deepEqual(pendientesParaReenviar(leerPendientes(ls), T0 + 1000), []);   // recién anotada: todavía puede estar enviándose
+  const r = pendientesParaReenviar(leerPendientes(ls), T0 + ESPERA_REENVIO_MS + 1);
+  assert.deepEqual(r.map(p => [p.usuario, p.campo, p.valor]), [['ana_demo', 'nt', 'nota breve demo']]);
+});
+test('cola de salida: lo confirmado se borra y no se reenvía; lo que ya está en vuelo en esta página tampoco', () => {
+  const ls = memoria(); anotarPendiente('ana_demo', 'nt', 'x', T0, ls); anotarPendiente('beto_demo', 'es', 'contactado', T0, ls); anotarPendiente('cami_demo', 'nt', 'y', T0, ls);
+  quitarPendiente('ana_demo', 'nt', ls);
+  const r = pendientesParaReenviar(leerPendientes(ls), T0 + 10000, (u, c) => u === 'beto_demo' && c === 'es');
+  assert.deepEqual(r.map(p => p.usuario), ['cami_demo']);
+});
+test('cola de salida: lo anotado hace más de 24 h se descarta', () => {
+  const ls = memoria(); anotarPendiente('vieja_demo', 'nt', 'z', T0 - VIGENCIA_MS - 1, ls);
+  assert.deepEqual(pendientesParaReenviar(leerPendientes(ls), T0), []);
+});

@@ -3104,11 +3104,12 @@
         <label>Notas</label>
         <textarea id="lead-notas" class="form-control" rows="2"></textarea>
       </div>
+      <p id="lead-err" role="alert" style="color:#ef4444;font-size:12px;margin:8px 0 0;min-height:16px;"></p>
     </div>
     <div class="modal-footer">
       <button class="btn btn-danger btn-sm" id="deleteLeadBtn" style="margin-right:auto;display:none;" onclick="deleteLeadActual()">Eliminar</button>
       <button class="btn btn-secondary" onclick="closeLeadModal()">Cancelar</button>
-      <button class="btn btn-primary" onclick="guardarLead()">Guardar</button>
+      <button class="btn btn-primary" id="leadGuardarBtn" onclick="guardarLead()">Guardar</button>
     </div>
   </div>
 </div>
@@ -3117,7 +3118,7 @@
 <script type="module">
   import { requireAuth, logoutUser, getSessionToken, changePassword } from '../js/auth.js';
   import { montarConectorClaude } from '../js/claude-conector.js?v=1';
-  import { getAllClients, transcribirReel, usoTranscriptor, colaTranscripcion, descargarVideoReel, estadoColaTranscripcion, accionColaTranscripcion, traducirTexto, textoEnEspanol, espaciarOraciones, getGuiones, saveGuion, ordenarTexto, guionConEspacio, getListaTipo, saveListaTipo, reorderClients, createClient, createColaborador, getClientData, saveClientData, getTareas, saveTarea, saveTareasList, deleteTarea, getContenidos, saveContenido, deleteContenido, getCampanas, getColaboradores, getEquipo, updateColaborador, deleteColaborador, getInformes, aprobarInforme, desaprobarInforme, eliminarInforme, generarInformesManual, enviarResumenEquipoManual, previewResumenEquipo, getEmailStats, getEmailRegistro, getProcesos, saveProcesos, getAgencias, updateAgencia, getPrecioMP, setPrecioMP, getIdeas, saveIdea, deleteIdea, migrarIdeasContenidoPropias, getClaudeConfig, setClaudeApiKey, preguntarClaude, getIntegracionesChatGPT, crearIntegracionChatGPT, revocarIntegracionChatGPT, getCuentasPubAgencia, setCuentasPubAgencia, getWebhookConfig, setWebhookConfig, getLeads, saveLead, deleteLead, getRecursos, saveRecursos, getVerticalesAgencia, setVerticalesAgencia, getNotificaciones, actualizarNotificacion, marcarTodasNotifsLeidasApi, suscribirPush, desuscribirPush, probarPush, getChatMensajes, enviarMensajeChat, getChatNoLeidos, getEmkConfig, setEmkConfig, getAgenteEstado, agenteClaude, getVentasPanel, getNewsletterMetricas, getVentasPanelMeses, getVentasPanelConfig, setVentasPanelConfig, getAdsConexiones, conectarMetaAds, quitarConexionAds, getGoogleAdsClaves, crearGoogleAdsClave, revocarGoogleAdsClave, getGoogleAdsCuentas, getVisitas } from '../js/data.js?v=58';
+  import { getAllClients, transcribirReel, usoTranscriptor, colaTranscripcion, descargarVideoReel, estadoColaTranscripcion, accionColaTranscripcion, traducirTexto, textoEnEspanol, espaciarOraciones, getGuiones, saveGuion, ordenarTexto, guionConEspacio, getListaTipo, saveListaTipo, reorderClients, createClient, createColaborador, getClientData, saveClientData, getTareas, saveTarea, saveTareasList, deleteTarea, getContenidos, saveContenido, deleteContenido, getCampanas, getColaboradores, getEquipo, updateColaborador, deleteColaborador, getInformes, aprobarInforme, desaprobarInforme, eliminarInforme, generarInformesManual, enviarResumenEquipoManual, previewResumenEquipo, getEmailStats, getEmailRegistro, getProcesos, saveProcesos, getAgencias, updateAgencia, getPrecioMP, setPrecioMP, getIdeas, saveIdea, deleteIdea, migrarIdeasContenidoPropias, getClaudeConfig, setClaudeApiKey, preguntarClaude, getIntegracionesChatGPT, crearIntegracionChatGPT, revocarIntegracionChatGPT, getCuentasPubAgencia, setCuentasPubAgencia, getWebhookConfig, setWebhookConfig, getLeads, saveLead, deleteLead, getRecursos, saveRecursos, getVerticalesAgencia, setVerticalesAgencia, getNotificaciones, actualizarNotificacion, marcarTodasNotifsLeidasApi, suscribirPush, desuscribirPush, probarPush, getChatMensajes, enviarMensajeChat, getChatNoLeidos, getEmkConfig, setEmkConfig, getAgenteEstado, agenteClaude, getVentasPanel, getNewsletterMetricas, getVentasPanelMeses, getVentasPanelConfig, setVentasPanelConfig, getAdsConexiones, conectarMetaAds, quitarConexionAds, getGoogleAdsClaves, crearGoogleAdsClave, revocarGoogleAdsClave, getGoogleAdsCuentas, getVisitas } from '../js/data.js?v=59';
   import { armarScriptGoogleAds } from '../js/google-ads-script.js?v=1';
   import { DEMO_MODE, WORKER_URL } from '../js/firebase.js';
   import { ESTADOS_CONT, ESTADOS_EN_CURSO, tipoDe, estadosPara, normEstado, opcionesEstado, estadoColor } from '../js/estados.js?v=1';
@@ -3388,7 +3389,7 @@
       });
       window.__HUB_HOSTED__ = true;
       const listo = new Promise(r => { window.addEventListener('hub-cp-ready', r, { once: true }); setTimeout(r, 10000); });
-      await import('../js/app.js?v=133');
+      await import('../js/app.js?v=134');
       await listo;
       mostrarContenidosPropiosListo();
     })().catch(err => {
@@ -10052,16 +10053,22 @@
     document.getElementById('lead-vertical').value = l?.vertical || '';
     document.getElementById('lead-notas').value = l?.notas || '';
     document.getElementById('deleteLeadBtn').style.display = l ? '' : 'none';
+    document.getElementById('lead-err').textContent = '';
     document.getElementById('leadModal').dataset.colNueva = columnaNueva || '';
     document.getElementById('leadModal').classList.remove('hidden');
   };
   window.closeLeadModal = () => document.getElementById('leadModal').classList.add('hidden');
 
+  // Guardar un lead (también los importados de Instagram, que no tienen correo). El modal se cierra SOLO cuando, al volver a leer
+  // del servidor, el lead quedó como se guardó; si algo falla se explica ACÁ ADENTRO (no con un alert, que puede no verse) y queda abierto.
   window.guardarLead = async function() {
+    const errEl = document.getElementById('lead-err'), btn = document.getElementById('leadGuardarBtn');
+    const falla = msg => { errEl.textContent = msg; };
+    errEl.textContent = '';
     const nombre = document.getElementById('lead-nombre').value.trim();
     const email = document.getElementById('lead-email').value.trim();
     const telefono = document.getElementById('lead-telefono').value.trim();
-    if (!nombre && !email && !telefono) { alert('Cargá al menos un nombre, email o teléfono.'); return; }
+    if (!nombre && !email && !telefono) { falla('Cargá al menos un nombre, email o teléfono (con eso alcanza: el correo no es obligatorio).'); return; }
     const modal = document.getElementById('leadModal');
     const body = {
       nombre, apellido: document.getElementById('lead-apellido').value.trim(),
@@ -10071,11 +10078,20 @@
     };
     if (_editingLeadId) body.id = _editingLeadId;
     else if (modal.dataset.colNueva) body.columna = modal.dataset.colNueva;
+    btn.disabled = true; btn.textContent = 'Guardando…';
     try {
       await saveLead(body);
+      await loadLeadsAdmin();   // se vuelve a leer del servidor
+      if (_editingLeadId) {
+        const g = _leadsCache.find(x => x.id === _editingLeadId);
+        const igual = g && ['nombre', 'apellido', 'email', 'telefono', 'empresa', 'vertical', 'notas'].every(k => (g[k] || '') === (body[k] || ''));
+        if (!igual) { falla('El servidor respondió «guardado», pero al volver a leer el lead los cambios no están. NO se confirmó: probá de nuevo o recargá la página.'); return; }
+      }
       closeLeadModal();
-      await loadLeadsAdmin();
-    } catch (e) { alert('Error al guardar: ' + (e.message || 'intentá de nuevo.')); }
+      const t = document.createElement('div'); t.textContent = '✓ Lead guardado'; t.style.cssText = 'position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#16a34a;color:#fff;padding:12px 20px;border-radius:10px;font-size:14px;font-weight:600;z-index:100000;box-shadow:0 4px 16px rgba(0,0,0,.3);'; document.body.appendChild(t); setTimeout(() => t.remove(), 2500);
+    } catch (e) {
+      falla('No se guardó: ' + (e.message || 'no hubo respuesta del servidor. Revisá la conexión y probá de nuevo.'));
+    } finally { btn.disabled = false; btn.textContent = 'Guardar'; }
   };
 
   window.deleteLeadActual = async function() {
@@ -11078,7 +11094,7 @@
 <script src="../js/theme.js?v=3"></script>
 <script type="module" src="../js/kanban-movil.js?v=1"></script>
 <script src="../js/heal.js?v=1"></script>
-<script type="module" src="../js/potenciales.js?v=11"></script>
+<script type="module" src="../js/potenciales.js?v=12"></script>
 <script type="module" src="../js/presupuestos.js?v=1"></script>
 <script type="module" src="../js/prospeccion.js?v=4"></script>
 <script type="module" src="../js/interesados.js?v=2"></script>

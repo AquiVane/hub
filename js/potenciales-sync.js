@@ -30,3 +30,18 @@ export function reconciliar(items, confirmados, ahora = Date.now()) {
   }
   return { reparar, vigentes };
 }
+
+// ── Cambios en vuelo («cola de salida») ───────────────────────────────────
+// Un cambio se anota ANTES de mandarlo y se borra cuando el servidor responde (bien o mal). Si la página se recarga o se cierra en el medio
+// (o se corta la conexión) el cambio queda anotado y se vuelve a mandar al abrir la lista: antes se perdía sin avisar y la nota volvía vacía.
+export const CLAVE_PEND = 'hub_pot_pendientes';
+export const ESPERA_REENVIO_MS = 4000;   // se da tiempo a que termine el envío original antes de repetirlo
+
+export const leerPendientes = (ls = globalThis.localStorage) => { try { const o = JSON.parse(ls.getItem(CLAVE_PEND) || '{}'); return o && typeof o === 'object' ? o : {}; } catch { return {}; } };
+const guardarPendientes = (o, ls = globalThis.localStorage) => { try { ls.setItem(CLAVE_PEND, JSON.stringify(o)); } catch { /* sin almacenamiento: sigue funcionando sin cola */ } };
+export function anotarPendiente(usuario, campo, valor, ahora = Date.now(), ls = globalThis.localStorage) { const o = leerPendientes(ls); o[usuario + '|' + campo] = { usuario, campo, valor, t: ahora }; guardarPendientes(o, ls); }
+export function quitarPendiente(usuario, campo, ls = globalThis.localStorage) { const o = leerPendientes(ls); if (o[usuario + '|' + campo]) { delete o[usuario + '|' + campo]; guardarPendientes(o, ls); } }
+// pend: lo anotado; enVuelo(usuario, campo) → true si en esta página ya hay un envío en curso de ese cambio.
+export function pendientesParaReenviar(pend, ahora = Date.now(), enVuelo = () => false) {
+  return Object.values(pend || {}).filter(p => p && ahora - p.t >= ESPERA_REENVIO_MS && ahora - p.t <= VIGENCIA_MS && !enVuelo(p.usuario, p.campo));
+}
