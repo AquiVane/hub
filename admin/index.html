@@ -322,6 +322,7 @@
           <button type="button" class="tab-btn" id="crmTabRedes" onclick="crmVista('redes')">Potenciales redes sociales<span id="crmRedesConteo"></span></button>
           <button type="button" class="tab-btn" id="crmTabProsp" onclick="crmVista('prospeccion')">Prospección<span id="crmProspConteo"></span></button>
           <button type="button" class="tab-btn" id="crmTabInt" onclick="crmVista('interesados')">Interesados Apps<span id="crmIntConteo"></span></button>
+          <button type="button" class="tab-btn" id="crmTabEu" onclick="crmVista('euforia')">Euforia UGC<span id="crmEuConteo"></span></button>
           <button type="button" class="tab-btn" id="crmTabSeg" onclick="crmVista('seguidores')">Seguidores IG</button>
         </div>
         <div id="crmRedes" class="hidden">
@@ -371,6 +372,28 @@
             <span id="proMsg" style="font-size:12px;color:var(--text-muted);"></span>
           </div>
           <div class="card pro-card" style="padding:0;overflow-x:auto;"><div id="proTabla"></div></div>
+        </div>
+        <div id="crmEuforia" class="hidden">
+          <div class="mb-20 flex items-center gap-8 pro-head" style="flex-wrap:wrap;">
+            <h2 style="font-size:18px;font-weight:700;">Euforia UGC</h2>
+            <span class="text-muted text-sm">Prospectos a los que les proponés contratar creadoras de contenido de Euforia y acceder a la base de más de 300 creadoras. Nada de acá envía mensajes: «Mail enviado» es un dato que anotás vos.</span>
+            <div class="pro-acciones" style="margin-left:auto;display:flex;gap:6px;flex-wrap:wrap;">
+              <a class="btn btn-secondary btn-sm" href="https://euforia.cosmart.com.ar/" target="_blank" rel="noopener">Abrir Euforia</a>
+              <button class="btn btn-primary btn-sm" onclick="euNuevo()">+ Nuevo prospecto</button>
+            </div>
+          </div>
+          <div id="euChips" class="pro-chips"></div>
+          <div class="flex items-center gap-8 pro-filtros" style="flex-wrap:wrap;margin:10px 0 12px;">
+            <input id="euQ" class="form-control" placeholder="🔎 Buscar lugar, industria, mail…" style="width:230px;max-width:100%;font-size:12px;padding:4px 8px;" oninput="euFiltrar()">
+            <select id="euPais" class="form-control" style="width:auto;font-size:12px;padding:4px 8px;" onchange="euFiltrar(true)"><option value="">Todos los países</option></select>
+            <select id="euInd" class="form-control" style="width:auto;font-size:12px;padding:4px 8px;" onchange="euFiltrar(true)"><option value="">Toda industria</option></select>
+            <select id="euPrio" class="form-control" style="width:auto;font-size:12px;padding:4px 8px;" onchange="euFiltrar(true)"><option value="">Toda prioridad</option><option value="alta">Alta</option><option value="media">Media</option><option value="baja">Baja</option></select>
+            <select id="euMail" class="form-control" style="width:auto;font-size:12px;padding:4px 8px;" onchange="euFiltrar(true)"><option value="">Con o sin mail enviado</option><option value="si">Mail enviado</option><option value="no">Mail sin enviar</option></select>
+            <label style="font-size:12px;display:flex;align-items:center;gap:4px;"><input type="checkbox" id="euCal" onchange="euFiltrar(true)"> 🔥 Quieren WhatsApp</label>
+            <span id="euConteo" style="font-size:12px;font-weight:700;"></span>
+            <span id="euMsg" style="font-size:12px;color:var(--text-muted);"></span>
+          </div>
+          <div class="card pro-card" style="padding:0;overflow-x:auto;"><div id="euTabla"></div></div>
         </div>
         <div id="crmInteresados" class="hidden">
           <div class="mb-20 flex items-center gap-8 pro-head" style="flex-wrap:wrap;">
@@ -3119,7 +3142,7 @@
   import { requireAuth, logoutUser, getSessionToken, changePassword } from '../js/auth.js';
   import { tsLead, masRecientePrimero } from '../js/leads-orden.js?v=1';
   import { montarConectorClaude } from '../js/claude-conector.js?v=1';
-  import { getAllClients, transcribirReel, usoTranscriptor, colaTranscripcion, descargarVideoReel, estadoColaTranscripcion, accionColaTranscripcion, traducirTexto, textoEnEspanol, espaciarOraciones, getGuiones, saveGuion, ordenarTexto, guionConEspacio, getListaTipo, saveListaTipo, reorderClients, createClient, createColaborador, getClientData, saveClientData, getTareas, saveTarea, saveTareasList, deleteTarea, getContenidos, saveContenido, deleteContenido, getCampanas, getColaboradores, getEquipo, updateColaborador, deleteColaborador, getInformes, aprobarInforme, desaprobarInforme, eliminarInforme, generarInformesManual, enviarResumenEquipoManual, previewResumenEquipo, getEmailStats, getEmailRegistro, getProcesos, saveProcesos, getAgencias, updateAgencia, getPrecioMP, setPrecioMP, getIdeas, saveIdea, deleteIdea, migrarIdeasContenidoPropias, getClaudeConfig, setClaudeApiKey, preguntarClaude, getIntegracionesChatGPT, crearIntegracionChatGPT, revocarIntegracionChatGPT, getCuentasPubAgencia, setCuentasPubAgencia, getWebhookConfig, setWebhookConfig, getLeads, saveLead, deleteLead, getRecursos, saveRecursos, getVerticalesAgencia, setVerticalesAgencia, getNotificaciones, actualizarNotificacion, marcarTodasNotifsLeidasApi, suscribirPush, desuscribirPush, probarPush, getChatMensajes, enviarMensajeChat, getChatNoLeidos, getEmkConfig, setEmkConfig, getAgenteEstado, agenteClaude, getVentasPanel, getNewsletterMetricas, getVentasPanelMeses, getVentasPanelConfig, setVentasPanelConfig, getAdsConexiones, conectarMetaAds, quitarConexionAds, getGoogleAdsClaves, crearGoogleAdsClave, revocarGoogleAdsClave, getGoogleAdsCuentas, getVisitas } from '../js/data.js?v=59';
+  import { getAllClients, transcribirReel, usoTranscriptor, colaTranscripcion, descargarVideoReel, estadoColaTranscripcion, accionColaTranscripcion, traducirTexto, textoEnEspanol, espaciarOraciones, getGuiones, saveGuion, ordenarTexto, guionConEspacio, getListaTipo, saveListaTipo, reorderClients, createClient, createColaborador, getClientData, saveClientData, getTareas, saveTarea, saveTareasList, deleteTarea, getContenidos, saveContenido, deleteContenido, getCampanas, getColaboradores, getEquipo, updateColaborador, deleteColaborador, getInformes, aprobarInforme, desaprobarInforme, eliminarInforme, generarInformesManual, enviarResumenEquipoManual, previewResumenEquipo, getEmailStats, getEmailRegistro, getProcesos, saveProcesos, getAgencias, updateAgencia, getPrecioMP, setPrecioMP, getIdeas, saveIdea, deleteIdea, migrarIdeasContenidoPropias, getClaudeConfig, setClaudeApiKey, preguntarClaude, getIntegracionesChatGPT, crearIntegracionChatGPT, revocarIntegracionChatGPT, getCuentasPubAgencia, setCuentasPubAgencia, getWebhookConfig, setWebhookConfig, getLeads, saveLead, deleteLead, getRecursos, saveRecursos, getVerticalesAgencia, setVerticalesAgencia, getNotificaciones, actualizarNotificacion, marcarTodasNotifsLeidasApi, suscribirPush, desuscribirPush, probarPush, getChatMensajes, enviarMensajeChat, getChatNoLeidos, getEmkConfig, setEmkConfig, getAgenteEstado, agenteClaude, getVentasPanel, getNewsletterMetricas, getVentasPanelMeses, getVentasPanelConfig, setVentasPanelConfig, getAdsConexiones, conectarMetaAds, quitarConexionAds, getGoogleAdsClaves, crearGoogleAdsClave, revocarGoogleAdsClave, getGoogleAdsCuentas, getVisitas } from '../js/data.js?v=60';
   import { armarScriptGoogleAds } from '../js/google-ads-script.js?v=1';
   import { DEMO_MODE, WORKER_URL } from '../js/firebase.js';
   import { ESTADOS_CONT, ESTADOS_EN_CURSO, tipoDe, estadosPara, normEstado, opcionesEstado, estadoColor } from '../js/estados.js?v=1';
@@ -11108,7 +11131,8 @@
 <script src="../js/theme.js?v=3"></script>
 <script type="module" src="../js/kanban-movil.js?v=1"></script>
 <script src="../js/heal.js?v=1"></script>
-<script type="module" src="../js/potenciales.js?v=12"></script>
+<script type="module" src="../js/potenciales.js?v=13"></script>
+<script type="module" src="../js/euforia-ugc.js?v=1"></script>
 <script type="module" src="../js/presupuestos.js?v=1"></script>
 <script type="module" src="../js/prospeccion.js?v=4"></script>
 <script type="module" src="../js/interesados.js?v=2"></script>

@@ -49,7 +49,7 @@ async function rawApi(method, path, body = null, base = undefined) {
   }
   const data = await res.json().catch(() => ({}));
   if (res.status === 401 && !/^\/auth\//.test(path)) avisarSesionVencida();
-  if (!res.ok) { const error = new Error(res.status === 409 && !/^\/admin\/(seguidores-ig|prospeccion)/.test(path) ? 'Los contenidos cambiaron. Tus cambios quedan pendientes; revisá el conflicto antes de guardar.' : data.error || 'Error del servidor'); error.status=res.status; error.code=data.code; throw error; }
+  if (!res.ok) { const error = new Error(res.status === 409 && !/^\/admin\/(seguidores-ig|prospeccion|euforia-ugc)/.test(path) ? 'Los contenidos cambiaron. Tus cambios quedan pendientes; revisá el conflicto antes de guardar.' : data.error || 'Error del servidor'); error.status=res.status; error.code=data.code; throw error; }
   return data;
 }
 
@@ -1224,6 +1224,13 @@ export async function completarEtapasPotenciales() { return api('POST', '/admin/
 export async function conversacionPotencial(usuario) { return rawApi('GET', '/admin/potenciales/conversacion?usuario=' + encodeURIComponent(usuario)); }
 export async function mensajePotencial(usuario, texto, reenviar = false) { return rawApi('POST', '/admin/potenciales/mensaje', { usuario, texto, ...(reenviar ? { reenviar: true } : {}) }); }
 // ── Prospección (CRM): negocios a los que se les va a proponer algo. Ninguna de estas llamadas contacta a nadie. ──
+// ── Euforia UGC (CRM): prospectos a los que se les propone contratar creadoras de contenido ──
+export async function getEuforiaUgc(q = {}) { if (DEMO_MODE) return { items: [], total: 0, resumen: { total: 0 }, estados: [] }; const qs = new URLSearchParams(Object.entries(q).filter(([, v]) => v !== undefined && v !== null && v !== '')).toString(); return rawApi('GET', '/admin/euforia-ugc' + (qs ? '?' + qs : '')); }
+export async function crearEuforiaUgc(body) { return rawApi('POST', '/admin/euforia-ugc', body); }
+export async function guardarEuforiaUgc(id, body) { return rawApi('PUT', `/admin/euforia-ugc/${encodeURIComponent(id)}`, body); }
+export async function borrarEuforiaUgc(id) { return rawApi('DELETE', `/admin/euforia-ugc/${encodeURIComponent(id)}`); }
+export async function notaEuforiaUgc(id, texto) { return rawApi('POST', `/admin/euforia-ugc/${encodeURIComponent(id)}/nota`, { texto }); }
+
 export async function getProspectos(q = {}) { if (DEMO_MODE) return { total: 0, items: [], resumen: {}, estados: [] }; const p = new URLSearchParams(); Object.entries(q).forEach(([k, v]) => { if (v) p.set(k, v); }); return api('GET', '/admin/prospeccion' + (p.toString() ? '?' + p : '')); }
 export async function crearProspecto(body) { return api('POST', '/admin/prospeccion', body); }
 export async function guardarProspecto(id, body) { return api('PUT', `/admin/prospeccion/${encodeURIComponent(id)}`, body); }
