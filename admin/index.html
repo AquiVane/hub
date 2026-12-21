@@ -3117,6 +3117,7 @@
 <script type="module" src="mapas-calor.js"></script>
 <script type="module">
   import { requireAuth, logoutUser, getSessionToken, changePassword } from '../js/auth.js';
+  import { tsLead, masRecientePrimero } from '../js/leads-orden.js?v=1';
   import { montarConectorClaude } from '../js/claude-conector.js?v=1';
   import { getAllClients, transcribirReel, usoTranscriptor, colaTranscripcion, descargarVideoReel, estadoColaTranscripcion, accionColaTranscripcion, traducirTexto, textoEnEspanol, espaciarOraciones, getGuiones, saveGuion, ordenarTexto, guionConEspacio, getListaTipo, saveListaTipo, reorderClients, createClient, createColaborador, getClientData, saveClientData, getTareas, saveTarea, saveTareasList, deleteTarea, getContenidos, saveContenido, deleteContenido, getCampanas, getColaboradores, getEquipo, updateColaborador, deleteColaborador, getInformes, aprobarInforme, desaprobarInforme, eliminarInforme, generarInformesManual, enviarResumenEquipoManual, previewResumenEquipo, getEmailStats, getEmailRegistro, getProcesos, saveProcesos, getAgencias, updateAgencia, getPrecioMP, setPrecioMP, getIdeas, saveIdea, deleteIdea, migrarIdeasContenidoPropias, getClaudeConfig, setClaudeApiKey, preguntarClaude, getIntegracionesChatGPT, crearIntegracionChatGPT, revocarIntegracionChatGPT, getCuentasPubAgencia, setCuentasPubAgencia, getWebhookConfig, setWebhookConfig, getLeads, saveLead, deleteLead, getRecursos, saveRecursos, getVerticalesAgencia, setVerticalesAgencia, getNotificaciones, actualizarNotificacion, marcarTodasNotifsLeidasApi, suscribirPush, desuscribirPush, probarPush, getChatMensajes, enviarMensajeChat, getChatNoLeidos, getEmkConfig, setEmkConfig, getAgenteEstado, agenteClaude, getVentasPanel, getNewsletterMetricas, getVentasPanelMeses, getVentasPanelConfig, setVentasPanelConfig, getAdsConexiones, conectarMetaAds, quitarConexionAds, getGoogleAdsClaves, crearGoogleAdsClave, revocarGoogleAdsClave, getGoogleAdsCuentas, getVisitas } from '../js/data.js?v=59';
   import { armarScriptGoogleAds } from '../js/google-ads-script.js?v=1';
@@ -3389,7 +3390,7 @@
       });
       window.__HUB_HOSTED__ = true;
       const listo = new Promise(r => { window.addEventListener('hub-cp-ready', r, { once: true }); setTimeout(r, 10000); });
-      await import('../js/app.js?v=134');
+      await import('../js/app.js?v=135');
       await listo;
       mostrarContenidosPropiosListo();
     })().catch(err => {
@@ -9983,7 +9984,7 @@
 
   // Fecha en la que arrancó el recorrido del lead: la más antigua entre su alta y el primer movimiento de su historial (hora de Argentina).
   function fechaInicioLead(l) {
-    const ts = [l && l.creadoEn, ...((l && l.historial) || []).map(h => h && h.fecha)].map(x => Date.parse(x)).filter(n => !isNaN(n));
+    const ts = [l && l.creadoEn, ...((Array.isArray(l && l.historial) ? l.historial : [])).map(h => h && h.fecha)].map(tsLead).filter(n => n > 0);
     if (!ts.length) return '';
     return new Date(Math.min(...ts)).toLocaleDateString('es-AR', { timeZone: 'America/Argentina/Buenos_Aires', day: '2-digit', month: '2-digit', year: 'numeric' });
   }
@@ -9997,7 +9998,7 @@
       (!_leadsBusqueda || `${escapeHtml(l.nombre)} ${l.apellido} ${escapeHtml(l.email)} ${l.empresa}`.toLowerCase().includes(_leadsBusqueda))
     );
     board.innerHTML = LEADS_COLS.map(col => {
-      const items = filtrados.filter(l => l.columna === col.key).sort((a,b) => (b.actualizadoEn||'').localeCompare(a.actualizadoEn||''));
+      const items = filtrados.filter(l => l.columna === col.key).sort(masRecientePrimero);
       return `
         <div class="kanban-col" data-col="${col.key}" style="flex:1;max-width:none;">
           <div class="kanban-col-header">

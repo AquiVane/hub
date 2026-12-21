@@ -1315,3 +1315,6 @@ Bug (desde el 18/11, commit a586a6a): en los modales de tarea del admin (Mis Tar
 
 ## 21/12 — CRM Leads: «Cargando…» sin explicación
 - Si dibujar el tablero fallaba por un dato raro de un lead, quedaba «Cargando…» para siempre (el error se tragaba). Ahora se muestra el mensaje del error (y queda en la consola como «[CRM Leads] no se pudo dibujar el tablero»); si tarda más de 8 s avisa. Los botones «Reintentar» del tablero NUNCA funcionaban porque `loadLeadsAdmin` no estaba en `window` (módulo): ahora sí.
+
+## 21/12 — CRM Leads: orden por fecha tolerante
+- Causa del «No se pudo mostrar el tablero (b.actualizadoEn || "").localeCompare is not a function»: los leads pasados desde Potenciales redes sociales guardaban `creadoEn/actualizadoEn` como NÚMERO (`Date.now()`), y el tablero ordenaba asumiendo texto. Ahora `js/leads-orden.js` (`tsLead`, `masRecientePrimero`) entiende ISO, milisegundos (número o texto), nulo y basura (van al final); lo usan el tablero del admin y el del panel de cliente. Prueba: `test/leads-orden.test.js`. `app.js ?v=135`. El backend (`leadDesdeContacto`) ahora también guarda texto ISO.
