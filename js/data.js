@@ -24,6 +24,8 @@ async function rawApi(method, path, body = null, base = undefined) {
     opts.headers['If-Match'] = [...new Uint8Array(digest)].map(b=>b.toString(16).padStart(2,'0')).join('');
   }
   if (body !== null) opts.body = JSON.stringify(body);
+  // Los cambios de seguimiento/notas de Potenciales siguen viajando aunque la página se recargue o se cierre en ese momento.
+  if (method === 'POST' && path === '/admin/potenciales/contacto') opts.keepalive = true;
   const controller = new AbortController();
   const timeoutId = setTimeout(() => controller.abort(), 20000);
   opts.signal = controller.signal;

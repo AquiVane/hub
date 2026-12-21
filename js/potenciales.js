@@ -1,7 +1,7 @@
 // "Potenciales redes sociales" dentro del CRM: lista de quienes comentaron o escribieron por privado (Instagram/Facebook),
 // con etiqueta "Potencial cliente", seguimiento, Excel y los Excel semanales que genera el sistema solo.
-import { reconciliar, leerConfirmados, guardarConfirmados, anotarConfirmado } from './potenciales-sync.js?v=1';
-import { getPotenciales, getPotencialSemana, sincronizarPotenciales, actualizarPotencial, potencialAlCrm, conversacionPotencial, mensajePotencial, completarEtapasPotenciales } from './data.js?v=58';
+import { reconciliar, leerConfirmados, guardarConfirmados, anotarConfirmado, anotarPendiente, quitarPendiente, leerPendientes, pendientesParaReenviar } from './potenciales-sync.js?v=2';
+import { getPotenciales, getPotencialSemana, sincronizarPotenciales, actualizarPotencial, potencialAlCrm, conversacionPotencial, mensajePotencial, completarEtapasPotenciales } from './data.js?v=59';
 
 const esc = t => String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const $ = id => document.getElementById(id);
@@ -96,10 +96,11 @@ window.potMas = function () { pag++; pintar(); };
 async function guardarOp(usuario, campo) {
   const o = opDe(usuario, campo); if (!o) return;
   const mi = o.seq = ++seq; o.estado = 'pend'; o.error = ''; pintarFila(usuario);
+  anotarPendiente(usuario, campo, o.valor);   // por si la página se recarga o se corta la conexión antes de la respuesta: se reenvía solo
   try {
     const r = await actualizarPotencial({ usuario, [campo]: o.valor, ...(o.desde ? { desde: o.desde } : {}) });
     if (opDe(usuario, campo)?.seq !== mi) return;                   // llegó una respuesta vieja: ya hay un cambio más nuevo en curso
-    ops.delete(usuario + '|' + campo);
+    ops.delete(usuario + '|' + campo); quitarPendiente(usuario, campo);
     // Se anota lo confirmado en este dispositivo: si la lista, al recargar, no lo muestra, se repara solo (ver potenciales-sync.js).
     if (campo === 'es' && r?.item) { if (r.item.seguimiento === o.valor) anotarConfirmado(usuario, o.valor, r.item.confirmadoEn); else { const c = leerConfirmados(); delete c[usuario]; guardarConfirmados(c); } }
     const i = items.findIndex(x => x.usuario === usuario);
@@ -107,6 +108,7 @@ async function guardarOp(usuario, campo) {
     pintarFila(usuario); aviso('Guardado y confirmado.');
   } catch (e) {
     if (opDe(usuario, campo)?.seq !== mi) return;
+    if (e && e.status) quitarPendiente(usuario, campo);   // el servidor RESPONDIÓ con un error: se le muestra a la persona, no se reenvía solo
     o.estado = 'fallo'; o.error = (e && e.message) || 'sin conexión';
     pintarFila(usuario); aviso('No se pudo guardar: ese cambio NO quedó registrado. Usá «Reintentar» en la fila.', true);
   }
@@ -130,6 +132,18 @@ function pintarSemanas() {
 
 // Cambios que el servidor YA había confirmado pero la lista no muestra (copia vieja o escritura pisada): se vuelven a aplicar una vez por carga.
 const sanados = new Set();
+// Cambios que se mandaron y nunca llegaron a confirmarse (recarga a mitad de camino, corte de conexión): se reenvían al abrir la lista.
+function reenviarPendientes() {
+  const lista = pendientesParaReenviar(leerPendientes(), Date.now(), (u, c) => !!opDe(u, c));
+  let n = 0;
+  for (const p of lista) {
+    if (!items.some(f => f.usuario === p.usuario)) { quitarPendiente(p.usuario, p.campo); continue; }
+    n++; ops.set(p.usuario + '|' + p.campo, { campo: p.campo, valor: p.valor, previo: null, estado: 'pend', error: '', seq: 0 });
+    guardarOp(p.usuario, p.campo);
+  }
+  if (n) aviso(`${n} cambio${n > 1 ? 's' : ''} no llegó${n > 1 ? 'ron' : ''} a confirmarse antes de recargar: se está${n > 1 ? 'n' : ''} reenviando…`, true);
+}
+
 function repararNoReflejados() {
   const { reparar, vigentes } = reconciliar(items, leerConfirmados());
   guardarConfirmados(vigentes);
@@ -147,7 +161,7 @@ function repararNoReflejados() {
 window.cargarPotenciales = async function (forzar) {
   if (cargado && !forzar) { pintar(); return; }
   if (!cargado) $('potTabla').innerHTML = '<p class="text-muted text-sm">Cargando…</p>';
-  try { const d = await getPotenciales(); items = d.items || []; semanas = d.semanas || []; cargado = true; if (!forzar) pag = 1; pintar(); pintarSemanas(); aviso(''); const n = $('crmRedesConteo'); if (n) n.textContent = ` (${d.personas || items.length})`; repararNoReflejados(); if (d.sinEtapa > 0) completarEnSegundoPlano(); }
+  try { const d = await getPotenciales(); items = d.items || []; semanas = d.semanas || []; cargado = true; if (!forzar) pag = 1; pintar(); pintarSemanas(); aviso(''); const n = $('crmRedesConteo'); if (n) n.textContent = ` (${d.personas || items.length})`; reenviarPendientes(); repararNoReflejados(); if (d.sinEtapa > 0) completarEnSegundoPlano(); }
   catch (e) {
     // Sin conexión (o error): NO se muestra una copia vieja como si estuviera al día. Si ya había una lista en pantalla, se la deja marcada como no confirmada.
     if (cargado) aviso('Sin conexión: lo que ves puede estar desactualizado y los cambios sin confirmar no se guardaron. Se actualiza solo al volver la conexión.', true);

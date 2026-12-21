@@ -20,7 +20,7 @@ import {
   getAlmacenamientoCliente, pagarEspacioMP, planPaypalEspacio, confirmarPaypalEspacio, cancelarEspacioCliente,
   getNotificaciones, actualizarNotificacion, transcribirReel, textoEnEspanol, ordenarTexto, guionConEspacio, getPlanLink, crearPlanLink, quitarPlanLink,
   optimizarCargaCliente
-} from './data.js?v=58';
+} from './data.js?v=59';
 
 // HOSTED: este mismo módulo corre DENTRO de admin/index.html (sección "Contenidos propios"), en la
 // misma página -- sin iframe (Vaneh, 22/10: "tiene que estar ahí como todo lo demás"). En ese modo
@@ -9495,7 +9495,9 @@ window.abrirLeadModal = function(id, etapa) {
   setTimeout(() => document.getElementById('ld-nombre').focus(), 60);
 };
 window.cerrarLeadModal = function() { document.getElementById('leadModal').classList.add('hidden'); };
-window.guardarLead = async function() {
+// OJO: NO llamarla `guardarLead`: el admin carga este archivo y tiene su propio `guardarLead` (otro formulario); una misma
+// window.guardarLead pisaba la del admin y «Guardar» fallaba en silencio (TypeError sobre campos que no existen). 21/12/2026.
+window.guardarLeadCliente = async function() {
   const nombre = document.getElementById('ld-nombre').value.trim();
   if (!nombre) { alert('El nombre es obligatorio.'); return; }
   const ahora = new Date().toISOString();
