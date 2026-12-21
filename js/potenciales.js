@@ -1,7 +1,7 @@
 // "Potenciales redes sociales" dentro del CRM: lista de quienes comentaron o escribieron por privado (Instagram/Facebook),
 // con etiqueta "Potencial cliente", seguimiento, Excel y los Excel semanales que genera el sistema solo.
 import { reconciliar, leerConfirmados, guardarConfirmados, anotarConfirmado, anotarPendiente, quitarPendiente, leerPendientes, pendientesParaReenviar } from './potenciales-sync.js?v=2';
-import { getPotenciales, getPotencialSemana, sincronizarPotenciales, actualizarPotencial, potencialAlCrm, conversacionPotencial, mensajePotencial, completarEtapasPotenciales } from './data.js?v=61';
+import { getPotenciales, getPotencialSemana, sincronizarPotenciales, actualizarPotencial, potencialAlCrm, conversacionPotencial, mensajePotencial, completarEtapasPotenciales } from './data.js?v=62';
 
 const esc = t => String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const $ = id => document.getElementById(id);
@@ -182,12 +182,13 @@ async function completarEnSegundoPlano() {
 
 // Pestañas arriba del CRM: tablero principal (email marketing y demás) | Potenciales redes sociales | Prospección
 window.crmVista = function (v) {
-  const vistas = { principal: 'crmPrincipal', redes: 'crmRedes', prospeccion: 'crmProspeccion', interesados: 'crmInteresados', euforia: 'crmEuforia', seguidores: 'crmSeguidores' }, tabs = { principal: 'crmTabPrincipal', redes: 'crmTabRedes', prospeccion: 'crmTabProsp', interesados: 'crmTabInt', euforia: 'crmTabEu', seguidores: 'crmTabSeg' };
+  const vistas = { principal: 'crmPrincipal', redes: 'crmRedes', prospeccion: 'crmProspeccion', interesados: 'crmInteresados', euforia: 'crmEuforia', whatsapp: 'crmWhatsapp', seguidores: 'crmSeguidores' }, tabs = { principal: 'crmTabPrincipal', redes: 'crmTabRedes', prospeccion: 'crmTabProsp', interesados: 'crmTabInt', euforia: 'crmTabEu', whatsapp: 'crmTabWa', seguidores: 'crmTabSeg' };
   Object.keys(vistas).forEach(k => { $(vistas[k]).classList.toggle('hidden', k !== v); $(tabs[k]).classList.toggle('active', k === v); });
   if (v === 'redes') window.cargarPotenciales();
   if (v === 'prospeccion' && window.cargarProspeccion) window.cargarProspeccion();
   if (v === 'interesados' && window.cargarInteresados) window.cargarInteresados();
   if (v === 'euforia' && window.cargarEuforiaUgc) window.cargarEuforiaUgc();
+  if (v === 'whatsapp' && window.cargarWhatsapp) window.cargarWhatsapp();
   if (v === 'seguidores' && window.cargarSeguidores) window.cargarSeguidores();
 };
 

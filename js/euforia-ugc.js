@@ -1,7 +1,7 @@
 // «Euforia UGC» dentro del CRM del admin: prospectos a los que se les propone contratar creadoras de contenido de Euforia
 // (y acceder a la base de más de 300 creadoras). REGLA: nada de acá contacta a nadie. «Mail enviado» / «WhatsApp enviado» son datos
 // que se anotan a mano; el envío real lo hace una persona por fuera del Hub.
-import { getEuforiaUgc, crearEuforiaUgc, guardarEuforiaUgc, borrarEuforiaUgc, notaEuforiaUgc } from './data.js?v=61';
+import { getEuforiaUgc, crearEuforiaUgc, guardarEuforiaUgc, borrarEuforiaUgc, notaEuforiaUgc } from './data.js?v=62';
 
 const esc = t => String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const $ = id => document.getElementById(id);

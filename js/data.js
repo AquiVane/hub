@@ -1109,6 +1109,19 @@ export async function saveLead(lead) {
 }
 
 // Seguimiento comercial de los leads (22/12): eventos registrados a mano, «a quién le escribo hoy» y resumen del embudo. Nada de esto envía mensajes.
+// ── WhatsApp Business en el CRM (bandeja): nada se envía solo, solo cuando una persona aprieta «Enviar» ──
+export async function waEstado() { return rawApi('GET', '/admin/whatsapp'); }
+export async function waGuardarConfig(body) { return rawApi('POST', '/admin/whatsapp/config', body); }
+export async function waBorrarConfig() { return rawApi('DELETE', '/admin/whatsapp/config'); }
+export async function waConversaciones() { return rawApi('GET', '/admin/whatsapp/conversaciones'); }
+export async function waConversacion(id) { return rawApi('GET', `/admin/whatsapp/conversaciones/${encodeURIComponent(id)}`); }
+export async function waLeido(id) { return rawApi('POST', `/admin/whatsapp/conversaciones/${encodeURIComponent(id)}/leido`, {}); }
+export async function waEnviar(id, texto) { return rawApi('POST', `/admin/whatsapp/conversaciones/${encodeURIComponent(id)}/enviar`, { texto }); }
+export async function waArchivo(mediaId) {   // archivo que mandó la persona (se baja con la sesión del admin, no es un link público)
+  const r = await fetch(WORKER_URL + '/admin/whatsapp/media/' + encodeURIComponent(mediaId), { headers: { Authorization: `Bearer ${getSessionToken()}` } });
+  if (!r.ok) { const j = await r.json().catch(() => ({})); throw new Error(j.error || 'No se pudo bajar el archivo (' + r.status + ')'); }
+  return r.blob();
+}
 export async function eventoLead(id, body) { if (DEMO_MODE) return { ok: true }; return rawApi('POST', `/admin/leads/${encodeURIComponent(id)}/evento`, body); }
 export async function getLeadsHoy() { if (DEMO_MODE) return { items: [], total: 0 }; return rawApi('GET', '/admin/leads/hoy'); }
 export async function getEmbudoLeads(desde, hasta) { if (DEMO_MODE) return { hitos: {} }; return rawApi('GET', '/admin/leads/embudo?' + new URLSearchParams({ ...(desde ? { desde } : {}), ...(hasta ? { hasta } : {}) })); }
