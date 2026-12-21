@@ -1921,3 +1921,20 @@ body.embed #embed-tabs .tab-btn { flex: 1 1 0; min-width: 0; text-align: center;
 .pro-aviso { display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; margin:10px 0 4px; padding:10px 12px; border-radius:10px; background:rgba(251,146,60,.14); border:1px solid #fb923c; color:var(--text); font-size:13px; }
 .pro-aviso .btn { white-space:nowrap; }
 @media (max-width:700px) { .pro-aviso .btn { width:100%; justify-content:center; padding:10px; } }
+
+/* ── Barras de desplazamiento visibles y siempre a la vista (22/12/2026, pedido de Vaneh: notebook táctil, con el mouse no podía correr
+   las tablas/tableros hacia el costado) ───────────────────────────────────────────────────────────────────────────────────────
+   Antes la barra era de 6 px, casi transparente y, en un tablero largo, quedaba al final de la página (fuera de pantalla).
+   Ahora: barras de 14 px con riel visible (claro y oscuro); el tablero de CRM Leads se limita al alto de la ventana (su barra horizontal
+   queda siempre a la vista) y las tablas anchas muestran una barra flotante abajo de la pantalla (js/barra-horizontal.js). Shift + rueda también corre. */
+* { scrollbar-width: auto; scrollbar-color: rgba(100,116,139,.65) rgba(148,163,184,.22); }
+::-webkit-scrollbar { width: 14px; height: 14px; }
+::-webkit-scrollbar-track { background: rgba(148,163,184,.22); border-radius: 8px; }
+::-webkit-scrollbar-thumb { background: rgba(100,116,139,.65); border-radius: 8px; border: 3px solid transparent; background-clip: padding-box; min-width: 40px; min-height: 40px; }
+::-webkit-scrollbar-thumb:hover { background: rgba(71,85,105,.85); background-clip: padding-box; }
+::-webkit-scrollbar-corner { background: transparent; }
+.tabs::-webkit-scrollbar, .pro-chips::-webkit-scrollbar { height: 8px; }
+@media (min-width: 769px) {
+  /* Tablero de CRM Leads (y los demás tableros): alto limitado a la ventana, con barras vertical y horizontal siempre visibles. */
+  .kanban-board { overflow: auto; max-height: calc(100vh - 250px); min-height: 280px; padding-bottom: 4px; }
+}
