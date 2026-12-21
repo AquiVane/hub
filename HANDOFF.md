@@ -1337,3 +1337,6 @@ Bug (desde el 18/11, commit a586a6a): en los modales de tarea del admin (Mis Tar
 
 ## 22/12 — CRM → pestaña «WhatsApp» (rama `claude/whatsapp-bandeja`, NO mergear antes de desplegar `marketing-hub`)
 - `js/whatsapp.js` (`?v=1`), pestaña `crmTabWa`/`crmWhatsapp` en admin/index.html, estilos `.wa-*` al final de css/style.css, `data.js ?v=62` (waEstado, waGuardarConfig, waConversaciones, waConversacion, waLeido, waEnviar, waArchivo). Sin conectar muestra una guía paso a paso y el formulario (ID del número, token, clave secreta); conectado: lista de chats (con no leídos) + chat con burbujas, ticks de estado, archivos que se bajan al tocar, caja de respuesta (Ctrl+Enter) que se bloquea con el motivo fuera de las 24 h. Se actualiza sola (lista 15 s, chat 8 s, solo con la pestaña visible). Mobile: una columna (lista o chat con «←»). Detalle y reglas en el HANDOFF de `cosmart-workers` (22/12).
+
+## 22/12 — CRM Leads: número de lead (#N), total y búsqueda por número (rama `claude/crm-numero-leads`, NO mergear antes de desplegar `marketing-hub`)
+- Cada tarjeta muestra su número (#N, insignia azul) y el título de la ficha dice «Editar lead #N». Al lado de los filtros: «N leads en total» (o «X de N» si hay filtro). La búsqueda acepta #número (coincidencia exacta). Detalle en el HANDOFF de `cosmart-workers` (22/12).
