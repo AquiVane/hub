@@ -34,14 +34,22 @@ export function renderTranscriptor(content, ctx) {
     </div>`;
   const $ = id => content.querySelector('#' + id);
 
+  // Registro tal como se guarda: sin banderas transitorias. Un «ok» no lleva estado ni error (formato de siempre, no cambia lo ya guardado);
+  // un fallido guarda estado «error» y el detalle.
+  function aRegistro({ estado: est, cargando: _c, bajando: _b, guardando: _g, traduciendo: _t, error: err, ...r }) {
+    return est === 'error' ? { ...r, estado: 'error', error: String(err || 'No se pudo transcribir.').slice(0, 400) } : r;
+  }
+  const idNuevo = () => 't' + Date.now() + Math.random().toString(36).slice(2, 6);
   // ── Persistencia (se mezcla con lo guardado para no pisar lo que haya hecho otra pestaña) ──
   async function guardar() {
     try {
       const guardados = await getListaTipo(clientId, TIPO);
-      const locales = items.filter(i => i.estado === 'ok' && i.id);
+      // Se guardan los listos Y los que dieron error (con su link, el detalle y el estado), para poder reintentarlos tras recargar.
+      // Los que están transcribiéndose en este momento no se guardan: si se corta la página, queda lo que había (o nada).
+      const locales = items.filter(i => (i.estado === 'ok' || i.estado === 'error') && i.id);
       const ids = new Set(locales.map(i => i.id));
       const resto = guardados.filter(g => g && g.id && !ids.has(g.id) && !borrados.has(g.id));
-      const lista = [...locales.map(({ estado: _e, cargando: _c, bajando: _b, guardando: _g, traduciendo: _t, error: _er, ...r }) => r), ...resto]
+      const lista = [...locales.map(aRegistro), ...resto]
         .sort((a, b) => String(b.fecha || '').localeCompare(String(a.fecha || ''))).slice(0, 300);
       await saveListaTipo(clientId, TIPO, lista);
     } catch (e) { /* si no se puede guardar, el resultado queda en pantalla igual */ }
@@ -121,7 +129,7 @@ export function renderTranscriptor(content, ctx) {
           ${it.texto && !it.contenidoId ? `<button class="btn btn-secondary btn-sm" data-a="contenido" data-i="${i}" ${it.guardando ? 'disabled' : ''}>${it.guardando ? 'Preparando…' : '➕ Pasar a contenido'}</button>` : ''}
           ${it.contenidoId ? `<span class="badge" style="white-space:normal;text-align:left;">✓ Ya está en Contenidos${it.titulo ? ': <strong>' + esc(it.titulo) + '</strong>' : ''}</span>` : ''}
           ${it.estado !== 'cargando' ? `<button class="btn btn-ghost btn-sm" data-a="bajar" data-i="${i}" ${it.bajando ? 'disabled' : ''} title="Baja el video para ver cómo está editado (gasta 1 uso)">${it.bajando ? 'Bajando…' : '⬇ Descargar video'}</button>
-          <button class="btn btn-ghost btn-sm" data-a="repetir" data-i="${i}">Volver a transcribir</button>
+          <button class="btn ${it.estado === 'error' ? 'btn-primary' : 'btn-ghost'} btn-sm" data-a="repetir" data-i="${i}">${it.estado === 'error' ? '↻ Reintentar' : 'Volver a transcribir'}</button>
           <button class="btn btn-ghost btn-sm" style="color:#d64545;" data-a="quitar" data-i="${i}">🗑 Quitar</button>` : ''}
         </div>
       </div>`).join('');
@@ -133,8 +141,12 @@ export function renderTranscriptor(content, ctx) {
     try {
       const r = await transcribirReel(it.url, clientId);
       it.texto = r.texto; it.idioma = r.idioma; it.traduccion = ''; it.estado = 'ok';
-      it.id = it.id || ('t' + Date.now() + Math.random().toString(36).slice(2, 6)); it.fecha = new Date().toISOString();
-    } catch (e) { it.estado = 'error'; it.error = e.message || 'No se pudo transcribir.'; pintar(); return cargarEstado(); }
+      it.id = it.id || idNuevo(); it.fecha = new Date().toISOString(); delete it.error;
+    } catch (e) {
+      // El fallido también se guarda (mismo registro si ya existía: reintentar no duplica) para que sobreviva a recargar y se pueda reintentar.
+      it.estado = 'error'; it.error = e.message || 'No se pudo transcribir.'; it.id = it.id || idNuevo(); it.fecha = it.fecha || new Date().toISOString();
+      pintar(); guardar(); return cargarEstado();
+    }
     pintar();
     it.traduciendo = true; pintar();
     try { const es = await textoEnEspanol(it.texto, it.idioma, clientId); if (es.traducido) it.traduccion = es.texto; } catch (e) { /* queda el botón Traducir */ }
@@ -146,8 +158,9 @@ export function renderTranscriptor(content, ctx) {
     if (estado && estado.fuente === 'ninguna') return alert('Primero cargá tu clave gratuita de RapidAPI (arriba).');
     if (links.length > 20 && !confirm(`Vas a transcribir ${links.length} links y se usan ${links.length} pedidos de tu plan. ¿Seguimos?`)) return;
     $('trc-btn').disabled = true;
-    const nuevos = links.map(url => ({ url, estado: 'cargando' }));
-    items.unshift(...nuevos); $('trc-links').value = ''; $('trc-cuenta').textContent = '0 links detectados'; pintar();
+    // Un link que ya está como «Error» se reintenta sobre ese mismo registro (no se crea otro).
+    const nuevos = links.map(url => { const prev = items.find(x => x.estado === 'error' && x.url === url); if (prev) { prev.estado = 'cargando'; prev.error = ''; return prev; } return { url, estado: 'cargando' }; });
+    items.unshift(...nuevos.filter(n => !items.includes(n))); $('trc-links').value = ''; $('trc-cuenta').textContent = '0 links detectados'; pintar();
     for (const it of nuevos) await correr(it);
     $('trc-btn').disabled = false;
   }
@@ -191,7 +204,7 @@ export function renderTranscriptor(content, ctx) {
 
   // Carga inicial: historial guardado + estado de la clave
   (async () => {
-    try { items = (await getListaTipo(clientId, TIPO)).filter(g => g && g.id).map(g => ({ ...g, estado: 'ok' })); } catch (e) { items = []; }
+    try { items = (await getListaTipo(clientId, TIPO)).filter(g => g && g.id).map(g => g.estado === 'error' ? { ...g, estado: 'error', error: g.error || 'No se pudo transcribir.' } : { ...g, estado: 'ok' }); } catch (e) { items = []; }
     cargado = true; pintar();
   })();
   cargarEstado();
