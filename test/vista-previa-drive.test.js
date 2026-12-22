@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { driveId, miniaturaDrive, vistaPreviaHtml, esCarpetaDrive, carpetaId } from '../js/vista-previa-drive.js';
+import { driveId, miniaturaDrive, vistaPreviaHtml, esCarpetaDrive, carpetaId, instagramDe, embedInstagram } from '../js/vista-previa-drive.js';
 const ID = '1AbCdEfGhIjKlMnOpQrStUv_-9';
 
 test('reconoce los formatos de link de archivo de Drive', () => {
@@ -24,4 +24,10 @@ test('carrusel: una carpeta de Drive se reconoce y se muestra como grilla; nada 
   assert.equal(carpetaId(`https://drive.google.com/drive/folders/${ID}?usp=sharing`), ID); assert.equal(carpetaId(`https://drive.google.com/drive/u/1/folders/${ID}`), ID);
   assert.equal(carpetaId(`https://evil.example/drive/folders/${ID}`), ''); assert.equal(carpetaId(`https://drive.google.com/file/d/${ID}/view`), ''); assert.equal(carpetaId('https://drive.google.com/drive/folders/x'), '');
   assert.doesNotMatch(vistaPreviaHtml('https://drive.google.com/drive/folders/' + ID + '?x="><script>'), /<script>/);
+});
+
+test('Instagram: reels, posts y tv se reconocen y se muestran con el embed oficial; otros sitios no', () => {
+  for (const [u, e] of [['https://www.instagram.com/reel/C8abcDEF123/', 'https://www.instagram.com/reel/C8abcDEF123/embed/'], ['https://instagram.com/reels/C8abcDEF123/?igsh=xyz', 'https://www.instagram.com/reel/C8abcDEF123/embed/'], ['https://www.instagram.com/p/C8abcDEF123/', 'https://www.instagram.com/p/C8abcDEF123/embed/'], ['https://www.instagram.com/cuenta.demo/reel/C8abcDEF123/', 'https://www.instagram.com/reel/C8abcDEF123/embed/'], ['https://www.instagram.com/tv/C8abcDEF123/', 'https://www.instagram.com/reel/C8abcDEF123/embed/']]) assert.equal(embedInstagram(u), e, u);
+  for (const u of ['https://www.instagram.com/cuenta.demo/', 'https://instagram.com.evil.example/reel/C8abcDEF123/', 'https://evil.example/instagram.com/reel/C8abcDEF123/', 'javascript:alert(1)', '']) assert.equal(instagramDe(u), null, u);
+  const h = vistaPreviaHtml('https://www.instagram.com/reel/C8abcDEF123/?x="><script>'); assert.match(h, /<iframe src="https:\/\/www\.instagram\.com\/reel\/C8abcDEF123\/embed\/"/); assert.doesNotMatch(h, /<script>/);
 });

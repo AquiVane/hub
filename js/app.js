@@ -3,7 +3,9 @@ import { montarConectorClaude } from './claude-conector.js?v=1';
 import { montarEstadisticas } from './estadisticas.js?v=4';
 import { renderTranscriptor } from './transcriptor.js?v=5';
 import { acomodarUbicFormato, ESTADOS_CONT, ESTADOS_EN_CURSO, tipoPieza, tipoDe, estadosPara, normEstado, normContenidos, convertirEstado, estadoClase, estadoColor, opcionesEstado, aplicarEstadosSelect } from './estados.js?v=1';
-import { vistaPreviaHtml, MENSAJE_SIN_VISTA } from './vista-previa-drive.js?v=1';
+import { vistaPreviaHtml, MENSAJE_SIN_VISTA } from './vista-previa-drive.js?v=2';
+import { montarVistaPreviaHover } from './vista-previa-hover.js?v=1';
+montarVistaPreviaHover();
 import './kanban-movil.js?v=1'; // Kanban en celular: barra de estados, botones y arrastre con el dedo
 import { montarPlay, montarPlayBoton, detenerPlay, armarNarracionReporte, armarNarracionDashboard } from './play.js?v=2';
 import {
@@ -2404,7 +2406,7 @@ function bancoRowHtml(c) {
       </td>
       <td style="font-size:12px;">${Array.isArray(c.formato)?c.formato.join(', '):(c.formato||'')}</td>
       <td style="font-size:12px;">${c.eje||''}</td>
-      <td>${firstLink(c.linkDrive) ? `<a class="drive-link" href="${firstLink(c.linkDrive)}" target="_blank" onclick="event.stopPropagation()" title="${firstLink(c.linkDrive)}">↗</a>` : ''}</td>
+      <td>${firstLink(c.linkDrive) ? `<a class="drive-link" href="${firstLink(c.linkDrive)}" target="_blank" onclick="event.stopPropagation()" title="${firstLink(c.linkDrive)}" data-vp="${escapeHtml(firstLink(c.linkDrive))}">↗</a>` : ''}</td>
       <td class="text-sm text-muted" style="max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(c.notas||'')}</td>
       <td onclick="event.stopPropagation()" style="white-space:nowrap;">
         ${c.estado === 'En revisión' ? `

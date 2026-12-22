@@ -21,11 +21,21 @@ export function carpetaId(url) {
 export const miniaturaDrive = (url, ancho = 480) => { const id = driveId(url); return id ? `https://drive.google.com/thumbnail?id=${id}&sz=w${Math.max(100, Math.min(1000, ancho | 0))}` : ''; };
 
 const esc = t => String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+// Reel / post / video de Instagram: { tipo, codigo } o null. Se muestra con el embed oficial (no hace falta clave de Instagram).
+export function instagramDe(url) {
+  let u; try { u = new URL(String(url || '').trim()); } catch (e) { return null; }
+  if (!/^https?:$/.test(u.protocol) || !/^(www\.)?(instagram\.com|instagr\.am)$/i.test(u.hostname)) return null;
+  const m = u.pathname.match(/\/(?:[\w.]+\/)?(reels?|p|tv)\/([\w-]{5,})/i); if (!m) return null;
+  return { tipo: m[1].toLowerCase() === 'p' ? 'p' : 'reel', codigo: m[2] };
+}
+export const embedInstagram = url => { const i = instagramDe(url); return i ? `https://www.instagram.com/${i.tipo}/${i.codigo}/embed/` : ''; };
 // HTML de la vista previa de UN link ('' si no hay nada que mostrar). El <img> avisa con vpDriveError si Drive no la entrega.
 export function vistaPreviaHtml(url) {
   const t = String(url || '').trim(); if (!t) return '';
   const mini = miniaturaDrive(t);
   if (mini) return `<a href="${esc(t)}" target="_blank" rel="noopener" class="dl-vp-a" title="Abrir en Drive"><img src="${esc(mini)}" alt="Vista previa" loading="lazy" referrerpolicy="no-referrer" onerror="vpDriveError(this)"></a>`;
+  const ig = embedInstagram(t);
+  if (ig) return `<div class="dl-vp-ig"><iframe src="${esc(ig)}" loading="lazy" scrolling="no" referrerpolicy="no-referrer" title="Vista previa de Instagram"></iframe></div><a href="${esc(t)}" target="_blank" rel="noopener" class="dl-vp-msg">Si no se ve, la cuenta es privada o Instagram no deja mostrarla acá. Abrir ↗</a>`;
   const car = carpetaId(t);   // carrusel: la carpeta con todas las láminas se muestra como grilla de miniaturas (Drive la ofrece para incrustar)
   if (car) return `<div class="dl-vp-car"><iframe src="https://drive.google.com/embeddedfolderview?id=${car}#grid" loading="lazy" referrerpolicy="no-referrer" title="Vista previa de la carpeta"></iframe></div><a href="${esc(t)}" target="_blank" rel="noopener" class="dl-vp-msg">Carpeta de Drive (carrusel): si no se ven las láminas, compartila como «Cualquiera con el enlace». Abrir ↗</a>`;
   if (esCarpetaDrive(t)) return '<span class="dl-vp-msg">Es una carpeta de Drive: pegá el link del archivo para ver su vista previa.</span>';
