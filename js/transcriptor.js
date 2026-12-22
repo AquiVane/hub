@@ -58,7 +58,8 @@ export function renderTranscriptor(content, ctx) {
     if (!estado) { chip.style.display = 'none'; cfg.innerHTML = '<span class="text-muted text-sm">No se pudo leer el estado del Transcriptor. Probá recargar.</span>'; return; }
     const sinClave = estado.fuente === 'ninguna';
     chip.style.display = sinClave ? 'none' : '';
-    if (!sinClave) chip.textContent = `📊 ${estado.usados} / ${estado.limite} usos · quedan ${Math.max(0, estado.limite - estado.usados)} · reinicia el ${String(estado.reinicia || '').split('-').reverse().slice(0, 2).join('/')}`;
+    if (!sinClave && estado.fuente === 'agencia') chip.textContent = `📊 Este mes: ${estado.usadosMes} de ${estado.limiteMes} transcripciones`;
+    else if (!sinClave) chip.textContent = `📊 ${estado.usados} / ${estado.limite} usos · quedan ${Math.max(0, estado.limite - estado.usados)} · reinicia el ${String(estado.reinicia || '').split('-').reverse().slice(0, 2).join('/')}`;
     const quien = estado.fuente === 'cliente' ? 'Usás tu propia clave gratuita de RapidAPI.' : estado.fuente === 'agencia' ? 'Usás la clave de tu agencia.' : estado.fuente === 'cosmart' ? 'Usás la clave de COSMART.' : '';
     const puedeAg = !!estado.puedeAgencia;
     cfg.innerHTML = `
