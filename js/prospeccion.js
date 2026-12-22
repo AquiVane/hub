@@ -1,16 +1,12 @@
 // «Prospección» dentro del CRM: negocios a los que se les va a proponer algo (separado de Potenciales redes sociales y del email marketing).
 // REGLA: nada de acá contacta a nadie. «Enviado» es un dato que se anota a mano; el envío real lo hace una persona por fuera del Hub.
+import { ESTADOS, DEMO, PREP, PRIO, CANAL, CAB_EXPORT, filaExport, filasDesdeCsv, plantillaCsv } from './prospeccion-csv.js?v=1';
 import { getProspectos, crearProspecto, guardarProspecto, borrarProspecto, notaProspecto, importarProspectos, convertirProspecto, getAllClients } from './data.js?v=63';
 
 const esc = t => String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const $ = id => document.getElementById(id);
 const urlOk = u => /^https?:\/\//i.test(u || '') ? u : '';
-const ESTADOS = [['por_verificar', 'Por verificar'], ['analizado', 'Analizado'], ['propuesta_preparada', 'Propuesta preparada'], ['demo_lista', 'Demo lista'], ['enviado', 'Enviado'], ['respondio', 'Respondió'], ['en_conversacion', 'En conversación'], ['ganado', 'Ganado'], ['perdido', 'Perdido'], ['no_contactar', 'No contactar']];
 const COLOR = { por_verificar: '#94a3b8', analizado: '#38bdf8', propuesta_preparada: '#a78bfa', demo_lista: '#2dd4bf', enviado: '#f59e0b', respondio: '#fb923c', en_conversacion: '#60a5fa', ganado: '#22c55e', perdido: '#ef4444', no_contactar: '#f87171' };
-const DEMO = [['sin_demo', 'Sin demo'], ['encargada', 'Demo encargada'], ['lista', 'Demo lista']];
-const PREP = [['sin_empezar', 'Sin empezar'], ['en_curso', 'En curso'], ['lista', 'Lista']];
-const PRIO = [['alta', 'Alta'], ['media', 'Media'], ['baja', 'Baja']];
-const CANAL = [['', '—'], ['whatsapp', 'WhatsApp'], ['email', 'Email'], ['instagram', 'Instagram'], ['facebook', 'Facebook'], ['llamada', 'Llamada'], ['presencial', 'Presencial'], ['otro', 'Otro']];
 const nom = (lista, v) => (lista.find(x => x[0] === v) || [0, v || '—'])[1];
 let items = [], resumen = {}, total = 0, cargado = false, actual = null, filtroEstado = '', timer = null, importPlan = null, importItems = null;
 
@@ -141,37 +137,45 @@ window.proConvCrear = async function () {
 window.proConvVincular = async function () { const id = $('proConvSel').value; if (!id) { $('proConvErr').textContent = 'Elegí el cliente.'; return; } await convertir({ modo: 'vincular', clientId: id }); };
 
 // ── Importar (vista previa → aplicar) ──────────────────────────────────
-function csvAFilas(txt) {
-  const filas = []; let f = [], c = '', q = false;
-  for (let i = 0; i < txt.length; i++) {
-    const ch = txt[i];
-    if (q) { if (ch === '"' && txt[i + 1] === '"') { c += '"'; i++; } else if (ch === '"') q = false; else c += ch; }
-    else if (ch === '"') q = true; else if (ch === ',' || ch === ';') { f.push(c); c = ''; } else if (ch === '\n') { f.push(c); filas.push(f); f = []; c = ''; } else if (ch !== '\r') c += ch;
-  }
-  if (c || f.length) { f.push(c); filas.push(f); }
-  const [cab, ...resto] = filas.filter(r => r.some(x => x.trim())); if (!cab) return [];
-  return resto.map(r => Object.fromEntries(cab.map((h, i) => [h.trim(), (r[i] || '').trim()])));
-}
 window.proImportar = function () { importPlan = null; importItems = null; $('proImpPrev').innerHTML = ''; $('proImpAplicar').style.display = 'none'; $('proImpErr').textContent = ''; $('proImpFile').value = ''; $('proImpModal').classList.remove('hidden'); };
 window.proImpCerrar = function () { $('proImpModal').classList.add('hidden'); };
-async function vistaPrevia(filas) {
+// Lo que se va a cargar de cada fila (contacto, vertical, estado y notas), para revisarlo ANTES de confirmar y no confiar solo en el nombre.
+function detalleFila(it) {
+  if (!it || typeof it !== 'object') return '';
+  const cont = [it.whatsapp, it.emailComercial, it.instagram, it.sitio].filter(Boolean).slice(0, 2).join(' · ');
+  const est = it.estado ? nom(ESTADOS, it.estado) : 'Por verificar (nueva)';
+  const nota = it.notas ? String(it.notas).replace(/\s+/g, ' ').slice(0, 90) + (String(it.notas).length > 90 ? '…' : '') : '';
+  return `<div class="text-muted" style="font-size:12px;line-height:1.5;">Contacto: ${cont ? esc(cont) : '<i>sin dato</i>'} · Vertical: ${it.vertical ? esc(it.vertical) : '<i>sin dato</i>'} · Estado: ${esc(est)}${nota ? ' · Notas: ' + esc(nota) : ''}</div>`;
+}
+async function vistaPrevia(filas, extra) {
   importItems = filas; $('proImpErr').textContent = ''; $('proImpPrev').innerHTML = '<p class="text-muted text-sm">Calculando…</p>';
   try {
     const r = await importarProspectos(filas, false); importPlan = r;
     const s = r.resumen, ETQ = { nueva: ['Nueva', '#22c55e'], actualiza: ['Actualiza', '#f59e0b'], sin_cambios: ['Sin cambios', '#94a3b8'], omitida: ['Omitida', '#ef4444'] };
-    $('proImpPrev').innerHTML = `<p style="font-size:13px;margin:0 0 8px;"><b>${s.nuevas}</b> nuevas · <b>${s.actualizadas}</b> se actualizan · <b>${s.sinCambios}</b> sin cambios · <b>${s.omitidas}</b> omitidas. <span class="text-muted">Esto es solo una vista previa: todavía no se guardó nada.</span></p>
-      <div style="max-height:34vh;overflow:auto;border:1px solid var(--border);border-radius:8px;">${r.plan.map(x => { const [t, c] = ETQ[x.accion] || ['', '#94a3b8']; return `<div class="pro-h"><span class="pro-tag" style="--c:${c}">${t}</span> <b>${esc(x.negocio || 'Fila ' + x.fila)}</b>${x.motivo ? ' · ' + esc(x.motivo) : ''}${x.cambios ? `<div class="text-muted" style="font-size:12px;">${x.cambios.map(k => esc(k.campo)).join(', ')}</div>` : ''}${x.protegidos && x.protegidos.length ? `<div class="text-muted" style="font-size:12px;">Se respetan tus ediciones en: ${x.protegidos.map(esc).join(', ')}</div>` : ''}</div>`; }).join('')}</div>`;
+    $('proImpPrev').innerHTML = `<p style="font-size:13px;margin:0 0 8px;"><b>${s.nuevas}</b> nuevas · <b>${s.actualizadas}</b> se actualizan · <b>${s.sinCambios}</b> sin cambios · <b>${s.omitidas}</b> omitidas. <span class="text-muted">Esto es solo una vista previa: todavía no se guardó nada.</span></p>${avisosCsv(extra)}
+      <div style="max-height:34vh;overflow:auto;border:1px solid var(--border);border-radius:8px;">${r.plan.map(x => { const [t, c] = ETQ[x.accion] || ['', '#94a3b8']; return `<div class="pro-h"><span class="pro-tag" style="--c:${c}">${t}</span> <b>${esc(x.negocio || 'Fila ' + x.fila)}</b>${x.motivo ? ' · ' + esc(x.motivo) : ''}${detalleFila(filas[x.fila - 1])}${x.cambios ? `<div class="text-muted" style="font-size:12px;">${x.cambios.map(k => esc(k.campo)).join(', ')}</div>` : ''}${x.protegidos && x.protegidos.length ? `<div class="text-muted" style="font-size:12px;">Se respetan tus ediciones en: ${x.protegidos.map(esc).join(', ')}</div>` : ''}</div>`; }).join('')}</div>`;
     $('proImpAplicar').style.display = (s.nuevas || s.actualizadas) ? '' : 'none';
   } catch (e) { $('proImpPrev').innerHTML = ''; $('proImpErr').textContent = e.message || 'No se pudo calcular la vista previa.'; }
 }
+function avisosCsv(x) {
+  if (!x) return '';
+  const l = [];
+  if (x.noReconocidas && x.noReconocidas.length) l.push('Columnas que no reconozco y se ignoran: ' + x.noReconocidas.map(esc).join(', ') + '.');
+  (x.avisos || []).forEach(a => l.push(esc(a)));
+  return l.length ? `<p style="font-size:12px;margin:0 0 8px;color:#f59e0b;">${l.join('<br>')}</p>` : '';
+}
+window.proImpPlantilla = function () {
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([plantillaCsv()], { type: 'text/csv;charset=utf-8' })); a.download = 'plantilla-prospeccion.csv';
+  document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+};
 window.proImpArchivo = async function (inp) {
   const f = inp.files && inp.files[0]; if (!f) return;
   try {
-    const txt = await f.text(); let filas;
-    if (/\.json$/i.test(f.name)) { const j = JSON.parse(txt); filas = Array.isArray(j) ? j : j.items; } else filas = csvAFilas(txt);
-    if (!Array.isArray(filas) || !filas.length) throw new Error('El archivo no tiene filas. Usá .json o .csv con la primera fila de encabezados (negocio, rubro, ciudad, pais, sitio, whatsapp, …).');
-    await vistaPrevia(filas);
-  } catch (e) { $('proImpErr').textContent = e.message || 'No se pudo leer el archivo.'; }
+    const txt = await f.text(); let filas, extra = null;
+    if (/\.json$/i.test(f.name)) { const j = JSON.parse(txt); filas = Array.isArray(j) ? j : j.items; } else { const r = filasDesdeCsv(txt); filas = r.filas; extra = r; }
+    if (!Array.isArray(filas) || !filas.length) throw new Error('El archivo no tiene filas con datos. Usá la plantilla (botón «Descargar plantilla») o el Excel exportado de Prospección.');
+    await vistaPrevia(filas, extra);
+  } catch (e) { importItems = null; $('proImpPrev').innerHTML = ''; $('proImpAplicar').style.display = 'none'; $('proImpErr').textContent = e.message || 'No se pudo leer el archivo.'; }
 };
 window.proImpSemilla = async function () {
   try { const r = await fetch('../data/prospeccion-inicial.json?v=1'); if (!r.ok) throw new Error('No se encontró la lista inicial.'); const j = await r.json(); await vistaPrevia(j.items || []); }
@@ -190,8 +194,8 @@ window.proExcel = async function () {
   try {
     const d = await getProspectos({});
     if (!window.XLSX) await new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'https://unpkg.com/xlsx@0.18.5/dist/xlsx.full.min.js'; s.onload = res; s.onerror = () => rej(new Error('No se pudo cargar el generador de Excel.')); document.head.appendChild(s); });
-    const cab = ['Negocio', 'Rubro', 'Ciudad', 'País', 'Sitio', 'Instagram', 'WhatsApp', 'WhatsApp verificado', 'Email comercial', 'Email verificado', 'Fuente', 'Fecha fuente', 'Ya tiene', 'Oportunidad', 'Evidencia', 'Vertical', 'Oferta', 'Prioridad', 'Estado', 'Preparación', 'Demo', 'Demo verificada', 'Demo (link privado)', 'Fecha de envío', 'Canal de envío', 'Respuesta', 'Fecha de respuesta', 'Última fecha', 'Próxima acción', 'Fecha próxima acción', 'Notas', 'Cliente (id)'];
-    const filas = d.items.map(p => [p.negocio, p.rubro, p.ciudad, p.pais, p.sitio, p.instagram, p.whatsapp, p.whatsappVerificado ? 'Sí' : 'No', p.emailComercial, p.emailVerificado ? 'Sí' : 'No', p.fuente, p.fuenteFecha, p.tiene, p.oportunidad, p.evidencia, p.vertical, p.oferta, nom(PRIO, p.prioridad), nom(ESTADOS, p.estado), nom(PREP, p.preparacion), nom(DEMO, p.demoEstado), p.demoVerificada ? 'Sí' : 'No', p.demoUrl, p.envioFecha, nom(CANAL, p.envioCanal), p.respuestaTexto, p.respuestaFecha, p.ultimaFecha, p.proximaAccion, p.proximaAccionFecha, p.notas, p.clienteId]);
+    const cab = CAB_EXPORT;
+    const filas = d.items.map(filaExport);
     const ws = XLSX.utils.aoa_to_sheet([cab, ...filas]); const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'Prospección');
     XLSX.writeFile(wb, `prospeccion-${new Date(Date.now() - 3 * 3600000).toISOString().slice(0, 10)}.xlsx`); aviso(`Listo: ${filas.length} negocios.`);
   } catch (e) { aviso(e.message || 'No se pudo exportar.', true); }
