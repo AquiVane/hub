@@ -1340,3 +1340,9 @@ Bug (desde el 18/11, commit a586a6a): en los modales de tarea del admin (Mis Tar
 
 ## 22/12 — CRM Leads: número de lead (#N), total y búsqueda por número (rama `claude/crm-numero-leads`, NO mergear antes de desplegar `marketing-hub`)
 - Cada tarjeta muestra su número (#N, insignia azul) y el título de la ficha dice «Editar lead #N». Al lado de los filtros: «N leads en total» (o «X de N» si hay filtro). La búsqueda acepta #número (coincidencia exacta). Detalle en el HANDOFF de `cosmart-workers` (22/12).
+
+## 22/12 — Transcriptor para clientes y agencias (clave propia)
+- Panel del cliente (`app/` + `js/transcriptor.js`): sección **Transcriptor** (links → transcribe + traduce, pasar a contenido, descargar video, buscador, historial en la lista `transcripciones` del cliente). El botón Transcribir del formulario de contenido ahora lo ven todos y usa `/transcriptor/<clientId>/*`.
+- Cada **cliente** o **agencia** carga SU clave de RapidAPI (X-RapidAPI-Key, plan Basic gratis = 1.000/mes propios). Orden: clave del cliente → clave de la agencia → ninguna (error guiado). Un cliente de COSMART sin clave NO gasta la cuota de COSMART. COSMART admin sigue con las claves del worker (`_cosmart`).
+- Traducción: clave de Claude de la agencia (`_claude_api_key`) si existe (no para `_cosmart` de COSMART); si no, Llama de Cloudflare. Whisper corre en la cuenta de Cloudflare de COSMART (costo nuestro).
+- Pendiente: subir documento / cola del servidor solo existen en el admin de COSMART; la app Calendario (`apps-cosmart`) no lo tiene; auto-transcripción solo en Contenidos propios de COSMART; instalarlo ya en Germán y Martín = cargar su clave desde su panel.

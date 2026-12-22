@@ -1,6 +1,7 @@
 import { requireAuth, logoutUser, changePassword } from './auth.js';
 import { montarConectorClaude } from './claude-conector.js?v=1';
 import { montarEstadisticas } from './estadisticas.js?v=4';
+import { renderTranscriptor } from './transcriptor.js?v=1';
 import { acomodarUbicFormato, ESTADOS_CONT, ESTADOS_EN_CURSO, tipoPieza, tipoDe, estadosPara, normEstado, normContenidos, convertirEstado, estadoClase, estadoColor, opcionesEstado, aplicarEstadosSelect } from './estados.js?v=1';
 import './kanban-movil.js?v=1'; // Kanban en celular: barra de estados, botones y arrastre con el dedo
 import { montarPlay, montarPlayBoton, detenerPlay, armarNarracionReporte, armarNarracionDashboard } from './play.js?v=2';
@@ -20,7 +21,7 @@ import {
   getAlmacenamientoCliente, pagarEspacioMP, planPaypalEspacio, confirmarPaypalEspacio, cancelarEspacioCliente,
   getNotificaciones, actualizarNotificacion, transcribirReel, textoEnEspanol, ordenarTexto, guionConEspacio, getPlanLink, crearPlanLink, quitarPlanLink,
   optimizarCargaCliente
-} from './data.js?v=62';
+} from './data.js?v=63';
 import { masRecientePrimero } from './leads-orden.js?v=1';
 
 // HOSTED: este mismo módulo corre DENTRO de admin/index.html (sección "Contenidos propios"), en la
@@ -264,6 +265,7 @@ async function init() {
         document.getElementById('mobile-bottom-nav').style.display = 'none';
       }
       const EMBED_TABS = [['contenidos', 'Contenidos'], ['guiones', 'Guiones'], ['pauta', 'Pauta Digital'], ['dashboard', 'Dashboard'], ['links', 'Links'], ['archivos', 'Archivos']];
+      if (user.agencyId && user.agencyId !== 'cosmart') EMBED_TABS.push(['transcriptor', 'Transcriptor']); // agencias externas: su propio Transcriptor
       const tabBar = document.createElement('div');
       tabBar.id = 'embed-tabs';
       tabBar.className = 'tabs';
@@ -993,9 +995,10 @@ function renderSection(sec) {
   // Sincronizar bottom nav y FAB en mobile
   if (typeof updateBottomNav === 'function') updateBottomNav(sec);
   if (typeof updateFab === 'function') updateFab(sec);
-  const titles = { home: 'Inicio', dashboard: 'Dashboard Editorial', contenidos: 'Contenidos', guiones: 'Guiones', tareas: 'Tareas', pauta: 'Pauta Digital', links: HOSTED ? 'Links' : 'Links y Archivos', archivos: 'Archivos', web: 'Sitio Web', plan: 'Plan de ejecución', reportes: 'Reportes', instrucciones: 'Instrucciones', crm: 'CRM', estadisticas: 'Estadísticas' };
+  const titles = { home: 'Inicio', dashboard: 'Dashboard Editorial', contenidos: 'Contenidos', guiones: 'Guiones', tareas: 'Tareas', pauta: 'Pauta Digital', links: HOSTED ? 'Links' : 'Links y Archivos', archivos: 'Archivos', web: 'Sitio Web', plan: 'Plan de ejecución', reportes: 'Reportes', instrucciones: 'Instrucciones', crm: 'CRM', estadisticas: 'Estadísticas', transcriptor: 'Transcriptor' };
   const subs = { home: 'Resumen y prioridades del mes', dashboard: 'Calendario editorial y métricas de contenido', contenidos: 'Gestión de contenidos para redes sociales', guiones: 'Repositorio de guiones para grabar, vinculados o no a un contenido', tareas: 'Tareas internas del equipo', pauta: 'Campañas y métricas de pauta digital', links: 'Atajos rápidos y documentos clave del cliente', web: 'Gestión del sitio web: contenidos, arreglos y métricas', plan: 'Plan estratégico del cliente', reportes: 'Reportes mensuales de resultados', instrucciones: 'Guía de uso del Marketing Hub' };
   subs.crm = 'Contactos interesados en tu negocio, por etapa';
+  subs.transcriptor = 'Pegá un link de Instagram y obtené el guion del reel, traducido al español';
   subs.estadisticas = 'Cómo le va a tu Instagram: visualizaciones, seguidores y contenido';
   subs.archivos = 'Archivos subidos'; if (subs.links == null) subs.links = 'Atajos a tus recursos';
   document.getElementById('topbar-title').textContent = titles[sec];
@@ -1159,6 +1162,9 @@ function renderSection(sec) {
       actions.appendChild(btn);
     }
     renderReportes(content);
+  }
+  else if (sec === 'transcriptor') {
+    renderTranscriptor(content, { clientId });
   }
   else if (sec === 'instrucciones') {
     renderInstrucciones(content);
@@ -3549,7 +3555,7 @@ window.updateDriveLink = function(type, idx, val) {
     clearTimeout(_autoTransTimer);
     const u = String(val || '').trim();
     if (!/^https?:\/\/(www\.)?(instagram\.com|instagr\.am)\/(reels?|p|tv)\//i.test(u) || _autoTranscritos.has(u)) return;
-    if (user.agencyId && user.agencyId !== 'cosmart') return;
+    if (!esPropioAgencia || (user.agencyId && user.agencyId !== 'cosmart')) return; // automático solo en los Contenidos propios de COSMART; el resto usa el botón Transcribir
     _autoTransTimer = setTimeout(() => {
       const g = document.getElementById('cf-guion');
       if (!g || g.value.trim() || !(_refLinks || []).some(x => String(x || '').trim() === u)) return;
@@ -3823,11 +3829,11 @@ window.transcribirReferencia = async function(urlAuto) {
   const btn = document.getElementById('cf-transcribir'), txt = btn ? btn.textContent : '';
   if (btn) { btn.disabled = true; btn.textContent = 'Transcribiendo…'; }
   try {
-    const r = await transcribirReel(url);
+    const r = await transcribirReel(url, clientId);
     if (!r || !r.texto) throw new Error('No se pudo obtener el texto de ese video.');
     // Si el video no está en español, primero se traduce y es la traducción la que pasa al Guion (nunca la transcripción cruda).
     if (btn) btn.textContent = 'Traduciendo…';
-    const es = await textoEnEspanol(r.texto, r.idioma);
+    const es = await textoEnEspanol(r.texto, r.idioma, clientId);
     r.texto = es.texto;
     const g = document.getElementById('cf-guion');
     if (urlAuto && g.value.trim()) return; // automático: si mientras tanto se escribió un guion, no se pisa ni se agrega nada
@@ -3847,7 +3853,7 @@ window.hubNuevoContenidoDesde = function(datos, onGuardado) { openContenidoModal
 let _alGuardarContenido = null, _linkBorrador = '';
 window.openContenidoModal = function(defaults = {}) {
   defaults = defaults || {};
-  { const bt = document.getElementById('cf-transcribir'); if (bt) bt.style.display = (user.agencyId && user.agencyId !== 'cosmart') ? 'none' : ''; } // el transcriptor es solo de COSMART por ahora
+  // El botón Transcribir está para todos; cada cliente/agencia usa su propia clave de RapidAPI (se carga en la sección Transcriptor).
   editingContenido = defaults?.id ? STATE.contenidos.find(c => c.id === defaults.id) : null;
   _alGuardarContenido = defaults.onGuardado || null;
   clearTimeout(_autoTransTimer); _autoTranscritos.clear();
