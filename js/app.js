@@ -3,6 +3,10 @@ import { montarConectorClaude } from './claude-conector.js?v=1';
 import { montarEstadisticas } from './estadisticas.js?v=4';
 import { renderTranscriptor } from './transcriptor.js?v=6';
 import { acomodarUbicFormato, ESTADOS_CONT, ESTADOS_EN_CURSO, tipoPieza, tipoDe, estadosPara, normEstado, normContenidos, convertirEstado, estadoClase, estadoColor, opcionesEstado, aplicarEstadosSelect } from './estados.js?v=1';
+import { vistaPreviaHtml, MENSAJE_SIN_VISTA } from './vista-previa-drive.js?v=3';
+import { montarVistaPreviaHover } from './vista-previa-hover.js?v=2';
+montarVistaPreviaHover();
+import { ENCABEZADOS_ASIGNADO, resolverAsignado } from './importar-asignado.js?v=1';
 import './kanban-movil.js?v=1'; // Kanban en celular: barra de estados, botones y arrastre con el dedo
 import { montarPlay, montarPlayBoton, detenerPlay, armarNarracionReporte, armarNarracionDashboard } from './play.js?v=2';
 import {
@@ -2403,7 +2407,7 @@ function bancoRowHtml(c) {
       </td>
       <td style="font-size:12px;">${Array.isArray(c.formato)?c.formato.join(', '):(c.formato||'')}</td>
       <td style="font-size:12px;">${c.eje||''}</td>
-      <td>${firstLink(c.linkDrive) ? `<a class="drive-link" href="${firstLink(c.linkDrive)}" target="_blank" onclick="event.stopPropagation()" title="${firstLink(c.linkDrive)}">↗</a>` : ''}</td>
+      <td>${firstLink(c.linkDrive) ? `<a class="drive-link" href="${firstLink(c.linkDrive)}" target="_blank" onclick="event.stopPropagation()" aria-label="Abrir la pieza terminada" data-vp="${escapeHtml(firstLink(c.linkDrive))}">↗</a>` : ''}</td>
       <td class="text-sm text-muted" style="max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(c.notas||'')}</td>
       <td onclick="event.stopPropagation()" style="white-space:nowrap;">
         ${c.estado === 'En revisión' ? `
@@ -3538,7 +3542,14 @@ function renderDriveLinks(type) {
       ${url ? `<a href="${url}" target="_blank" style="font-size:16px;color:var(--accent);white-space:nowrap;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;min-width:38px;min-height:38px;flex-shrink:0;" title="Abrir">↗</a>` : ''}
       <button type="button" onclick="removeDriveLink('${type}',${i})" style="background:none;border:none;color:#94a3b8;cursor:pointer;font-size:16px;line-height:1;padding:0 2px;" title="Quitar">×</button>
     </div>
+    <div class="dl-vp" id="dl-vp-${type}-${i}">${vistaPreviaHtml(url)}</div>
   `).join('');
+}
+// Vista previa (primer cuadro / imagen / carpeta de carrusel) de cada link de Drive; se actualiza al pegar o editar sin rearmar los campos.
+let _vpTimer = {};
+function refrescarVistaPrevia(type, idx, val) {
+  clearTimeout(_vpTimer[type + idx]);
+  _vpTimer[type + idx] = setTimeout(() => { const el = document.getElementById(`dl-vp-${type}-${idx}`); if (el) el.innerHTML = vistaPreviaHtml(val); }, 450);
 }
 
 window.addDriveLink = function(type) {
@@ -3550,6 +3561,7 @@ let _autoTransTimer = null; const _autoTranscritos = new Set();
 window.updateDriveLink = function(type, idx, val) {
   if (type === 'drive') _driveLinks[idx] = val;
   else _refLinks[idx] = val;
+  refrescarVistaPrevia(type, idx, val);
   // Material bruto: al pegar el link de un reel, se transcribe y traduce solo y el texto en español va al Guion (si el Guion está vacío). Solo COSMART.
   if (type === 'ref') {
     clearTimeout(_autoTransTimer);
@@ -4522,6 +4534,7 @@ const IMPORT_HEADER_MAP = {
 
 // Columnas de los remix del Excel: "Remix 1 · Fecha / Link / Estado / Copy" (hasta 14 remix por fila).
 const REMIX_MAX = 14;
+ENCABEZADOS_ASIGNADO.forEach(h => { IMPORT_HEADER_MAP[h] = 'asignado'; });   // «Asignar a» (exportador) y «Asignado a» (plantilla) + variantes
 Array.from({ length: REMIX_MAX }, (_, i) => i + 1).forEach(n => { ['fecha', 'link', 'estado', 'copy'].forEach(c => { IMPORT_HEADER_MAP[`remix ${n} ${c}`] = `rx${n}_${c}`; }); });
 // Valores viejos de Objetivo / Eje / Tipo -> los vigentes (mismo criterio que el formulario de contenido).
 const _IMP_OBJ = { Engagement: 'Interacción', Alcance: 'Notoriedad', 'Conversión': 'Acción', 'Tráfico': 'Acción', Interaccion: 'Interacción', Accion: 'Acción' };
@@ -4591,18 +4604,15 @@ function importParsePauta(val) {
 // nombre o por email, sin importar mayúsculas/espacios.
 function importResolverAsignado(val) {
   const clienteComoAsignado = STATE.client.email ? { nombre: STATE.client.nombre || STATE.client.name || 'Cliente', email: STATE.client.email } : null;
-  const n = String(val || '').trim().toLowerCase();
   // Pedido de Vaneh (28/09): si la fila no trae "Asignar a", el responsable
   // por default de resolver ese contenido es el cliente mismo (antes
   // quedaba "sin asignar") -- no hace falta que cada fila del Excel
   // especifique explícitamente al cliente para que quede asignado a él.
-  if (!n) return clienteComoAsignado;
   const candidatos = [];
   if (clienteComoAsignado) candidatos.push(clienteComoAsignado);
   (STATE.client.usuarios || []).forEach(u => candidatos.push(u));
   _equipoDelCliente.forEach(c => candidatos.push(c));
-  const match = candidatos.find(c => (c.nombre || '').trim().toLowerCase() === n || (c.email || '').trim().toLowerCase() === n);
-  return match ? { email: match.email, nombre: match.nombre } : null;
+  return resolverAsignado(val, candidatos, clienteComoAsignado);   // nombre o email, sin importar tildes/mayúsculas
 }
 
 // ── Importar Excel: detectar si una fila ya existe y qué cambió ──────
@@ -7914,6 +7924,7 @@ function renderInstrucciones(container) {
         { icon:'map-pin', title:'Google Drive', color:'#ec4899', items:[
           'Usamos Google Drive para almacenar las piezas gráficas y videos.',
           '<strong>Pieza terminada:</strong> el archivo listo para publicar (podés agregar múltiples links).',
+          '<strong>Vista previa de las piezas:</strong> debajo de cada link de <em>Material de referencia / bruto</em> (Instagram o Drive) y de <em>Pieza terminada</em> (Drive) se ve la pieza: el primer cuadro del video, la imagen o la grilla de una carpeta (carrusel). En el Banco de contenidos, pasá el mouse por la flechita ↗ de la columna Drive para verla sin abrir el link. Para que Drive la muestre, el archivo tiene que estar compartido como "Cualquiera con el enlace" (o abrirse con una cuenta de Google con acceso); un reel de Instagram se ve solo si la cuenta es pública. En el celular la flechita abre el link.',
           '<strong>Material de referencia:</strong> fotos brutas, referencias, brief visual.',
           'Para linkear: abrí el archivo en Drive → botón derecho → "Copiar link" → pegalo en el campo.',
         ]},
