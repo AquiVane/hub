@@ -1974,3 +1974,9 @@ body.embed #embed-tabs .tab-btn { flex: 1 1 0; min-width: 0; text-align: center;
   .wa-volver { display:inline-flex; } .wa-msg { max-width:88%; }
 }
 .lead-num { display:inline-block; font-size:11px; font-weight:800; color:#fff; background:#1A4DAA; border-radius:6px; padding:1px 6px; margin-right:4px; vertical-align:1px; }
+
+/* Vista previa de links de Drive (material bruto / pieza terminada) */
+.dl-vp{margin:-2px 0 8px;} .dl-vp:empty{display:none;}
+.dl-vp-a{display:inline-block;max-width:100%;} .dl-vp-a img{display:block;max-width:100%;max-height:150px;border-radius:8px;border:1px solid var(--border);object-fit:cover;background:var(--surface-sunken);}
+.dl-vp-msg{display:block;font-size:11px;color:var(--text-muted);line-height:1.4;margin-top:4px;text-decoration:none;}
+.dl-vp-car iframe{width:100%;max-width:420px;height:170px;border:1px solid var(--border);border-radius:8px;background:var(--surface-sunken);}
