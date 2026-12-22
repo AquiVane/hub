@@ -1902,10 +1902,11 @@
   <div class="modal" style="max-width:640px;">
     <div class="modal-header"><h3>Importar negocios</h3><button class="modal-close" onclick="proImpCerrar()">×</button></div>
     <div class="modal-body">
-      <p style="font-size:13px;margin:0 0 10px;">Se puede repetir sin duplicar: si el negocio ya existe (mismo WhatsApp, email, Instagram, sitio o nombre+ciudad) solo se completan datos y <b>se respetan tus ediciones, el estado, la demo, el envío y las notas</b>. Primero ves la vista previa.</p>
+      <p style="font-size:13px;margin:0 0 10px;">Se puede repetir sin duplicar: si el negocio ya existe (mismo WhatsApp, email, Instagram, sitio o nombre+ciudad) solo se completan datos y <b>se respetan tus ediciones, el estado, la demo, el envío y las notas</b>. Primero ves la vista previa. Acepta el Excel que exporta Prospección guardado como <b>CSV</b> (coma o punto y coma, con o sin acentos y BOM), o la plantilla; la columna «Negocio» es obligatoria.</p>
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;align-items:center;">
         <input id="proImpFile" type="file" accept=".json,.csv" onchange="proImpArchivo(this)" style="max-width:100%;font-size:12px;">
         <button class="btn btn-secondary btn-sm" onclick="proImpSemilla()">Ver la lista inicial (22 negocios)</button>
+        <button class="btn btn-secondary btn-sm" onclick="proImpPlantilla()">Descargar plantilla (.csv)</button>
       </div>
       <div id="proImpPrev"></div>
       <p id="proImpErr" style="color:#ef4444;font-size:12px;margin:8px 0 0;min-height:16px;"></p>
@@ -11288,7 +11289,7 @@
 <script type="module" src="../js/euforia-ugc.js?v=1"></script>
 <script type="module" src="../js/whatsapp.js?v=1"></script>
 <script type="module" src="../js/presupuestos.js?v=2"></script>
-<script type="module" src="../js/prospeccion.js?v=4"></script>
+<script type="module" src="../js/prospeccion.js?v=5"></script>
 <script type="module" src="../js/interesados.js?v=2"></script>
 <script type="module" src="../js/seguidores-ig.js?v=5"></script>
 <script src="../js/refresh.js?v=1"></script>
