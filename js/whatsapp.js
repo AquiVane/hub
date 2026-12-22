@@ -1,7 +1,7 @@
 // «WhatsApp» dentro del CRM del admin: los mensajes que entran al WhatsApp Business de COSMART llegan acá y se contestan desde acá.
 // REGLA: nada se envía solo. Un mensaje sale únicamente cuando una persona lo escribe y aprieta «Enviar». WhatsApp solo permite texto libre dentro de
 // las 24 h siguientes al último mensaje de la persona; fuera de esa ventana el cuadro de escritura se bloquea y se explica por qué.
-import { waEstado, waGuardarConfig, waBorrarConfig, waConversaciones, waConversacion, waLeido, waEnviar, waArchivo } from './data.js?v=62';
+import { waEstado, waGuardarConfig, waBorrarConfig, waConversaciones, waConversacion, waLeido, waEnviar, waArchivo } from './data.js?v=63';
 
 const esc = t => String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const $ = id => document.getElementById(id);

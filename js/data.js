@@ -1036,6 +1036,15 @@ export async function usoTranscriptor() {
   if (DEMO_MODE) return null;
   return api('GET', '/admin/transcribir/uso');
 }
+// Transcriptor de clientes y agencias externas: con clientId se usa la clave de RapidAPI propia (del cliente o de su agencia).
+const rutaTr = (clientId, accion, legado) => clientId ? '/transcriptor/' + encodeURIComponent(clientId) + '/' + accion : legado;
+export async function estadoTranscriptor(clientId) {
+  if (DEMO_MODE) return null;
+  return api('GET', rutaTr(clientId, 'estado'));
+}
+export async function guardarClaveTranscriptor(clientId, clave, ambito) {
+  return api('POST', rutaTr(clientId, 'clave'), { clave, ambito });
+}
 // Cola de transcripción en el servidor: procesa de a un reel sin que haga falta tener la pestaña abierta.
 export async function colaTranscripcion(links) {
   if (DEMO_MODE) return { ok: true, nuevos: 0, completar: 0, duplicados: [] };
@@ -1050,24 +1059,24 @@ export async function accionColaTranscripcion(accion) {
   return api('POST', '/admin/transcribir/cola/' + accion, {});
 }
 // Baja el video original del reel (para ver cómo está editado). Devuelve un Blob; no se guarda en ningún lado.
-export async function descargarVideoReel(url, nombre) {
+export async function descargarVideoReel(url, nombre, clientId) {
   if (DEMO_MODE) throw new Error('No disponible en modo demo.');
   const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 180000);
   try {
-    const res = await fetch(WORKER_URL + '/admin/transcribir/video', { method: 'POST', headers: { Authorization: 'Bearer ' + getSessionToken(), 'Content-Type': 'application/json' }, body: JSON.stringify({ url, nombre }), signal: ctl.signal });
+    const res = await fetch(WORKER_URL + rutaTr(clientId, 'video', '/admin/transcribir/video'), { method: 'POST', headers: { Authorization: 'Bearer ' + getSessionToken(), 'Content-Type': 'application/json' }, body: JSON.stringify({ url, nombre }), signal: ctl.signal });
     if (!res.ok) { const d = await res.json().catch(() => ({})); throw new Error(d.error || 'No se pudo bajar el video.'); }
     return await res.blob();
   } catch (e) {
     throw e.name === 'AbortError' ? new Error('Tardó demasiado. Probá de nuevo en un rato.') : e;
   } finally { clearTimeout(t); }
 }
-export async function transcribirReel(url) {
+export async function transcribirReel(url, clientId) {
   if (DEMO_MODE) return { ok: true, texto: 'Texto de ejemplo', idioma: 'en' };
-  return pedidoLargo('/admin/transcribir', { url });
+  return pedidoLargo(rutaTr(clientId, 'transcribir', '/admin/transcribir'), { url });
 }
-export async function traducirTexto(texto, de) {
+export async function traducirTexto(texto, de, clientId) {
   if (DEMO_MODE) return { ok: true, texto: 'Texto de ejemplo' };
-  const r = await pedidoLargo('/admin/traducir', { texto, de });
+  const r = await pedidoLargo(rutaTr(clientId, 'traducir', '/admin/traducir'), { texto, de });
   return r && r.texto ? { ...r, texto: espaciarOraciones(r.texto) } : r;
 }
 
@@ -1090,10 +1099,10 @@ export function espaciarOraciones(t) {
 // Devuelve el texto en español: si el idioma detectado ya es español lo deja igual; si no, lo traduce primero.
 // Sin idioma detectado no se traduce (se evita "traducir" un texto que ya está en español como si fuera inglés).
 const IDIOMAS_TRAD = { en: 'english', pt: 'portuguese', fr: 'french', it: 'italian', de: 'german', ca: 'catalan', ja: 'japanese', ko: 'korean', zh: 'chinese', ru: 'russian', ar: 'arabic', nl: 'dutch', pl: 'polish', tr: 'turkish', hi: 'hindi' };
-export async function textoEnEspanol(texto, idioma) {
+export async function textoEnEspanol(texto, idioma, clientId) {
   const id = String(idioma || '').trim().toLowerCase();
   if (!id || /^(es|spa)/.test(id)) return { texto, traducido: false };
-  const r = await traducirTexto(texto, IDIOMAS_TRAD[id] || id);
+  const r = await traducirTexto(texto, IDIOMAS_TRAD[id] || id, clientId);
   if (!r || !r.texto) throw new Error('No se pudo traducir el texto al español.');
   return { texto: r.texto, traducido: true };
 }
