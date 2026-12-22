@@ -33,7 +33,7 @@ export const embedInstagram = url => { const i = instagramDe(url); return i ? `h
 export function vistaPreviaHtml(url) {
   const t = String(url || '').trim(); if (!t) return '';
   const mini = miniaturaDrive(t);
-  if (mini) return `<a href="${esc(t)}" target="_blank" rel="noopener" class="dl-vp-a" title="Abrir en Drive"><img src="${esc(mini)}" alt="Vista previa" loading="lazy" referrerpolicy="no-referrer" onerror="vpDriveError(this)"></a>`;
+  if (mini) return `<a href="${esc(t)}" target="_blank" rel="noopener" class="dl-vp-a" title="Abrir en Drive"><img src="${esc(mini)}" alt="Vista previa" loading="lazy" referrerpolicy="no-referrer" data-visor="${esc(visorDrive(t))}" data-orig="${esc(t)}" onerror="vpDriveError(this)"></a>`;
   const ig = embedInstagram(t);
   if (ig) return `<div class="dl-vp-ig"><iframe src="${esc(ig)}" loading="lazy" scrolling="no" referrerpolicy="no-referrer" title="Vista previa de Instagram"></iframe></div><a href="${esc(t)}" target="_blank" rel="noopener" class="dl-vp-msg">Si no se ve, la cuenta es privada o Instagram no deja mostrarla acá. Abrir ↗</a>`;
   const car = carpetaId(t);   // carrusel: la carpeta con todas las láminas se muestra como grilla de miniaturas (Drive la ofrece para incrustar)
@@ -41,4 +41,15 @@ export function vistaPreviaHtml(url) {
   if (esCarpetaDrive(t)) return '<span class="dl-vp-msg">Es una carpeta de Drive: pegá el link del archivo para ver su vista previa.</span>';
   return '';
 }
+// Visor de Drive del archivo (sirve para ver archivos privados si quien mira tiene sesión de Google con acceso).
+export function visorDrive(url) { let u; try { u = new URL(String(url || '').trim()); } catch (e) { return ''; } const id = driveId(url); return id && u.hostname.toLowerCase() === 'drive.google.com' ? `https://drive.google.com/file/d/${id}/preview` : ''; }
 export const MENSAJE_SIN_VISTA = 'Sin vista previa: el archivo de Drive tiene que estar compartido como «Cualquiera con el enlace», o todavía se está procesando.';
+
+// Si Drive no entrega la miniatura (archivo privado): se prueba con el visor de Drive (muestra la pieza si tu cuenta de Google tiene acceso); si no hay visor, aviso.
+if (typeof window !== 'undefined') window.vpDriveError = function (img) {
+  const box = img.closest('.dl-vp'); if (!box) return;
+  const visor = img.getAttribute('data-visor'), orig = img.getAttribute('data-orig') || '';
+  box.innerHTML = visor
+    ? `<iframe class="dl-vp-drv" src="${visor}" loading="lazy" referrerpolicy="no-referrer" allow="autoplay" title="Vista previa de Drive"></iframe><a class="dl-vp-msg" href="${orig.replace(/"/g, '&quot;')}" target="_blank" rel="noopener">Si pide permiso, el archivo no está compartido con tu cuenta de Google. Abrir ↗</a>`
+    : `<span class="dl-vp-msg">${MENSAJE_SIN_VISTA}</span>`;
+};

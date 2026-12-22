@@ -1983,3 +1983,4 @@ body.embed #embed-tabs .tab-btn { flex: 1 1 0; min-width: 0; text-align: center;
 
 .dl-vp-ig{position:relative;width:240px;height:331px;max-width:100%;overflow:hidden;border-radius:8px;border:1px solid var(--border);background:var(--surface-sunken);} .dl-vp-ig iframe{width:326px;height:450px;border:0;transform:scale(.7358);transform-origin:0 0;}
 .vp-pop{position:fixed;z-index:3000;display:none;background:var(--surface);border:1px solid var(--border);border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.28);padding:8px;pointer-events:none;max-width:340px;} .vp-pop .dl-vp{margin:0;} .vp-pop .dl-vp-a img{max-height:220px;max-width:320px;}
+.dl-vp-drv{display:block;width:320px;height:200px;max-width:100%;border:1px solid var(--border);border-radius:8px;background:var(--surface-sunken);}

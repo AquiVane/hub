@@ -3,8 +3,8 @@ import { montarConectorClaude } from './claude-conector.js?v=1';
 import { montarEstadisticas } from './estadisticas.js?v=4';
 import { renderTranscriptor } from './transcriptor.js?v=5';
 import { acomodarUbicFormato, ESTADOS_CONT, ESTADOS_EN_CURSO, tipoPieza, tipoDe, estadosPara, normEstado, normContenidos, convertirEstado, estadoClase, estadoColor, opcionesEstado, aplicarEstadosSelect } from './estados.js?v=1';
-import { vistaPreviaHtml, MENSAJE_SIN_VISTA } from './vista-previa-drive.js?v=2';
-import { montarVistaPreviaHover } from './vista-previa-hover.js?v=1';
+import { vistaPreviaHtml, MENSAJE_SIN_VISTA } from './vista-previa-drive.js?v=3';
+import { montarVistaPreviaHover } from './vista-previa-hover.js?v=2';
 montarVistaPreviaHover();
 import './kanban-movil.js?v=1'; // Kanban en celular: barra de estados, botones y arrastre con el dedo
 import { montarPlay, montarPlayBoton, detenerPlay, armarNarracionReporte, armarNarracionDashboard } from './play.js?v=2';
@@ -2406,7 +2406,7 @@ function bancoRowHtml(c) {
       </td>
       <td style="font-size:12px;">${Array.isArray(c.formato)?c.formato.join(', '):(c.formato||'')}</td>
       <td style="font-size:12px;">${c.eje||''}</td>
-      <td>${firstLink(c.linkDrive) ? `<a class="drive-link" href="${firstLink(c.linkDrive)}" target="_blank" onclick="event.stopPropagation()" title="${firstLink(c.linkDrive)}" data-vp="${escapeHtml(firstLink(c.linkDrive))}">↗</a>` : ''}</td>
+      <td>${firstLink(c.linkDrive) ? `<a class="drive-link" href="${firstLink(c.linkDrive)}" target="_blank" onclick="event.stopPropagation()" aria-label="Abrir la pieza terminada" data-vp="${escapeHtml(firstLink(c.linkDrive))}">↗</a>` : ''}</td>
       <td class="text-sm text-muted" style="max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(c.notas||'')}</td>
       <td onclick="event.stopPropagation()" style="white-space:nowrap;">
         ${c.estado === 'En revisión' ? `
@@ -3550,7 +3550,6 @@ function refrescarVistaPrevia(type, idx, val) {
   clearTimeout(_vpTimer[type + idx]);
   _vpTimer[type + idx] = setTimeout(() => { const el = document.getElementById(`dl-vp-${type}-${idx}`); if (el) el.innerHTML = vistaPreviaHtml(val); }, 450);
 }
-window.vpDriveError = function (img) { const box = img.closest('.dl-vp'); if (box) box.innerHTML = `<span class="dl-vp-msg">${MENSAJE_SIN_VISTA}</span>`; };
 
 window.addDriveLink = function(type) {
   if (type === 'drive') _driveLinks.push('');
@@ -7926,6 +7925,7 @@ function renderInstrucciones(container) {
         { icon:'map-pin', title:'Google Drive', color:'#ec4899', items:[
           'Usamos Google Drive para almacenar las piezas gráficas y videos.',
           '<strong>Pieza terminada:</strong> el archivo listo para publicar (podés agregar múltiples links).',
+          '<strong>Vista previa de las piezas:</strong> debajo de cada link de <em>Material de referencia / bruto</em> (Instagram o Drive) y de <em>Pieza terminada</em> (Drive) se ve la pieza: el primer cuadro del video, la imagen o la grilla de una carpeta (carrusel). En el Banco de contenidos, pasá el mouse por la flechita ↗ de la columna Drive para verla sin abrir el link. Para que Drive la muestre, el archivo tiene que estar compartido como "Cualquiera con el enlace" (o abrirse con una cuenta de Google con acceso); un reel de Instagram se ve solo si la cuenta es pública. En el celular la flechita abre el link.',
           '<strong>Material de referencia:</strong> fotos brutas, referencias, brief visual.',
           'Para linkear: abrí el archivo en Drive → botón derecho → "Copiar link" → pegalo en el campo.',
         ]},

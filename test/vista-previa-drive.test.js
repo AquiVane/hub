@@ -31,3 +31,10 @@ test('Instagram: reels, posts y tv se reconocen y se muestran con el embed ofici
   for (const u of ['https://www.instagram.com/cuenta.demo/', 'https://instagram.com.evil.example/reel/C8abcDEF123/', 'https://evil.example/instagram.com/reel/C8abcDEF123/', 'javascript:alert(1)', '']) assert.equal(instagramDe(u), null, u);
   const h = vistaPreviaHtml('https://www.instagram.com/reel/C8abcDEF123/?x="><script>'); assert.match(h, /<iframe src="https:\/\/www\.instagram\.com\/reel\/C8abcDEF123\/embed\/"/); assert.doesNotMatch(h, /<script>/);
 });
+
+test('visor de Drive (para archivos privados): solo para archivos de drive.google.com', async () => {
+  const { visorDrive } = await import('../js/vista-previa-drive.js');
+  assert.equal(visorDrive(`https://drive.google.com/open?id=${ID}`), `https://drive.google.com/file/d/${ID}/preview`);
+  assert.equal(visorDrive(`https://docs.google.com/document/d/${ID}/edit`), ''); assert.equal(visorDrive('https://drive.google.com/drive/folders/' + ID), ''); assert.equal(visorDrive('https://evil.example/file/d/' + ID), '');
+  assert.match(vistaPreviaHtml(`https://drive.google.com/file/d/${ID}/view`), /data-visor="https:\/\/drive\.google\.com\/file\/d\/[^"]+\/preview"/);
+});
