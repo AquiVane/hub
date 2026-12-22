@@ -86,7 +86,12 @@ export function renderTranscriptor(content, ctx) {
       try { await guardarClaveTranscriptor(clientId, clave, ag ? 'agencia' : 'cliente'); await cargarEstado(); }
       catch (e) { alert(e.message || 'No se pudo guardar la clave.'); }
     };
-    content.querySelector('#trc-clave-ok')?.addEventListener('click', () => { const v = content.querySelector('#trc-clave').value.trim(); if (!v) return alert('Pegá primero tu clave.'); guardarClave(v); });
+    content.querySelector('#trc-clave-ok')?.addEventListener('click', () => { const crudo = content.querySelector('#trc-clave').value;
+      // Limpia lo que suele copiarse de más: el nombre del encabezado, comillas, comas, punto y coma y espacios.
+      const v = crudo.replace(/^[\s\S]*x-rapidapi-key\s*[:=]\s*/i, '').replace(/["'`,;\s]/g, '');
+      if (!v) return alert('Pegá primero tu clave.');
+      if (!/^[A-Za-z0-9_-]{20,120}$/.test(v)) return alert('Eso no parece la clave: tiene que ser un texto de unas 50 letras y números, sin espacios ni símbolos raros. Copiá solo el valor que está después de x-rapidapi-key.');
+      guardarClave(v); });
     content.querySelector('#trc-clave-del')?.addEventListener('click', () => { if (confirm('¿Quitar tu clave de RapidAPI?')) guardarClave(''); });
   }
 
