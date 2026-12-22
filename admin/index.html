@@ -3178,6 +3178,7 @@
 <script type="module">
   import { requireAuth, logoutUser, getSessionToken, changePassword } from '../js/auth.js';
   import { tsLead, masRecientePrimero } from '../js/leads-orden.js?v=1';
+  import { valoresControles } from '../js/lead-seguimiento-form.js?v=1';
   import { montarConectorClaude } from '../js/claude-conector.js?v=1';
   import { getAllClients, transcribirReel, usoTranscriptor, colaTranscripcion, descargarVideoReel, estadoColaTranscripcion, accionColaTranscripcion, traducirTexto, textoEnEspanol, espaciarOraciones, getGuiones, saveGuion, ordenarTexto, guionConEspacio, getListaTipo, saveListaTipo, reorderClients, createClient, createColaborador, getClientData, saveClientData, getTareas, saveTarea, saveTareasList, deleteTarea, getContenidos, saveContenido, deleteContenido, getCampanas, getColaboradores, getEquipo, updateColaborador, deleteColaborador, getInformes, aprobarInforme, desaprobarInforme, eliminarInforme, generarInformesManual, enviarResumenEquipoManual, previewResumenEquipo, getEmailStats, getEmailRegistro, getProcesos, saveProcesos, getAgencias, updateAgencia, getPrecioMP, setPrecioMP, getIdeas, saveIdea, deleteIdea, migrarIdeasContenidoPropias, getClaudeConfig, setClaudeApiKey, preguntarClaude, getIntegracionesChatGPT, crearIntegracionChatGPT, revocarIntegracionChatGPT, getCuentasPubAgencia, setCuentasPubAgencia, getWebhookConfig, setWebhookConfig, getLeads, saveLead, deleteLead, getRecursos, saveRecursos, getVerticalesAgencia, setVerticalesAgencia, getNotificaciones, actualizarNotificacion, marcarTodasNotifsLeidasApi, suscribirPush, desuscribirPush, probarPush, getChatMensajes, enviarMensajeChat, getChatNoLeidos, getEmkConfig, setEmkConfig, getAgenteEstado, agenteClaude, getVentasPanel, getNewsletterMetricas, getVentasPanelMeses, getVentasPanelConfig, setVentasPanelConfig, getAdsConexiones, conectarMetaAds, quitarConexionAds, getGoogleAdsClaves, crearGoogleAdsClave, revocarGoogleAdsClave, getGoogleAdsCuentas, getVisitas, eventoLead, getLeadsHoy, getEmbudoLeads } from '../js/data.js?v=63';
   import { armarScriptGoogleAds } from '../js/google-ads-script.js?v=1';
@@ -10135,10 +10136,18 @@
     document.getElementById('deleteLeadBtn').style.display = l ? '' : 'none';
     document.getElementById('lead-err').textContent = '';
     pintarSeguimientoLead(l);
+    hidratarControlesSeguimiento(l);   // los campos del envío se cargan SOLO con los datos de ESTE lead (o vacíos)
     document.getElementById('leadModal').dataset.colNueva = columnaNueva || '';
     document.getElementById('leadModal').classList.remove('hidden');
   };
-  window.closeLeadModal = () => document.getElementById('leadModal').classList.add('hidden');
+  // Controles transitorios de «Seguimiento comercial» (canal, monto, moneda y fecha del envío; día/hora de la meet y su confirmación): se cargan al
+  // abrir cada ficha con lo que tiene ESE lead o se vacían (moneda ARS). Antes quedaban con lo de la ficha anterior (22/12/2026).
+  function hidratarControlesSeguimiento(l) {
+    const v = valoresControles(l), set = (id, val) => { const el = document.getElementById(id); if (el) el.value = val; };
+    set('lead-pres-canal', v.canal); set('lead-pres-monto', v.monto); set('lead-pres-moneda', v.moneda); set('lead-pres-fecha', v.fecha); set('lead-meet-inicio', v.meetInicio);
+    const ok = document.getElementById('lead-meet-ok'); if (ok) ok.checked = v.meetConfirmada;
+  }
+  window.closeLeadModal = () => { document.getElementById('leadModal').classList.add('hidden'); hidratarControlesSeguimiento(null); };
 
   // ── Seguimiento comercial (22/12): todo se anota a mano; nada envía mensajes ni reserva reuniones ──────────────
   const fmtFecha = iso => { const t = Date.parse(iso); return isNaN(t) ? '' : new Date(t).toLocaleString('es-AR', { timeZone: 'America/Argentina/Buenos_Aires', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }); };
