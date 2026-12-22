@@ -1974,3 +1974,13 @@ body.embed #embed-tabs .tab-btn { flex: 1 1 0; min-width: 0; text-align: center;
   .wa-volver { display:inline-flex; } .wa-msg { max-width:88%; }
 }
 .lead-num { display:inline-block; font-size:11px; font-weight:800; color:#fff; background:#1A4DAA; border-radius:6px; padding:1px 6px; margin-right:4px; vertical-align:1px; }
+
+/* Vista previa de links de Drive (material bruto / pieza terminada) */
+.dl-vp{margin:-2px 0 8px;} .dl-vp:empty{display:none;}
+.dl-vp-a{display:inline-block;max-width:100%;} .dl-vp-a img{display:block;max-width:100%;max-height:150px;border-radius:8px;border:1px solid var(--border);object-fit:cover;background:var(--surface-sunken);}
+.dl-vp-msg{display:block;font-size:11px;color:var(--text-muted);line-height:1.4;margin-top:4px;text-decoration:none;}
+.dl-vp-car iframe{width:100%;max-width:420px;height:170px;border:1px solid var(--border);border-radius:8px;background:var(--surface-sunken);}
+
+.dl-vp-ig{position:relative;width:240px;height:331px;max-width:100%;overflow:hidden;border-radius:8px;border:1px solid var(--border);background:var(--surface-sunken);} .dl-vp-ig iframe{width:326px;height:450px;border:0;transform:scale(.7358);transform-origin:0 0;}
+.vp-pop{position:fixed;z-index:3000;display:none;background:var(--surface);border:1px solid var(--border);border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.28);padding:8px;pointer-events:none;max-width:340px;} .vp-pop .dl-vp{margin:0;} .vp-pop .dl-vp-a img{max-height:220px;max-width:320px;}
+.dl-vp-drv{display:block;width:320px;height:200px;max-width:100%;border:1px solid var(--border);border-radius:8px;background:var(--surface-sunken);}
