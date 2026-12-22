@@ -3,6 +3,7 @@ import { montarConectorClaude } from './claude-conector.js?v=1';
 import { montarEstadisticas } from './estadisticas.js?v=4';
 import { renderTranscriptor } from './transcriptor.js?v=5';
 import { acomodarUbicFormato, ESTADOS_CONT, ESTADOS_EN_CURSO, tipoPieza, tipoDe, estadosPara, normEstado, normContenidos, convertirEstado, estadoClase, estadoColor, opcionesEstado, aplicarEstadosSelect } from './estados.js?v=1';
+import { ENCABEZADOS_ASIGNADO, resolverAsignado } from './importar-asignado.js?v=1';
 import './kanban-movil.js?v=1'; // Kanban en celular: barra de estados, botones y arrastre con el dedo
 import { montarPlay, montarPlayBoton, detenerPlay, armarNarracionReporte, armarNarracionDashboard } from './play.js?v=2';
 import {
@@ -4522,6 +4523,7 @@ const IMPORT_HEADER_MAP = {
 
 // Columnas de los remix del Excel: "Remix 1 · Fecha / Link / Estado / Copy" (hasta 14 remix por fila).
 const REMIX_MAX = 14;
+ENCABEZADOS_ASIGNADO.forEach(h => { IMPORT_HEADER_MAP[h] = 'asignado'; });   // «Asignar a» (exportador) y «Asignado a» (plantilla) + variantes
 Array.from({ length: REMIX_MAX }, (_, i) => i + 1).forEach(n => { ['fecha', 'link', 'estado', 'copy'].forEach(c => { IMPORT_HEADER_MAP[`remix ${n} ${c}`] = `rx${n}_${c}`; }); });
 // Valores viejos de Objetivo / Eje / Tipo -> los vigentes (mismo criterio que el formulario de contenido).
 const _IMP_OBJ = { Engagement: 'Interacción', Alcance: 'Notoriedad', 'Conversión': 'Acción', 'Tráfico': 'Acción', Interaccion: 'Interacción', Accion: 'Acción' };
@@ -4591,18 +4593,15 @@ function importParsePauta(val) {
 // nombre o por email, sin importar mayúsculas/espacios.
 function importResolverAsignado(val) {
   const clienteComoAsignado = STATE.client.email ? { nombre: STATE.client.nombre || STATE.client.name || 'Cliente', email: STATE.client.email } : null;
-  const n = String(val || '').trim().toLowerCase();
   // Pedido de Vaneh (28/09): si la fila no trae "Asignar a", el responsable
   // por default de resolver ese contenido es el cliente mismo (antes
   // quedaba "sin asignar") -- no hace falta que cada fila del Excel
   // especifique explícitamente al cliente para que quede asignado a él.
-  if (!n) return clienteComoAsignado;
   const candidatos = [];
   if (clienteComoAsignado) candidatos.push(clienteComoAsignado);
   (STATE.client.usuarios || []).forEach(u => candidatos.push(u));
   _equipoDelCliente.forEach(c => candidatos.push(c));
-  const match = candidatos.find(c => (c.nombre || '').trim().toLowerCase() === n || (c.email || '').trim().toLowerCase() === n);
-  return match ? { email: match.email, nombre: match.nombre } : null;
+  return resolverAsignado(val, candidatos, clienteComoAsignado);   // nombre o email, sin importar tildes/mayúsculas
 }
 
 // ── Importar Excel: detectar si una fila ya existe y qué cambió ──────
