@@ -1377,3 +1377,6 @@ Bug (desde el 18/11, commit a586a6a): en los modales de tarea del admin (Mis Tar
 - Banco de contenidos: por defecto muestra SOLO lo pendiente (todo menos «Publicado»). El filtro Estado ahora tiene «Pendientes» (por defecto), «En curso», «Publicados», «Todos (con publicados)» y cada estado; el resumen ofrece «Ver publicados (N)». Calendario y kanban no esconden publicados (el valor «pendientes» solo filtra en el banco). `js/remix-progreso.js` (con pruebas).
 - Remix: en el formulario del contenido con clase Remix ahora SE VE el selector de Estado (estaba oculto por `_CM_SOLO_REMIX`).
 - Una tarjeta con varios remix muestra una barra de progreso («5 de 10 publicados · 50%») en el banco, el kanban y dentro del contenido; con todos publicados aparece «✓ Marcar terminado» (estado Publicado → pasa a Publicados). Mismo cambio en apps-cosmart/calendario.
+
+## 24/12 — Panel de ventas: detalle de pedidos
+- Métricas → Panel de ventas: nueva sección «Detalle de pedidos del mes» (producto, fecha, bruto, comisión, neto, origen). El neto del mes usa el neto REAL del pedido cuando existe (comisión verificada) y la retención % solo para el resto; comisión/neto estimados se marcan «(estimado)»; sin origen = «sin atribución». Requiere el backend de la rama claude/conciliar-venta-training (cosmart-workers).
