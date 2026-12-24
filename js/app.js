@@ -23,7 +23,7 @@ import {
   uploadArchivo, abrirArchivo, mostrarVisorArchivo, getArchivoBlobUrl, getAllClients, getEquipo,
   borrarArchivoR2, getAlmacenamiento, setPacksAlmacenamiento,
   getAlmacenamientoCliente, pagarEspacioMP, planPaypalEspacio, confirmarPaypalEspacio, cancelarEspacioCliente,
-  getNotificaciones, actualizarNotificacion, transcribirReel, textoEnEspanol, ordenarTexto, guionConEspacio, getPlanLink, crearPlanLink, quitarPlanLink,
+  getNotificaciones, actualizarNotificacion, marcarTodasNotifsLeidasApi, transcribirReel, textoEnEspanol, ordenarTexto, guionConEspacio, getPlanLink, crearPlanLink, quitarPlanLink,
   optimizarCargaCliente
 } from './data.js?v=64';
 import { masRecientePrimero } from './leads-orden.js?v=1';
@@ -395,12 +395,16 @@ async function init() {
 // duplicado en admin/index.html (scripts separados).
 // ══════════════════════════════════════════════════════════════
 let _notifsCache = [];
-const NOTIF_ICONS = { asignacion: 'user-plus', mencion: 'at-sign', estado: 'move', comentario: 'message-circle', contenido_editado: 'pencil', lead: 'target', venta: 'party-popper' };
+const _leidasLocal = {};   // id → cuándo se marcó leída acá (para no «revivirla» con una lectura vieja)
+const NOTIF_ICONS = { temperatura: 'thermometer', asignacion: 'user-plus', mencion: 'at-sign', estado: 'move', comentario: 'message-circle', contenido_editado: 'pencil', lead: 'target', venta: 'party-popper' };
 
 async function cargarNotificaciones() {
   try {
     _notifsCache = await getNotificaciones();
   } catch (e) { return; }
+  // Lo que acabás de marcar como leído se respeta unos minutos aunque el servidor todavía devuelva la copia vieja (KV tarda en propagar).
+  const _ahora = Date.now(); Object.keys(_leidasLocal).forEach(id => { if (_ahora - _leidasLocal[id] > 180000) delete _leidasLocal[id]; });
+  _notifsCache.forEach(n => { if (_leidasLocal[n.id] && !n.leida) n.leida = true; });
   const noLeidas = _notifsCache.filter(n => !n.leida).length;
   const badge = document.getElementById('notifBellBadge');
   if (badge) {
@@ -454,6 +458,7 @@ if (!HOSTED) window.toggleNotifDropdown = function() {
 if (!HOSTED) window.toggleLeidaNotif = async function(id, leida) {
   const n = _notifsCache.find(x => x.id === id);
   if (n) n.leida = leida;
+  if (leida) _leidasLocal[id] = Date.now(); else delete _leidasLocal[id];
   renderNotifList();
   try { await actualizarNotificacion(id, { leida }); } catch (e) {}
   cargarNotificaciones();
@@ -481,16 +486,17 @@ if (!HOSTED) window.cambiarEstadoNotif = async function(id, estado) {
 
 if (!HOSTED) window.marcarTodasNotifsLeidas = async function() {
   const noLeidas = _notifsCache.filter(n => !n.leida);
-  noLeidas.forEach(n => n.leida = true);
+  noLeidas.forEach(n => { n.leida = true; _leidasLocal[n.id] = Date.now(); });
   renderNotifList();
-  await Promise.all(noLeidas.map(n => actualizarNotificacion(n.id, { leida: true }).catch(() => {})));
+  // UN solo pedido (el servidor marca todas bajo cerrojo). Antes eran N pedidos en paralelo que se pisaban entre sí y quedaban sin marcar.
+  try { await marcarTodasNotifsLeidasApi(); } catch (e) { noLeidas.forEach(n => delete _leidasLocal[n.id]); }
   cargarNotificaciones();
 };
 
 if (!HOSTED) window.abrirDesdeNotif = async function(id) {
   const n = _notifsCache.find(x => x.id === id);
   if (!n) return;
-  if (!n.leida) { n.leida = true; actualizarNotificacion(id, { leida: true }).catch(() => {}); }
+  if (!n.leida) { n.leida = true; _leidasLocal[id] = Date.now(); actualizarNotificacion(id, { leida: true }).catch(() => {}); }
   if (n.link) { window.location.href = n.link; return; }
   document.getElementById('notifDropdown')?.classList.add('hidden');
 };

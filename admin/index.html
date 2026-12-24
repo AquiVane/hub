@@ -3460,7 +3460,7 @@
       });
       window.__HUB_HOSTED__ = true;
       const listo = new Promise(r => { window.addEventListener('hub-cp-ready', r, { once: true }); setTimeout(r, 10000); });
-      await import('../js/app.js?v=146');
+      await import('../js/app.js?v=147');
       await listo;
       mostrarContenidosPropiosListo();
     })().catch(err => {
@@ -4483,12 +4483,16 @@
   // mecanismo duplicado en js/app.js (scripts separados).
   // ══════════════════════════════════════════════════════════════
   let _notifsCacheAdmin = [];
-  const NOTIF_ICONS_ADMIN = { asignacion: 'user-plus', mencion: 'at-sign', estado: 'move', comentario: 'message-circle', contenido_editado: 'pencil', lead: 'target', venta: 'party-popper' };
+  const NOTIF_ICONS_ADMIN = { temperatura: 'thermometer', asignacion: 'user-plus', mencion: 'at-sign', estado: 'move', comentario: 'message-circle', contenido_editado: 'pencil', lead: 'target', venta: 'party-popper' };
 
+  const _leidasLocalAdmin = {};
   window.cargarNotificaciones = async function() {
     try {
       _notifsCacheAdmin = await getNotificaciones();
     } catch (e) { return; }
+    // Lo que acabás de marcar como leído se respeta unos minutos aunque el servidor todavía devuelva la copia vieja (KV tarda en propagar).
+    const _ah = Date.now(); Object.keys(_leidasLocalAdmin).forEach(id => { if (_ah - _leidasLocalAdmin[id] > 180000) delete _leidasLocalAdmin[id]; });
+    _notifsCacheAdmin.forEach(n => { if (_leidasLocalAdmin[n.id] && !n.leida) n.leida = true; });
     const noLeidas = _notifsCacheAdmin.filter(n => !n.leida).length;
     const badge = document.getElementById('notifBellBadge');
     if (badge) {
@@ -4542,6 +4546,7 @@
   window.toggleLeidaNotif = async function(id, leida) {
     const n = _notifsCacheAdmin.find(x => x.id === id);
     if (n) n.leida = leida;
+    if (leida) _leidasLocalAdmin[id] = Date.now(); else delete _leidasLocalAdmin[id];
     renderNotifListAdmin();
     try { await actualizarNotificacion(id, { leida }); } catch (e) {}
     cargarNotificaciones();
@@ -4564,9 +4569,9 @@
   };
 
   window.marcarTodasNotifsLeidas = async function() {
-    _notifsCacheAdmin.forEach(n => n.leida = true);
+    _notifsCacheAdmin.forEach(n => { n.leida = true; _leidasLocalAdmin[n.id] = Date.now(); });
     renderNotifListAdmin();
-    try { await marcarTodasNotifsLeidasApi(); } catch (e) {}
+    try { await marcarTodasNotifsLeidasApi(); } catch (e) { _notifsCacheAdmin.forEach(n => delete _leidasLocalAdmin[n.id]); }
     cargarNotificaciones();
   };
 
@@ -11285,6 +11290,11 @@
       mostrarSoloSeccion('crm');
       document.getElementById('navCrmBtn')?.classList.add('active');
       await loadLeadsAdmin();
+    } else if (open === 'temperatura') {
+      // Desde la alerta de los lunes («X personas se están enfriando»): abre CRM → Resumen semanal.
+      mostrarSoloSeccion('crm');
+      document.getElementById('navCrmBtn')?.classList.add('active');
+      if (window.crmVista) window.crmVista('temperatura');
     }
   }
 </script>
