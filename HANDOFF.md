@@ -1368,3 +1368,8 @@ Bug (desde el 18/11, commit a586a6a): en los modales de tarea del admin (Mis Tar
 
 ## 22–24/12 — CRM: pestaña «Resumen semanal» (temperatura)
 - `js/crm-temperatura.js`: tres tarjetas (CRM Leads, Potenciales de Instagram, Prospección) con contadores rojo/amarillo/azul clickeables y la lista del color elegido (azul por defecto = A retomar, el más frío primero) + «Semanas anteriores» (foto de cada lunes con la lista a retomar). Solo lee de `GET /admin/crm/temperatura` (worker `marketing-hub`); no escribe nada. Requiere desplegar primero el backend. `data.js` pasó a v=64 en todos los importadores.
+
+## 24/12 — Contenidos: publicados fuera del banco, estado en Remix y progreso de remix
+- Banco de contenidos: por defecto muestra SOLO lo pendiente (todo menos «Publicado»). El filtro Estado ahora tiene «Pendientes» (por defecto), «En curso», «Publicados», «Todos (con publicados)» y cada estado; el resumen ofrece «Ver publicados (N)». Calendario y kanban no esconden publicados (el valor «pendientes» solo filtra en el banco). `js/remix-progreso.js` (con pruebas).
+- Remix: en el formulario del contenido con clase Remix ahora SE VE el selector de Estado (estaba oculto por `_CM_SOLO_REMIX`).
+- Una tarjeta con varios remix muestra una barra de progreso («5 de 10 publicados · 50%») en el banco, el kanban y dentro del contenido; con todos publicados aparece «✓ Marcar terminado» (estado Publicado → pasa a Publicados). Mismo cambio en apps-cosmart/calendario.

@@ -4,6 +4,7 @@ import { montarEstadisticas } from './estadisticas.js?v=4';
 import { renderTranscriptor } from './transcriptor.js?v=6';
 import { acomodarUbicFormato, ESTADOS_CONT, ESTADOS_EN_CURSO, tipoPieza, tipoDe, estadosPara, normEstado, normContenidos, convertirEstado, estadoClase, estadoColor, opcionesEstado, aplicarEstadosSelect } from './estados.js?v=1';
 import { vistaPreviaHtml, MENSAJE_SIN_VISTA } from './vista-previa-drive.js?v=3';
+import { remixProgreso, pasaFiltroEstado, bancoOculta } from './remix-progreso.js?v=1';
 import { montarVistaPreviaHover } from './vista-previa-hover.js?v=2';
 montarVistaPreviaHover();
 import { ENCABEZADOS_ASIGNADO, resolverAsignado } from './importar-asignado.js?v=1';
@@ -2162,7 +2163,7 @@ const CONT_VISTAS_OCULTAS = ['feed-ig', 'muro-fb', 'stories', 'proceso'];
 const CONT_VISTAS_PROXIMAMENTE = ['Feed IG', 'Muro FB', 'Stories IG'];
 const CONT_ESTADOS = ESTADOS_CONT;
 const CONT_UBICACIONES_BASE = ['Feed', 'Story', 'Reel'];
-let _filtroEstado = 'todos';
+let _filtroEstado = 'pendientes';   // pantalla principal del banco: solo lo pendiente (lo publicado se ve con el filtro «Publicados» o «Todos»)
 let _filtroUbicacion = 'todas';
 let _filtroClase = 'todas'; // 'todas' | 'Contenido original' | 'Remix' | 'sin' (todavía sin definir)
 
@@ -2179,7 +2180,7 @@ const _ubicDe = c => [].concat(c.ubicacion || []).map(u => String(u).trim()).fil
 function matchFiltrosCont(c) {
   if (!matchBusquedaCont(c)) return false;
   if (_bancoFiltroPlataforma !== 'todas' && !(c.plataformas || []).includes(_bancoFiltroPlataforma)) return false;
-  if (_filtroEstado !== 'todos' && c.estado !== _filtroEstado) return false;
+  if (!pasaFiltroEstado(c, _filtroEstado)) return false;
   if (_filtroUbicacion !== 'todas' && !_ubicDe(c).some(u => u.toLowerCase() === _filtroUbicacion.toLowerCase())) return false;
   if (_filtroClase === 'sin' ? !!c.clase : (_filtroClase !== 'todas' && c.clase !== _filtroClase)) return false;
   if (_filtroAsignado !== 'todos') { const em = String(c.asignado?.email || '').toLowerCase(); if (_filtroAsignado === 'sin' ? !!em : em !== _filtroAsignado) return false; }
@@ -2194,7 +2195,7 @@ function asignadosDisponibles() {
   return [...m].sort((a, b) => a[1].localeCompare(b[1]));
 }
 function contFiltrosActivos() {
-  return [_filtroAsignado !== 'todos', _bancoFiltroPlataforma !== 'todas', _filtroEstado !== 'todos', _filtroUbicacion !== 'todas', _filtroClase !== 'todas', !!_bancoFiltroFechaDesde, !!_bancoFiltroFechaHasta].filter(Boolean).length;
+  return [_filtroAsignado !== 'todos', _bancoFiltroPlataforma !== 'todas', _filtroEstado !== 'pendientes', _filtroUbicacion !== 'todas', _filtroClase !== 'todas', !!_bancoFiltroFechaDesde, !!_bancoFiltroFechaHasta].filter(Boolean).length;
 }
 function contResultados() {
   return STATE.contenidos.filter(c => !c.archivado).filter(matchPautaFilter).filter(matchFiltrosCont).length;
@@ -2284,7 +2285,7 @@ function abrirFiltrosCont() {
         <div class="filtros-campo"><label for="f-plat">Plataforma</label>
           <select id="f-plat" class="form-control">${opt('todas', 'Todas las plataformas', _bancoFiltroPlataforma === 'todas')}${BANCO_PLATAFORMAS.map(p => opt(p, p, _bancoFiltroPlataforma === p)).join('')}</select></div>
         <div class="filtros-campo"><label for="f-estado">Estado</label>
-          <select id="f-estado" class="form-control">${opt('todos', 'Todos los estados', _filtroEstado === 'todos')}${CONT_ESTADOS.map(s => opt(s, s, _filtroEstado === s)).join('')}</select></div>
+          <select id="f-estado" class="form-control">${opt('pendientes', 'Pendientes (sin publicar)', _filtroEstado === 'pendientes')}${opt('curso', 'En curso', _filtroEstado === 'curso')}${opt('publicados', 'Publicados', _filtroEstado === 'publicados')}${opt('todos', 'Todos (con publicados)', _filtroEstado === 'todos')}<option disabled>──────────</option>${CONT_ESTADOS.map(s => opt(s, s, _filtroEstado === s)).join('')}</select></div>
         <div class="filtros-campo"><label for="f-clase">Remix / contenido original</label>
           <select id="f-clase" class="form-control">${opt('todas', 'Todos', _filtroClase === 'todas')}${opt('Contenido original', 'Contenido original', _filtroClase === 'Contenido original')}${opt('Remix', 'Remix', _filtroClase === 'Remix')}${opt('sin', 'Sin definir', _filtroClase === 'sin')}</select></div>
         <div class="filtros-campo"><label for="f-ubic">Ubicación</label>
@@ -2318,8 +2319,8 @@ function abrirFiltrosCont() {
   document.getElementById('f-desde').onchange = e => { _bancoFiltroFechaDesde = e.target.value; refrescar(); };
   document.getElementById('f-hasta').onchange = e => { _bancoFiltroFechaHasta = e.target.value; refrescar(); };
   document.getElementById('f-limpiar').onclick = () => {
-    _bancoFiltroPlataforma = 'todas'; _filtroEstado = 'todos'; _filtroUbicacion = 'todas'; _filtroClase = 'todas'; _bancoFiltroFechaDesde = ''; _bancoFiltroFechaHasta = ''; pautaFiltroSel = 'organico'; _filtroAsignado = 'todos';
-    document.getElementById('f-asig').value = 'todos'; document.getElementById('f-pauta').value = 'organico'; document.getElementById('f-clase').value = 'todas'; document.getElementById('f-plat').value = 'todas'; document.getElementById('f-estado').value = 'todos'; document.getElementById('f-ubic').value = 'todas';
+    _bancoFiltroPlataforma = 'todas'; _filtroEstado = 'pendientes'; _filtroUbicacion = 'todas'; _filtroClase = 'todas'; _bancoFiltroFechaDesde = ''; _bancoFiltroFechaHasta = ''; pautaFiltroSel = 'organico'; _filtroAsignado = 'todos';
+    document.getElementById('f-asig').value = 'todos'; document.getElementById('f-pauta').value = 'organico'; document.getElementById('f-clase').value = 'todas'; document.getElementById('f-plat').value = 'todas'; document.getElementById('f-estado').value = 'pendientes'; document.getElementById('f-ubic').value = 'todas';
     document.getElementById('f-desde').value = ''; document.getElementById('f-hasta').value = '';
     refrescar();
   };
@@ -2403,7 +2404,7 @@ function bancoRowHtml(c) {
   return `
     <tr data-id="${c.id}" onclick="openContenidoModalById('${c.id}')" style="cursor:pointer;" class="banco-row">
       <td><input type="date" value="${c.fechaPub||''}" class="banco-date-input" onclick="event.stopPropagation()" onchange="bancoUpdateFecha('${c.id}', this.value)" style="border:none;background:transparent;font-size:12px;color:var(--text);cursor:pointer;width:120px;"></td>
-      <td style="font-weight:500;min-width:160px;">${escapeHtml(c.titulo)}</td>
+      <td style="font-weight:500;min-width:160px;">${escapeHtml(c.titulo)}${remixProgresoHtml(c)}</td>
       <td>${pautaBadge(c)}</td>
       <td>${(c.plataformas||[]).map(p => platBadge(p)).join(' ')}</td>
       <td onclick="event.stopPropagation()">
@@ -2472,7 +2473,8 @@ function matchPautaFilter(c) {
 
 function renderBancoContenidos(container) {
   const activos = STATE.contenidos.filter(c => !c.archivado).filter(matchPautaFilter)
-    .filter(matchFiltrosCont);
+    .filter(matchFiltrosCont).filter(c => !bancoOculta(c, _filtroEstado));
+  const publicadosOcultos = _filtroEstado === 'pendientes' ? STATE.contenidos.filter(c => !c.archivado && c.estado === 'Publicado').filter(matchPautaFilter).filter(matchFiltrosCont).length : 0;
   const archivados = STATE.contenidos.filter(c => c.archivado);
   const dir = _bancoOrden === 'desc' ? -1 : 1;
   const all = [...activos].sort((a, b) => {
@@ -2517,7 +2519,8 @@ function renderBancoContenidos(container) {
   const hayFiltroActivo = contFiltrosActivos() > 0;
   const filtrosHtml = `
     <div class="banco-resumen">
-      <span>${all.length} contenido${all.length !== 1 ? 's' : ''}</span>
+      <span>${all.length} ${_filtroEstado === 'pendientes' ? 'pendiente' : 'contenido'}${all.length !== 1 ? 's' : ''}</span>
+      ${publicadosOcultos ? `<button type="button" class="btn btn-secondary btn-sm" onclick="verPublicadosBanco()" title="Los publicados no se muestran en esta pantalla">✓ Ver publicados (${publicadosOcultos})</button>` : ''}
       ${hayFiltroActivo ? `<button type="button" class="btn btn-secondary btn-sm" onclick="limpiarBancoFiltros()">✕ Limpiar filtros</button>` : ''}
     </div>`;
 
@@ -2544,6 +2547,14 @@ function renderBancoContenidos(container) {
   `;
 }
 
+window.verPublicadosBanco = function() { _filtroEstado = 'publicados'; renderContTab(activeContTab); actualizarBotonFiltrosCont(); };
+// Barra de progreso de una tarjeta con varios remix (publicados / total) y botón para terminarla cuando están todos.
+function remixProgresoHtml(c, conBoton = true) {
+  const p = remixProgreso(c, remixEstadoDe); if (!p) return '';
+  const txt = p.terminado ? `Terminado · ${p.total} remix publicados` : `${p.publicados} de ${p.total} publicados · ${p.pct}%`;
+  return `<div class="rx-prog${p.completo ? ' rx-ok' : ''}" onclick="event.stopPropagation()" title="${p.pendientes} remix pendientes"><div class="rx-prog-bar"><i style="width:${p.pct}%"></i></div><span class="rx-prog-txt">${txt}</span>${conBoton && p.completo && !p.terminado ? `<button type="button" class="btn btn-primary btn-sm rx-prog-btn" onclick="terminarContenido('${c.id}')">✓ Marcar terminado</button>` : ''}</div>`;
+}
+window.terminarContenido = async function(id) { await window.bancoUpdateEstado(id, 'Publicado'); };
 window.cambiarBancoOrden = function(val) {
   _bancoOrden = val === 'desc' ? 'desc' : 'asc';
   try { localStorage.setItem('hub_banco_orden', _bancoOrden); } catch (e) {}
@@ -2562,7 +2573,7 @@ window.cambiarBancoFiltroFecha = function(cual, val) {
 };
 
 window.limpiarBancoFiltros = function() {
-  _filtroEstado = 'todos'; _filtroUbicacion = 'todas'; _filtroClase = 'todas'; _filtroAsignado = 'todos';
+  _filtroEstado = 'pendientes'; _filtroUbicacion = 'todas'; _filtroClase = 'todas'; _filtroAsignado = 'todos';
   _bancoFiltroPlataforma = 'todas';
   _bancoFiltroFechaDesde = '';
   _bancoFiltroFechaHasta = '';
@@ -2709,7 +2720,7 @@ function renderKanbanContenidos(container) {
         <div class="kanban-cards" data-col="${col.key}">
           ${items.map(c => `
             <div class="kanban-card" draggable="true" data-id="${c.id}">
-              <div class="kanban-card-title">${escapeHtml(c.titulo)}</div>
+              <div class="kanban-card-title">${escapeHtml(c.titulo)}</div>${remixProgresoHtml(c)}
               <div class="kanban-card-meta">${(c.plataformas||[]).map(p=>platBadge(p)).join(' ')}</div>
               ${c.fechaPub ? `<div class="kanban-card-date">${fmtDate(c.fechaPub)}</div>` : ''}
               <div style="display:flex;gap:4px;margin-top:6px;flex-wrap:wrap;">
@@ -3597,10 +3608,13 @@ const REMIX_ESTADOS = ['Idea', 'En proceso', 'Publicado'];
 const _remixEsc = t => String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 function _remixUrlSegura(u) { return /^https?:\/\//i.test(String(u || '').trim()) ? String(u).trim() : ''; }
 
+window.marcarTerminadoModal = function() { const s = document.getElementById('cf-estado'); if (s) { s.value = 'Publicado'; renderRemixes(); { const a = document.querySelector('#remix-list .rx-prog-txt'); if (a) a.textContent = 'Estado: Publicado. Guardá el contenido para que pase a «Publicados».'; } } };
 function renderRemixes() {
   const cont = document.getElementById('remix-list');
   if (!cont) return;
-  cont.innerHTML = _remixes.map((r, i) => {
+  const _prog = remixProgreso({ remixes: _remixes, estado: document.getElementById('cf-estado')?.value }, remixEstadoDe);
+  const _progHtml = _prog ? `<div class="rx-prog${_prog.completo ? ' rx-ok' : ''}"><div class="rx-prog-bar"><i style="width:${_prog.pct}%"></i></div><span class="rx-prog-txt">${_prog.publicados} de ${_prog.total} publicados · ${_prog.pct}%</span>${_prog.completo && !_prog.terminado ? `<button type="button" class="btn btn-primary btn-sm rx-prog-btn" onclick="marcarTerminadoModal()">✓ Marcar terminado</button>` : ''}</div>` : '';
+  cont.innerHTML = _progHtml + _remixes.map((r, i) => {
     const est = remixEstadoDe(r), col = remixColor(est);
     const url = _remixUrlSegura(r.link);
     return `
@@ -3789,7 +3803,7 @@ function populateCuentaSelect(selected, esNuevo) {
 //  · Remix → solo título, objetivo, copy, texto en pantalla, asignar a, notas y comentarios + la lista de remix. Sin formato, ubicación, plataforma, etc.
 //  · Contenido original → todo lo de siempre, SIN la lista de remix.
 //  · Contenidos propios → no existe la parte de Remix (ni el desplegable ni la lista).
-const _CM_SOLO_REMIX = ['cf-titulo', 'cf-clase', 'remix-section', 'cf-objetivo', 'cf-copy', 'cf-texto-pantalla', 'cont-asignado', 'cf-notas'];
+const _CM_SOLO_REMIX = ['cf-titulo', 'cf-clase', 'cf-estado', 'remix-section', 'cf-objetivo', 'cf-copy', 'cf-texto-pantalla', 'cont-asignado', 'cf-notas'];
 function aplicarModoClase() {
   const modal = document.getElementById('contenidoModal'); if (!modal) return;
   const clase = document.getElementById('cf-clase')?.value || '';
