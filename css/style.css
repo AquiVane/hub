@@ -1984,3 +1984,11 @@ body.embed #embed-tabs .tab-btn { flex: 1 1 0; min-width: 0; text-align: center;
 .dl-vp-ig{position:relative;width:240px;height:331px;max-width:100%;overflow:hidden;border-radius:8px;border:1px solid var(--border);background:var(--surface-sunken);} .dl-vp-ig iframe{width:326px;height:450px;border:0;transform:scale(.7358);transform-origin:0 0;}
 .vp-pop{position:fixed;z-index:3000;display:none;background:var(--surface);border:1px solid var(--border);border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.28);padding:8px;pointer-events:none;max-width:340px;} .vp-pop .dl-vp{margin:0;} .vp-pop .dl-vp-a img{max-height:220px;max-width:320px;}
 .dl-vp-drv{display:block;width:320px;height:200px;max-width:100%;border:1px solid var(--border);border-radius:8px;background:var(--surface-sunken);}
+
+/* CRM → Resumen semanal por temperatura */
+.tmp-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:14px;margin-bottom:14px;} .tmp-card{padding:14px;min-width:0;} .tmp-card h3{margin:0 0 8px;font-size:15px;}
+.tmp-head{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:baseline;} .tmp-chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;}
+.tmp-chip{border:2px solid var(--c);background:transparent;color:inherit;border-radius:999px;padding:4px 12px;font-size:12px;cursor:pointer;font-family:inherit;} .tmp-chip b{font-size:14px;} .tmp-chip.on{background:var(--c);color:#fff;} .tmp-chip-s{cursor:default;padding:1px 8px;font-size:11px;display:inline-block;}
+.tmp-lista{margin-top:8px;max-height:420px;overflow:auto;} .tmp-fila{display:flex;align-items:center;gap:8px;padding:7px 0;border-top:1px solid var(--border);font-size:13px;} .tmp-dot{width:10px;height:10px;border-radius:50%;background:var(--c);flex:0 0 10px;} .tmp-txt{flex:1;min-width:0;overflow-wrap:anywhere;} .tmp-dias{font-size:12px;color:var(--text-muted);white-space:nowrap;}
+.tmp-sem{border-top:1px solid var(--border);padding:8px 0;} .tmp-sem summary{cursor:pointer;display:flex;gap:10px;flex-wrap:wrap;align-items:center;} .tmp-mini{display:inline-flex;gap:4px;align-items:center;flex-wrap:wrap;}
+@media (max-width:640px){.tmp-grid{grid-template-columns:1fr;}}

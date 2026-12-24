@@ -1,7 +1,7 @@
 // Transcriptor de reels para el panel del cliente (y de agencias externas).
 // Funciona solo con el link: transcribe el audio, lo traduce al español y permite pasarlo a Contenidos o bajar el video de referencia.
 // Cada cliente (o su agencia) usa SU PROPIA clave gratuita de RapidAPI, con su propia cuota de pedidos.
-import { transcribirReel, textoEnEspanol, traducirTexto, descargarVideoReel, estadoTranscriptor, guardarClaveTranscriptor, getListaTipo, saveListaTipo, ordenarTexto, guionConEspacio, espaciarOraciones } from './data.js?v=63';
+import { transcribirReel, textoEnEspanol, traducirTexto, descargarVideoReel, estadoTranscriptor, guardarClaveTranscriptor, getListaTipo, saveListaTipo, ordenarTexto, guionConEspacio, espaciarOraciones } from './data.js?v=64';
 
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const norm = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
