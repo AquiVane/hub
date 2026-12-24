@@ -1365,3 +1365,6 @@ Bug (desde el 18/11, commit a586a6a): en los modales de tarea del admin (Mis Tar
 
 ## 22/12 — Importar Excel de Contenidos: encabezado «Asignado a»
 - Bug: el importador solo reconocía «Asignar a» (encabezado del exportador); con «Asignado a» (el de la plantilla) el responsable se ignoraba y quedaba el cliente por defecto. Ahora `js/importar-asignado.js` define los encabezados aceptados (asignar a, asignado a, asignada a, asignar, asignado, responsable, responsable sugerido) y resuelve la persona por nombre o email sin importar tildes, mayúsculas ni espacios (también «Nombre <email>»); dos personas distintas con el mismo nombre no se adivinan (avisa). Celda vacía → el cliente, como siempre. Mismo cambio en `apps-cosmart/calendario`. Pruebas: `test/importar-asignado.test.js`.
+
+## 22–24/12 — CRM: pestaña «Resumen semanal» (temperatura)
+- `js/crm-temperatura.js`: tres tarjetas (CRM Leads, Potenciales de Instagram, Prospección) con contadores rojo/amarillo/azul clickeables y la lista del color elegido (azul por defecto = A retomar, el más frío primero) + «Semanas anteriores» (foto de cada lunes con la lista a retomar). Solo lee de `GET /admin/crm/temperatura` (worker `marketing-hub`); no escribe nada. Requiere desplegar primero el backend. `data.js` pasó a v=64 en todos los importadores.

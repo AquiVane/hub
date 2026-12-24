@@ -1346,3 +1346,6 @@ export async function segIg(method, path, body) {
   if (DEMO_MODE) return { items: [], total: 0, totalRegistros: 0, fotos: [], cohortes: [], totales: {}, cobertura: {} };
   return rawApi(method, '/admin/seguidores-ig' + path, body === undefined ? null : body);
 }
+
+// CRM → Resumen semanal por temperatura (rojo/amarillo/azul): solo lectura.
+export async function getCrmTemperatura() { if (DEMO_MODE) return { generadoEn: '', fuentes: { leads: { rojo: [], amarillo: [], azul: [] }, potenciales: { rojo: [], amarillo: [], azul: [] }, prospeccion: { rojo: [], amarillo: [], azul: [] } }, semanas: [] }; return api('GET', '/admin/crm/temperatura'); }
