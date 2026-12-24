@@ -27,7 +27,7 @@
   <script>if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('/sw.js'));}</script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="../css/style.css?v=79">
+  <link rel="stylesheet" href="../css/style.css?v=83">
   <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
 <style>
   .cp-skeleton { display:flex; flex-direction:column; gap:12px; padding:4px 0; pointer-events:none; }
@@ -317,7 +317,7 @@
       <!-- CRM de leads potenciales -->
       <div id="sec-crm" class="hidden">
         <!-- Arriba: tablero principal (email marketing y verticales) | lista de potenciales de redes sociales -->
-        <div class="tabs" style="margin-bottom:14px;flex-wrap:wrap;">
+        <div class="tabs crm-tabs" style="margin-bottom:14px;flex-wrap:wrap;">
           <button type="button" class="tab-btn active" id="crmTabPrincipal" onclick="crmVista('principal')">Email marketing y verticales</button>
           <button type="button" class="tab-btn" id="crmTabRedes" onclick="crmVista('redes')">Potenciales redes sociales<span id="crmRedesConteo"></span></button>
           <button type="button" class="tab-btn" id="crmTabProsp" onclick="crmVista('prospeccion')">Prospección<span id="crmProspConteo"></span></button>
@@ -331,12 +331,12 @@
           <div class="mb-20 flex items-center gap-8" style="flex-wrap:wrap;">
             <h2 style="font-size:18px;font-weight:700;">Potenciales redes sociales</h2>
             <span class="text-muted text-sm">Quienes comentaron o te escribieron por privado, con la etiqueta <span class="pot-chip">Potencial cliente</span></span>
-            <div style="margin-left:auto;display:flex;gap:6px;flex-wrap:wrap;">
+            <div class="pot-acc" style="margin-left:auto;display:flex;gap:6px;flex-wrap:wrap;">
               <button class="btn btn-secondary btn-sm" onclick="potGenerarSemana()">Generar el de esta semana</button>
               <button class="btn btn-primary btn-sm" onclick="potExportar()">⬇ Exportar a Excel</button>
             </div>
           </div>
-          <div class="flex items-center gap-8" style="flex-wrap:wrap;margin-bottom:12px;">
+          <div class="flex items-center gap-8 pot-filtros" style="flex-wrap:wrap;margin-bottom:12px;">
             <input id="potQ" class="form-control" placeholder="🔎 Buscar usuario, nombre, nota…" style="width:230px;font-size:12px;padding:4px 8px;" oninput="potFiltrar()">
             <select id="potCanal" class="form-control" style="width:auto;font-size:12px;padding:4px 8px;" onchange="potFiltrar()"><option value="">Todos los canales</option><option value="Comentario">Comentario</option><option value="Mensaje privado">Mensaje privado</option><option value="Historia">Historia</option></select>
             <select id="potAuto" class="form-control" style="width:auto;max-width:100%;font-size:12px;padding:4px 8px;" onchange="potFiltrar()"><option value="">Todas las automatizaciones</option></select>
@@ -489,9 +489,9 @@
           <span class="text-muted text-sm">Potenciales clientes de todas las verticales, en un solo tablero</span>
           <button class="btn btn-primary btn-sm" style="margin-left:auto;" onclick="openLeadModal()">+ Agregar lead</button>
         </div>
-        <div class="flex items-center gap-8" style="flex-wrap:wrap;margin-bottom:14px;">
+        <div class="flex items-center gap-8 leads-filtros" style="flex-wrap:wrap;margin-bottom:14px;">
           <input type="text" id="leadsBuscar" class="form-control" placeholder="🔎 Buscar nombre, email, empresa o #número..." style="width:220px;font-size:12px;padding:4px 8px;" oninput="filtrarLeadsPorBusqueda(this.value)">
-          <label style="font-size:12px;color:var(--text-muted);">Vertical:</label>
+          <div class="lf-par"><label style="font-size:12px;color:var(--text-muted);">Vertical:</label>
           <select id="leadsVerticalFiltro" class="form-control" style="width:auto;font-size:12px;padding:4px 8px;" onchange="filtrarLeadsPorVertical(this.value)">
             <option value="">Todas</option>
             <option>Brújula</option>
@@ -504,11 +504,11 @@
             <option>Training</option>
             <option>MPG</option>
             <option>Hub</option>
-          </select>
-          <label style="font-size:12px;color:var(--text-muted);">Etiqueta:</label>
+          </select></div>
+          <div class="lf-par"><label style="font-size:12px;color:var(--text-muted);">Etiqueta:</label>
           <select id="leadsEtiquetaFiltro" class="form-control" style="width:auto;max-width:100%;font-size:12px;padding:4px 8px;" onchange="filtrarLeadsPorEtiqueta(this.value)">
             <option value="">Todas</option>
-          </select>
+          </select></div>
           <span id="leadsEtiquetaConteo" style="font-size:12px;font-weight:700;color:var(--text);"></span>
           <span id="leadsTotal" style="font-size:12px;font-weight:700;color:var(--text);"></span>
           <button type="button" class="btn btn-secondary btn-sm" onclick="abrirLeadsHoy()">📋 A quién le escribo hoy<span id="leadsHoyN"></span></button>
@@ -3460,7 +3460,7 @@
       });
       window.__HUB_HOSTED__ = true;
       const listo = new Promise(r => { window.addEventListener('hub-cp-ready', r, { once: true }); setTimeout(r, 10000); });
-      await import('../js/app.js?v=148');
+      await import('../js/app.js?v=150');
       await listo;
       mostrarContenidosPropiosListo();
     })().catch(err => {
@@ -11299,7 +11299,7 @@
   }
 </script>
 <script src="../js/theme.js?v=3"></script>
-<script type="module" src="../js/kanban-movil.js?v=1"></script>
+<script type="module" src="../js/kanban-movil.js?v=2"></script>
 <script src="../js/heal.js?v=1"></script>
 <script src="../js/nueva-version.js?v=1"></script>
 <script src="../js/barra-horizontal.js?v=1"></script>
