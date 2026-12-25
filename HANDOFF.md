@@ -1,5 +1,10 @@
 # HANDOFF — hub (frontend, Marketing Hub de COSMART)
 
+## 05/12/2026 — «Inventario COSMART» y «Mapa de productos» al día (sin cambios de código en este repo)
+- Ambos documentos viven en el KV del worker y se publican desde `cosmart-workers` (`clientes/cosmart/inventario` y `mapa-productos`, workflows `publicar-inventario.yml` y `publicar-mapa.yml`). El 05/12 se actualizaron con lo hecho de octubre a diciembre (mentorías, ebook de apps, Bitácora, Emprendedores/Profesionales, Estrategia por perfil, módulos nuevos del Hub, etc.) y se publicaron. Detalle y límites (embudos y canvas sin rehacer) en el HANDOFF de `cosmart-workers`, misma fecha.
+
+## 11/12/2026 (tarde) — Google Ads: panel rediseñado + vista del cliente (rama `claude/google-ads-rediseno-cliente`, NO mergear antes de desplegar `marketing-hub` de la misma rama en cosmart-workers, y solo con OK de Vaneh)
+
 ## 11/12/2026 (tarde) — Google Ads: panel rediseñado + vista del cliente — EN PRODUCCIÓN desde el 13/12/2026
 
 **Estado 13/12/2026:** con OK de Vaneh se mergeó el hub (#28) y se desplegó `marketing-hub` (cosmart-workers #54, run 49135809681). La cuenta de Google Ads 842-618-9166 (Ando Reciclaje) quedó asignada al cliente `ar`: Ando la ve en Estadísticas → Google Ads. Los datos llegan con el script "Hub COSMART" una vez por semana (lunes).
