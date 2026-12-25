@@ -27,7 +27,7 @@
   <script>if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('/sw.js'));}</script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="../css/style.css?v=83">
+  <link rel="stylesheet" href="../css/style.css?v=84">
   <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
 <style>
   .cp-skeleton { display:flex; flex-direction:column; gap:12px; padding:4px 0; pointer-events:none; }
@@ -687,6 +687,14 @@
             </div>
             <div class="vp-usd-neta" id="vpUsdNeta"></div>
           </div>
+        </div>
+
+        <div class="card" style="margin-top:16px;max-width:600px;">
+          <details class="card-body" id="vpDetalle" open>
+            <summary style="cursor:pointer;font-weight:700;">Detalle de pedidos del mes <span class="text-muted text-sm" id="vpDetalleN"></span></summary>
+            <div id="vpDetalleLista" style="margin-top:10px;"></div>
+            <p class="text-muted text-sm" style="margin:8px 0 0;">La comisión y el neto aparecen cuando se conocen de verdad (no se calculan a ojo). Si un pedido no la tiene, se muestra una estimación con la retención del panel, marcada como «estimado». El origen (fuente, medio, campaña) solo se muestra si el pedido lo trae: si no, dice «sin atribución».</p>
+          </details>
         </div>
 
         <div class="card" style="margin-top:16px;max-width:600px;">
@@ -10467,6 +10475,25 @@
     await cargarVentasPanel();
   }
 
+  // Detalle por pedido: producto, fecha, bruto, comisión, neto y origen. Nada se inventa: sin dato real → estimación marcada, y el origen «sin atribución».
+  function renderDetallePedidosPanel(ventas, cfg) {
+    const el = document.getElementById('vpDetalleLista'); if (!el) return;
+    document.getElementById('vpDetalleN').textContent = ventas.length ? `(${ventas.length})` : '';
+    if (!ventas.length) { el.innerHTML = '<p class="text-muted text-sm" style="margin:0;">Todavía no hay pedidos este mes.</p>'; return; }
+    const esc = t => String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    const dia = f => { try { return new Date(f).toLocaleDateString('es-AR', { timeZone: 'America/Argentina/Buenos_Aires', day: '2-digit', month: '2-digit', year: 'numeric' }); } catch { return ''; } };
+    const orig = o => o && typeof o === 'object' ? [o.fuente, o.medio, o.campana].filter(Boolean).join(' · ') || (o.referrer ? 'referrer: ' + o.referrer : '') : '';
+    el.innerHTML = '<div class="vp-ped">' + [...ventas].sort((a, b) => String(b.fecha).localeCompare(String(a.fecha))).map(v => {
+      const ret = (v.moneda === 'USD' ? cfg.retencionPaypal : cfg.retencionMP) || 0, real = v.neto != null;
+      const com = real ? Number(v.comision) : Number(v.monto || 0) * ret / 100, neto = real ? Number(v.neto) : Number(v.monto || 0) - com, o = orig(v.origen);
+      return `<div class="vp-ped-fila"><div class="vp-ped-prod"><b>${esc(v.titulo)}</b><span class="text-muted">${dia(v.fecha)}</span></div>
+        <div class="vp-ped-num"><span>Bruto</span><b>${vpFormatoMonto(v.monto, v.moneda)}</b></div>
+        <div class="vp-ped-num"><span>Comisión${real ? '' : ' (estimado)'}</span><b>${vpFormatoMonto(com, v.moneda)}</b></div>
+        <div class="vp-ped-num"><span>Neto${real ? '' : ' (estimado)'}</span><b>${vpFormatoMonto(neto, v.moneda)}</b></div>
+        <div class="vp-ped-orig"><span>Origen</span> ${o ? esc(o) : '<i class="text-muted">sin atribución</i>'}</div></div>`;
+    }).join('') + '</div>';
+  }
+
   function renderVentasPanelGrid(cantidad, meta) {
     const total = Math.max(cantidad, meta);
     let html = '';
@@ -10503,8 +10530,11 @@
       // un equivalente en USD todavía). La comisión que se descuenta del
       // lado USD es la de PayPal, no la de MP -- Vaneh (11/10): "gastos de
       // comisión son los de paypal".
-      const neta = brutoARS - (brutoARS * (cfg.retencionMP || 0) / 100) - (cfg.gastoAnuncios || 0);
-      const netaUSD = brutoUSD - (brutoUSD * (cfg.retencionPaypal || 0) / 100);
+      // Si el pedido trae el neto REAL (comisión de Mercado Pago/PayPal verificada), se usa ese; el resto se calcula con la retención del panel.
+      const netoDe = (lista, ret) => lista.reduce((a, v) => a + (v.neto != null ? Number(v.neto) : Number(v.monto || 0) * (1 - ret / 100)), 0);
+      const neta = netoDe(ventas.filter(v => v.moneda === 'ARS'), cfg.retencionMP || 0) - (cfg.gastoAnuncios || 0);
+      const netaUSD = netoDe(ventas.filter(v => v.moneda === 'USD'), cfg.retencionPaypal || 0);
+      renderDetallePedidosPanel(ventas, cfg);
 
       document.getElementById('vpCantidad').textContent = ventas.length;
       renderVentasPanelGrid(ventas.length, meta);
