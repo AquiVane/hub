@@ -1380,3 +1380,6 @@ Bug (desde el 18/11, commit a586a6a): en los modales de tarea del admin (Mis Tar
 
 ## 24/12 — Panel de ventas: detalle de pedidos
 - Métricas → Panel de ventas: nueva sección «Detalle de pedidos del mes» (producto, fecha, bruto, comisión, neto, origen). El neto del mes usa el neto REAL del pedido cuando existe (comisión verificada) y la retención % solo para el resto; comisión/neto estimados se marcan «(estimado)»; sin origen = «sin atribución». Requiere el backend de la rama claude/conciliar-venta-training (cosmart-workers).
+
+## 25/12 — Facturación del cliente: años y 2027
+- Modal «Facturación» (Panel Admin → Clientes): el selector ofrece siempre año anterior, actual y SIGUIENTE (hoy 2025/2026/2027; a fin de año ya se carga 2027) más cualquier año con datos; el encabezado dice «Mes · AÑO» y cada fila «Diciembre 2026». Cambiar de año ya no pierde lo tildado sin guardar y guardar conserva los campos que agrega el sistema (`recordatorioPagoEnviado`, `recordatoriosManuales`): antes cada guardado los borraba y el recordatorio automático podía repetirse.

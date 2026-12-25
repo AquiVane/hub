@@ -2727,12 +2727,12 @@
       <div style="border-top:1px solid var(--border-strong);padding-top:12px;">
         <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px;">
           <label style="font-size:12px;color:var(--text-muted);margin:0;">Año</label>
-          <select id="fact-anio" class="form-control" style="width:auto;" onchange="renderFacturacionTabla()"></select>
+          <select id="fact-anio" class="form-control" style="width:auto;" onchange="cambiarAnioFacturacion()"></select>
         </div>
         <table style="width:100%;border-collapse:collapse;font-size:13px;">
           <thead>
             <tr style="border-bottom:1px solid var(--border-strong);">
-              <th style="text-align:left;padding:6px 4px;">Mes</th>
+              <th style="text-align:left;padding:6px 4px;" id="fact-th-mes">Mes</th>
               <th style="text-align:center;padding:6px 4px;">Factura enviada</th>
               <th style="text-align:center;padding:6px 4px;">Pago recibido</th>
             </tr>
@@ -9091,14 +9091,32 @@
     document.getElementById('fact-link-abrir').href = client?.linkSuscripcion || '#';
     const anioSel = document.getElementById('fact-anio');
     const anioActual = new Date().getFullYear();
-    const anios = [anioActual - 1, anioActual, anioActual + 1];
+    // Siempre están disponibles el año anterior, el actual y el SIGUIENTE (a fin de año ya se puede cargar el 2027), más cualquier año que ya tenga datos.
+    const anios = [...new Set([anioActual - 1, anioActual, anioActual + 1, ...Object.keys(_facturacionData).map(Number).filter(n => n > 2000 && n < 2100)])].sort((a, b) => a - b);
     anioSel.innerHTML = anios.map(a => `<option value="${a}" ${a === anioActual ? 'selected' : ''}>${a}</option>`).join('');
+    _factAnioMostrado = null;
     renderFacturacionTabla();
     document.getElementById('facturacionModal').classList.remove('hidden');
   };
 
+  // Pasa lo tildado en pantalla al dato en memoria (sin perder los campos que el sistema agrega, como «recordatorio enviado»).
+  let _factAnioMostrado = null;
+  function volcarFacturacionVisible() {
+    const anio = _factAnioMostrado; if (!anio) return;
+    const previo = _facturacionData[anio] || {}, nuevo = {};
+    for (let mesNum = 1; mesNum <= 12; mesNum++) {
+      const e = document.getElementById(`fact-${anio}-${mesNum}-enviada`), p = document.getElementById(`fact-${anio}-${mesNum}-pago`);
+      if (!e || !p) { if (previo[mesNum]) nuevo[mesNum] = previo[mesNum]; continue; }
+      const base = previo[mesNum] || {}, extras = Object.keys(base).some(k => k !== 'enviada' && k !== 'pago');
+      if (e.checked || p.checked || extras) nuevo[mesNum] = { ...base, enviada: e.checked, pago: p.checked };
+    }
+    _facturacionData[anio] = nuevo;
+  }
+  window.cambiarAnioFacturacion = function() { volcarFacturacionVisible(); renderFacturacionTabla(); };
   window.renderFacturacionTabla = function() {
     const anio = document.getElementById('fact-anio').value;
+    _factAnioMostrado = anio;
+    document.getElementById('fact-th-mes').textContent = `Mes · ${anio}`;
     const datosAnio = _facturacionData[anio] || {};
     const tbody = document.getElementById('facturacion-tbody');
     tbody.innerHTML = MESES_NOMBRE_JS.map((mes, i) => {
@@ -9106,7 +9124,7 @@
       const d = datosAnio[mesNum] || {};
       return `
       <tr style="border-bottom:1px solid var(--border);">
-        <td style="padding:6px 4px;">${mes}</td>
+        <td style="padding:6px 4px;">${mes} <span style="color:var(--text-muted);font-size:12px;">${anio}</span></td>
         <td style="text-align:center;padding:6px 4px;"><input type="checkbox" id="fact-${anio}-${mesNum}-enviada" ${d.enviada ? 'checked' : ''}></td>
         <td style="text-align:center;padding:6px 4px;"><input type="checkbox" id="fact-${anio}-${mesNum}-pago" ${d.pago ? 'checked' : ''}></td>
       </tr>`;
@@ -9116,14 +9134,7 @@
   window.guardarFacturacion = async function() {
     if (!_facturacionClienteId) return;
     const linkSuscripcion = document.getElementById('fact-link').value.trim() || null;
-    const anio = document.getElementById('fact-anio').value;
-    const datosAnio = {};
-    for (let mesNum = 1; mesNum <= 12; mesNum++) {
-      const enviada = document.getElementById(`fact-${anio}-${mesNum}-enviada`).checked;
-      const pago = document.getElementById(`fact-${anio}-${mesNum}-pago`).checked;
-      if (enviada || pago) datosAnio[mesNum] = { enviada, pago };
-    }
-    _facturacionData[anio] = datosAnio;
+    volcarFacturacionVisible();   // incluye los cambios del año que se ve y los de otros años que se hayan tocado antes
     await saveClientData(_facturacionClienteId, { facturacion: _facturacionData, linkSuscripcion });
     document.getElementById('facturacionModal').classList.add('hidden');
     alert('Guardado.');
