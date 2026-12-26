@@ -1935,8 +1935,17 @@ body.embed #embed-tabs .tab-btn { flex: 1 1 0; min-width: 0; text-align: center;
 ::-webkit-scrollbar-corner { background: transparent; }
 .tabs::-webkit-scrollbar, .pro-chips::-webkit-scrollbar { height: 8px; }
 @media (min-width: 769px) {
-  /* Tablero de CRM Leads (y los demás tableros): alto limitado a la ventana, con barras vertical y horizontal siempre visibles. */
-  .kanban-board { overflow: auto; max-height: calc(100vh - 250px); min-height: 280px; padding-bottom: 4px; }
+  /* Tableros en la compu (corregido 26/12/2026): vuelven a desplazarse con la página (antes, todo el tablero era una caja con su propio scroll vertical:
+     la rueda quedaba atrapada, los títulos de las columnas se perdían y la barra de abajo era difícil de usar). La barra horizontal flotante
+     (js/barra-horizontal.js) sigue ayudando cuando la tabla es larga. */
+  .kanban-board { overflow-x: auto; overflow-y: visible; padding-bottom: 12px; }
+  /* Solo CRM Leads (11 etapas): cada COLUMNA se desplaza sola hacia arriba y abajo, con su título y «+ Agregar» siempre a la vista; el tablero corre de costado
+     con una barra fija abajo. Así nunca hay que bajar kilómetros para llegar a la barra ni se pierde de qué etapa es cada tarjeta. */
+  #leadsBoard { overflow-x: auto; overflow-y: hidden; max-height: calc(100vh - 315px); min-height: 360px; align-items: stretch; padding-bottom: 6px; scrollbar-gutter: stable; }
+  #leadsBoard > .kanban-col { display: flex; flex-direction: column; min-height: 0; max-height: 100%; flex: 0 0 250px !important; width: 250px; min-width: 250px; }
+  #leadsBoard > .kanban-col .kanban-col-header { flex: 0 0 auto; }
+  #leadsBoard > .kanban-col .kanban-cards { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior-y: contain; }
+  #leadsBoard > .kanban-col .kanban-add-btn { flex: 0 0 auto; }
 }
 
 /* ── WhatsApp (bandeja del CRM) ── */
