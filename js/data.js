@@ -49,7 +49,7 @@ async function rawApi(method, path, body = null, base = undefined) {
   }
   const data = await res.json().catch(() => ({}));
   if (res.status === 401 && !/^\/auth\//.test(path)) avisarSesionVencida();
-  if (!res.ok) { const error = new Error(res.status === 409 && !/^\/admin\/(seguidores-ig|prospeccion|euforia-ugc)/.test(path) ? 'Los contenidos cambiaron. Tus cambios quedan pendientes; revisá el conflicto antes de guardar.' : data.error || 'Error del servidor'); error.status=res.status; error.code=data.code; throw error; }
+  if (!res.ok) { const error = new Error(res.status === 409 && !/^\/admin\/(seguidores-ig|prospeccion|prospeccion-pymes|euforia-ugc)/.test(path) ? 'Los contenidos cambiaron. Tus cambios quedan pendientes; revisá el conflicto antes de guardar.' : data.error || 'Error del servidor'); error.status=res.status; error.code=data.code; throw error; }
   return data;
 }
 
@@ -1259,6 +1259,15 @@ export async function borrarEuforiaUgc(id) { return rawApi('DELETE', `/admin/euf
 export async function notaEuforiaUgc(id, texto) { return rawApi('POST', `/admin/euforia-ugc/${encodeURIComponent(id)}/nota`, { texto }); }
 
 export async function getProspectos(q = {}) { if (DEMO_MODE) return { total: 0, items: [], resumen: {}, estados: [] }; const p = new URLSearchParams(); Object.entries(q).forEach(([k, v]) => { if (v) p.set(k, v); }); return api('GET', '/admin/prospeccion' + (p.toString() ? '?' + p : '')); }
+// Prospección Pymes (empresas LatAm de 30–70 empleados)
+export async function getPymes(q = {}) { if (DEMO_MODE) return { total: 0, filtrados: 0, items: [], tablero: { prospectos: 0, contactados: 0, respuestas: 0, reuniones: 0, presupuestos: 0, ganados: 0, vencidos: 0, porEstado: {}, valor: { enJuego: {}, ganado: {} }, conversion: {} }, opciones: { paises: [], rubros: [] }, estados: [] }; const p = new URLSearchParams(); Object.entries(q).forEach(([k, v]) => { if (v) p.set(k, v); }); return api('GET', '/admin/prospeccion-pymes' + (p.toString() ? '?' + p : '')); }
+export async function getPyme(id) { return api('GET', '/admin/prospeccion-pymes/' + encodeURIComponent(id)); }
+export async function crearPyme(body) { return api('POST', '/admin/prospeccion-pymes', body); }
+export async function guardarPyme(id, body) { return api('PUT', '/admin/prospeccion-pymes/' + encodeURIComponent(id), body); }
+export async function eventoPyme(id, body) { return api('POST', '/admin/prospeccion-pymes/' + encodeURIComponent(id) + '/evento', body); }
+export async function contactoPyme(id, body, cid) { return api('POST', '/admin/prospeccion-pymes/' + encodeURIComponent(id) + '/contactos' + (cid ? '/' + encodeURIComponent(cid) : ''), body); }
+export async function quitarContactoPyme(id, cid) { return api('DELETE', '/admin/prospeccion-pymes/' + encodeURIComponent(id) + '/contactos/' + encodeURIComponent(cid)); }
+export async function lotePymes(items, simular = false) { return api('POST', '/admin/prospeccion-pymes/lote', { items, simular }); }
 export async function crearProspecto(body) { return api('POST', '/admin/prospeccion', body); }
 export async function guardarProspecto(id, body) { return api('PUT', `/admin/prospeccion/${encodeURIComponent(id)}`, body); }
 export async function borrarProspecto(id) { return api('DELETE', `/admin/prospeccion/${encodeURIComponent(id)}`); }
