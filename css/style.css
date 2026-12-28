@@ -2098,3 +2098,8 @@ body.embed #embed-tabs .tab-btn { flex: 1 1 0; min-width: 0; text-align: center;
   .ppy-filtros select, .ppy-filtros input[type=text], .ppy-filtros input:not([type]) { max-width:100%; }
   #ppyModal .modal { max-height:96vh; }
 }
+/* Prospección Pymes: estados como pastillas de color lleno (elegido por Vaneh, 28/12/2026) */
+.ppy-pills { display:flex; flex-wrap:wrap; gap:8px; }
+.ppy-pill { border:0; border-radius:999px; padding:7px 8px 7px 14px; background:var(--c); color:#fff; font:600 12.5px/1.2 inherit; font-family:inherit; cursor:pointer; display:inline-flex; gap:10px; align-items:center; opacity:.92; }
+.ppy-pill i { font-style:normal; background:rgba(255,255,255,.25); border-radius:999px; padding:1px 9px; min-width:26px; text-align:center; }
+.ppy-pill:hover { opacity:.95; } .ppy-pill.on { opacity:1; box-shadow:0 0 0 3px color-mix(in srgb, var(--c) 35%, transparent); } .ppy-pill.cero { opacity:.62; } .ppy-pill.cero.on { opacity:1; }

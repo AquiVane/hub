@@ -4,8 +4,8 @@ import { getPymes, getPyme, crearPyme, guardarPyme, eventoPyme, contactoPyme, qu
 
 const esc = t => String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const $ = id => document.getElementById(id);
-const ESTADOS = [['por_investigar', 'Por investigar', '#64748b'], ['calificado', 'Calificado', '#0ea5e9'], ['propuesta_preparada', 'Propuesta preparada', '#8b5cf6'], ['contactado', 'Contactado', '#6366f1'], ['respondio', 'Respondió', '#14b8a6'],
-  ['reunion_agendada', 'Reunión agendada', '#f59e0b'], ['diagnostico_realizado', 'Diagnóstico realizado', '#f97316'], ['presupuesto_enviado', 'Presupuesto enviado', '#ec4899'], ['negociacion', 'Negociación', '#ef4444'],
+const ESTADOS = [['por_investigar', 'Por investigar', '#64748b'], ['calificado', 'Calificado', '#0284c7'], ['propuesta_preparada', 'Propuesta preparada', '#8b5cf6'], ['contactado', 'Contactado', '#6366f1'], ['respondio', 'Respondió', '#0d9488'],
+  ['reunion_agendada', 'Reunión agendada', '#f59e0b'], ['diagnostico_realizado', 'Diagnóstico realizado', '#f97316'], ['presupuesto_enviado', 'Presupuesto enviado', '#db2777'], ['negociacion', 'Negociación', '#dc2626'],
   ['ganado', 'Ganado', '#16a34a'], ['perdido', 'Perdido', '#94a3b8'], ['descartado', 'Descartado', '#475569']];
 const SERV = { hub_ia: 'Hub + IA', marketing: 'Marketing digital', ambos: 'Ambos' }, PRIO = { alta: 'Alta', media: 'Media', baja: 'Baja' };
 const CERRADOS = ['ganado', 'perdido', 'descartado'];
@@ -33,7 +33,7 @@ function pintarTablero() {
     ['Ganados', t.ganados, c.sobreProspectos != null ? `Conversión ${c.sobreProspectos}% (${c.sobreContactados || 0}% de los contactados)` : ''], ['Seguimientos vencidos', t.vencidos, t.vencidos ? 'a retomar' : 'al día']];
   $('ppyTablero').innerHTML = tarjetas.map(([n, v, s], i) => `<button type="button" class="ppy-kpi${i === 6 && t.vencidos ? ' ppy-alerta' : ''}" ${i === 6 ? 'onclick="ppyVencidos()"' : ''}><b>${v == null ? 0 : v}</b><span>${n}</span>${s ? `<em>${esc(s)}</em>` : ''}</button>`).join('')
     + `<div class="ppy-valores">En juego: <b>${esc(val((t.valor || {}).enJuego))}</b> · Ganado: <b>${esc(val((t.valor || {}).ganado))}</b></div>`;
-  $('ppyChips').innerHTML = ESTADOS.map(([id, n, c2]) => `<button type="button" class="pro-chip${($('ppy_estado') || {}).value === id ? ' on' : ''}" style="--c:${c2}" onclick="ppyEstadoFiltro('${id}')"><i></i>${esc(n)} <b>${(t.porEstado || {})[id] || 0}</b></button>`).join('');
+  $('ppyChips').innerHTML = ESTADOS.map(([id, n, c2]) => `<button type="button" class="ppy-pill${($('ppy_estado') || {}).value === id ? ' on' : ''}${(t.porEstado || {})[id] ? '' : ' cero'}" style="--c:${c2}" onclick="ppyEstadoFiltro('${id}')">${esc(n)}<i>${(t.porEstado || {})[id] || 0}</i></button>`).join('');
 }
 function fila(f) {
   const sel = `<select class="form-control" style="font-size:12px;padding:3px 6px;min-width:150px;border-left:4px solid ${colEstado(f.estado)};" onchange="ppyCambiarEstado('${esc(f.id)}',this.value)">${ESTADOS.map(([id, n]) => `<option value="${id}"${id === f.estado ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select>`;

@@ -27,7 +27,7 @@
   <script>if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('/sw.js'));}</script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="../css/style.css?v=88">
+  <link rel="stylesheet" href="../css/style.css?v=90">
   <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
 <style>
   .cp-skeleton { display:flex; flex-direction:column; gap:12px; padding:4px 0; pointer-events:none; }
@@ -419,7 +419,7 @@
             <div class="pro-acciones" style="margin-left:auto;display:flex;gap:6px;flex-wrap:wrap;"><button class="btn btn-primary btn-sm" onclick="ppyNueva()">+ Nueva empresa</button></div>
           </div>
           <div id="ppyTablero" class="ppy-tablero"></div>
-          <div id="ppyChips" class="pro-chips" style="margin-top:10px;"></div>
+          <div id="ppyChips" class="ppy-pills" style="margin-top:10px;"></div>
           <div class="flex items-center gap-8 pro-filtros ppy-filtros" style="flex-wrap:wrap;margin:10px 0 12px;">
             <input id="ppyQ" class="form-control" placeholder="🔎 Buscar empresa, dominio, decisor…" style="width:230px;max-width:100%;font-size:12px;padding:4px 8px;" oninput="ppyFiltrar()">
             <select id="ppy_pais" class="form-control" style="width:auto;font-size:12px;padding:4px 8px;" onchange="ppyFiltrar(true)"><option value="">Todos los países</option></select>
@@ -11374,7 +11374,7 @@
 <script type="module" src="../js/whatsapp.js?v=1"></script>
 <script type="module" src="../js/presupuestos.js?v=2"></script>
 <script type="module" src="../js/prospeccion.js?v=5"></script>
-<script type="module" src="../js/prospeccion-pymes.js?v=2"></script>
+<script type="module" src="../js/prospeccion-pymes.js?v=3"></script>
 <script type="module" src="../js/interesados.js?v=2"></script>
 <script type="module" src="../js/seguidores-ig.js?v=5"></script>
 <script src="../js/refresh.js?v=1"></script>
