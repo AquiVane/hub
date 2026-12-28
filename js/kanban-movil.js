@@ -71,6 +71,12 @@ if (!window.__kanbanMovil) {
       barra = document.createElement('div'); barra.className = 'kb-tabs';
       board.parentNode.insertBefore(barra, board);
     }
+    const muchas = cols.length > 4;   // tableros con muchas etapas (CRM Leads: 11): un selector con nombres completos en vez de chips con solo números
+    barra.classList.toggle('kb-many', muchas);
+    if (muchas) {
+      const n = c => c.querySelector('.col-count')?.textContent.trim() || '0', t = c => c.querySelector('.col-title')?.textContent.trim() || keyDe(c);
+      barra.innerHTML = `<label class="kb-etapa"><span>Etapa</span><select class="kb-etapa-sel">${cols.map(c => `<option value="${esc(keyDe(c))}"${keyDe(c) === act ? ' selected' : ''}>${esc(t(c))} (${esc(n(c))})</option>`).join('')}</select></label>`;
+    } else
     barra.innerHTML = cols.map(c => {
       const k = keyDe(c);
       const titulo = c.querySelector('.col-title')?.textContent.trim() || k;
@@ -87,6 +93,14 @@ if (!window.__kanbanMovil) {
       if (card.querySelector('.kb-mover')) return;
       const miCol = keyDe(card.closest('.kanban-col'));
       const div = document.createElement('div'); div.className = 'kb-mover';
+      if (muchas) {   // un solo selector «Pasar a…» en lugar de un botón por cada etapa
+        const sel = document.createElement('select'); sel.className = 'kb-mover-sel'; sel.setAttribute('aria-label', 'Pasar a otra etapa');
+        sel.innerHTML = '<option value="">⇄ Pasar a otra etapa…</option>' + cols.filter(c => keyDe(c) !== miCol).map(c => `<option value="${esc(keyDe(c))}">${esc(c.querySelector('.col-title')?.textContent.trim() || keyDe(c))}</option>`).join('');
+        sel.addEventListener('click', e => e.stopPropagation());
+        sel.addEventListener('change', e => { e.stopPropagation(); const o = sel.selectedOptions[0]; if (sel.value) mover(card, board, sel.value, o && o.textContent); });
+        div.addEventListener('click', e => e.stopPropagation());
+        div.appendChild(sel); card.appendChild(div); return;
+      }
       cols.filter(c => keyDe(c) !== miCol).forEach(c => {
         const k = keyDe(c);
         const titulo = c.querySelector('.col-title')?.textContent.trim() || k;
@@ -104,6 +118,14 @@ if (!window.__kanbanMovil) {
   function mejorarTodos() { conObservadorPausado(() => document.querySelectorAll('.kanban-board').forEach(mejorar)); }
   let pendiente = false;
   function programar() { if (pendiente) return; pendiente = true; requestAnimationFrame(() => { pendiente = false; mejorarTodos(); }); }
+
+  // Elegir etapa con el selector (tableros con muchas etapas)
+  document.addEventListener('change', e => {
+    const sel = e.target.closest?.('.kb-etapa-sel'); if (!sel) return;
+    const board = sel.closest('.kb-tabs')?.nextElementSibling;
+    if (!board || !board.classList.contains('kanban-board')) return;
+    activa[claveDe(board)] = sel.value; mejorarTodos();
+  });
 
   // Elegir columna con la barra
   document.addEventListener('click', e => {

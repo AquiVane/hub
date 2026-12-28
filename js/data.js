@@ -24,6 +24,8 @@ async function rawApi(method, path, body = null, base = undefined) {
     opts.headers['If-Match'] = [...new Uint8Array(digest)].map(b=>b.toString(16).padStart(2,'0')).join('');
   }
   if (body !== null) opts.body = JSON.stringify(body);
+  // Los cambios de seguimiento/notas de Potenciales siguen viajando aunque la página se recargue o se cierre en ese momento.
+  if (method === 'POST' && path === '/admin/potenciales/contacto') opts.keepalive = true;
   const controller = new AbortController();
   const timeoutId = setTimeout(() => controller.abort(), 20000);
   opts.signal = controller.signal;
@@ -47,7 +49,7 @@ async function rawApi(method, path, body = null, base = undefined) {
   }
   const data = await res.json().catch(() => ({}));
   if (res.status === 401 && !/^\/auth\//.test(path)) avisarSesionVencida();
-  if (!res.ok) { const error = new Error(res.status === 409 && !/^\/admin\/(seguidores-ig|prospeccion)/.test(path) ? 'Los contenidos cambiaron. Tus cambios quedan pendientes; revisá el conflicto antes de guardar.' : data.error || 'Error del servidor'); error.status=res.status; error.code=data.code; throw error; }
+  if (!res.ok) { const error = new Error(res.status === 409 && !/^\/admin\/(seguidores-ig|prospeccion|euforia-ugc)/.test(path) ? 'Los contenidos cambiaron. Tus cambios quedan pendientes; revisá el conflicto antes de guardar.' : data.error || 'Error del servidor'); error.status=res.status; error.code=data.code; throw error; }
   return data;
 }
 
@@ -1029,13 +1031,52 @@ async function pedidoLargo(path, body) {
     throw e.name === 'AbortError' ? new Error('Tardó demasiado. Probá de nuevo en un rato.') : e;
   } finally { clearTimeout(t); }
 }
-export async function transcribirReel(url) {
-  if (DEMO_MODE) return { ok: true, texto: 'Texto de ejemplo', idioma: 'en' };
-  return pedidoLargo('/admin/transcribir', { url });
+// Usos del proveedor que descarga los reels en el ciclo actual: { usados, limite, desde, reinicia }.
+export async function usoTranscriptor() {
+  if (DEMO_MODE) return null;
+  return api('GET', '/admin/transcribir/uso');
 }
-export async function traducirTexto(texto, de) {
+// Transcriptor de clientes y agencias externas: con clientId se usa la clave de RapidAPI propia (del cliente o de su agencia).
+const rutaTr = (clientId, accion, legado) => clientId ? '/transcriptor/' + encodeURIComponent(clientId) + '/' + accion : legado;
+export async function estadoTranscriptor(clientId) {
+  if (DEMO_MODE) return null;
+  return api('GET', rutaTr(clientId, 'estado'));
+}
+export async function guardarClaveTranscriptor(clientId, clave, ambito) {
+  return api('POST', rutaTr(clientId, 'clave'), { clave, ambito });
+}
+// Cola de transcripción en el servidor: procesa de a un reel sin que haga falta tener la pestaña abierta.
+export async function colaTranscripcion(links) {
+  if (DEMO_MODE) return { ok: true, nuevos: 0, completar: 0, duplicados: [] };
+  return api('POST', '/admin/transcribir/cola', { links });
+}
+export async function estadoColaTranscripcion() {
+  if (DEMO_MODE) return { pendientes: 0, listos: 0, errores: 0, pausa: '', items: [] };
+  return api('GET', '/admin/transcribir/cola');
+}
+export async function accionColaTranscripcion(accion) {
+  if (DEMO_MODE) return { ok: true };
+  return api('POST', '/admin/transcribir/cola/' + accion, {});
+}
+// Baja el video original del reel (para ver cómo está editado). Devuelve un Blob; no se guarda en ningún lado.
+export async function descargarVideoReel(url, nombre, clientId) {
+  if (DEMO_MODE) throw new Error('No disponible en modo demo.');
+  const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 180000);
+  try {
+    const res = await fetch(WORKER_URL + rutaTr(clientId, 'video', '/admin/transcribir/video'), { method: 'POST', headers: { Authorization: 'Bearer ' + getSessionToken(), 'Content-Type': 'application/json' }, body: JSON.stringify({ url, nombre }), signal: ctl.signal });
+    if (!res.ok) { const d = await res.json().catch(() => ({})); throw new Error(d.error || 'No se pudo bajar el video.'); }
+    return await res.blob();
+  } catch (e) {
+    throw e.name === 'AbortError' ? new Error('Tardó demasiado. Probá de nuevo en un rato.') : e;
+  } finally { clearTimeout(t); }
+}
+export async function transcribirReel(url, clientId) {
+  if (DEMO_MODE) return { ok: true, texto: 'Texto de ejemplo', idioma: 'en' };
+  return pedidoLargo(rutaTr(clientId, 'transcribir', '/admin/transcribir'), { url });
+}
+export async function traducirTexto(texto, de, clientId) {
   if (DEMO_MODE) return { ok: true, texto: 'Texto de ejemplo' };
-  const r = await pedidoLargo('/admin/traducir', { texto, de });
+  const r = await pedidoLargo(rutaTr(clientId, 'traducir', '/admin/traducir'), { texto, de });
   return r && r.texto ? { ...r, texto: espaciarOraciones(r.texto) } : r;
 }
 
@@ -1058,10 +1099,10 @@ export function espaciarOraciones(t) {
 // Devuelve el texto en español: si el idioma detectado ya es español lo deja igual; si no, lo traduce primero.
 // Sin idioma detectado no se traduce (se evita "traducir" un texto que ya está en español como si fuera inglés).
 const IDIOMAS_TRAD = { en: 'english', pt: 'portuguese', fr: 'french', it: 'italian', de: 'german', ca: 'catalan', ja: 'japanese', ko: 'korean', zh: 'chinese', ru: 'russian', ar: 'arabic', nl: 'dutch', pl: 'polish', tr: 'turkish', hi: 'hindi' };
-export async function textoEnEspanol(texto, idioma) {
+export async function textoEnEspanol(texto, idioma, clientId) {
   const id = String(idioma || '').trim().toLowerCase();
   if (!id || /^(es|spa)/.test(id)) return { texto, traducido: false };
-  const r = await traducirTexto(texto, IDIOMAS_TRAD[id] || id);
+  const r = await traducirTexto(texto, IDIOMAS_TRAD[id] || id, clientId);
   if (!r || !r.texto) throw new Error('No se pudo traducir el texto al español.');
   return { texto: r.texto, traducido: true };
 }
@@ -1075,6 +1116,24 @@ export async function saveLead(lead) {
   if (DEMO_MODE) return { ok: true };
   return api('POST', '/admin/leads', lead);
 }
+
+// Seguimiento comercial de los leads (22/12): eventos registrados a mano, «a quién le escribo hoy» y resumen del embudo. Nada de esto envía mensajes.
+// ── WhatsApp Business en el CRM (bandeja): nada se envía solo, solo cuando una persona aprieta «Enviar» ──
+export async function waEstado() { return rawApi('GET', '/admin/whatsapp'); }
+export async function waGuardarConfig(body) { return rawApi('POST', '/admin/whatsapp/config', body); }
+export async function waBorrarConfig() { return rawApi('DELETE', '/admin/whatsapp/config'); }
+export async function waConversaciones() { return rawApi('GET', '/admin/whatsapp/conversaciones'); }
+export async function waConversacion(id) { return rawApi('GET', `/admin/whatsapp/conversaciones/${encodeURIComponent(id)}`); }
+export async function waLeido(id) { return rawApi('POST', `/admin/whatsapp/conversaciones/${encodeURIComponent(id)}/leido`, {}); }
+export async function waEnviar(id, texto) { return rawApi('POST', `/admin/whatsapp/conversaciones/${encodeURIComponent(id)}/enviar`, { texto }); }
+export async function waArchivo(mediaId) {   // archivo que mandó la persona (se baja con la sesión del admin, no es un link público)
+  const r = await fetch(WORKER_URL + '/admin/whatsapp/media/' + encodeURIComponent(mediaId), { headers: { Authorization: `Bearer ${getSessionToken()}` } });
+  if (!r.ok) { const j = await r.json().catch(() => ({})); throw new Error(j.error || 'No se pudo bajar el archivo (' + r.status + ')'); }
+  return r.blob();
+}
+export async function eventoLead(id, body) { if (DEMO_MODE) return { ok: true }; return rawApi('POST', `/admin/leads/${encodeURIComponent(id)}/evento`, body); }
+export async function getLeadsHoy() { if (DEMO_MODE) return { items: [], total: 0 }; return rawApi('GET', '/admin/leads/hoy'); }
+export async function getEmbudoLeads(desde, hasta) { if (DEMO_MODE) return { hitos: {} }; return rawApi('GET', '/admin/leads/embudo?' + new URLSearchParams({ ...(desde ? { desde } : {}), ...(hasta ? { hasta } : {}) })); }
 
 export async function deleteLead(id) {
   if (DEMO_MODE) return { ok: true };
@@ -1192,6 +1251,13 @@ export async function completarEtapasPotenciales() { return api('POST', '/admin/
 export async function conversacionPotencial(usuario) { return rawApi('GET', '/admin/potenciales/conversacion?usuario=' + encodeURIComponent(usuario)); }
 export async function mensajePotencial(usuario, texto, reenviar = false) { return rawApi('POST', '/admin/potenciales/mensaje', { usuario, texto, ...(reenviar ? { reenviar: true } : {}) }); }
 // ── Prospección (CRM): negocios a los que se les va a proponer algo. Ninguna de estas llamadas contacta a nadie. ──
+// ── Euforia UGC (CRM): prospectos a los que se les propone contratar creadoras de contenido ──
+export async function getEuforiaUgc(q = {}) { if (DEMO_MODE) return { items: [], total: 0, resumen: { total: 0 }, estados: [] }; const qs = new URLSearchParams(Object.entries(q).filter(([, v]) => v !== undefined && v !== null && v !== '')).toString(); return rawApi('GET', '/admin/euforia-ugc' + (qs ? '?' + qs : '')); }
+export async function crearEuforiaUgc(body) { return rawApi('POST', '/admin/euforia-ugc', body); }
+export async function guardarEuforiaUgc(id, body) { return rawApi('PUT', `/admin/euforia-ugc/${encodeURIComponent(id)}`, body); }
+export async function borrarEuforiaUgc(id) { return rawApi('DELETE', `/admin/euforia-ugc/${encodeURIComponent(id)}`); }
+export async function notaEuforiaUgc(id, texto) { return rawApi('POST', `/admin/euforia-ugc/${encodeURIComponent(id)}/nota`, { texto }); }
+
 export async function getProspectos(q = {}) { if (DEMO_MODE) return { total: 0, items: [], resumen: {}, estados: [] }; const p = new URLSearchParams(); Object.entries(q).forEach(([k, v]) => { if (v) p.set(k, v); }); return api('GET', '/admin/prospeccion' + (p.toString() ? '?' + p : '')); }
 export async function crearProspecto(body) { return api('POST', '/admin/prospeccion', body); }
 export async function guardarProspecto(id, body) { return api('PUT', `/admin/prospeccion/${encodeURIComponent(id)}`, body); }
@@ -1280,3 +1346,6 @@ export async function segIg(method, path, body) {
   if (DEMO_MODE) return { items: [], total: 0, totalRegistros: 0, fotos: [], cohortes: [], totales: {}, cobertura: {} };
   return rawApi(method, '/admin/seguidores-ig' + path, body === undefined ? null : body);
 }
+
+// CRM → Resumen semanal por temperatura (rojo/amarillo/azul): solo lectura.
+export async function getCrmTemperatura() { if (DEMO_MODE) return { generadoEn: '', fuentes: { leads: { rojo: [], amarillo: [], azul: [] }, potenciales: { rojo: [], amarillo: [], azul: [] }, prospeccion: { rojo: [], amarillo: [], azul: [] } }, semanas: [] }; return api('GET', '/admin/crm/temperatura'); }

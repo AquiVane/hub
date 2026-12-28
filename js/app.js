@@ -1,8 +1,14 @@
 import { requireAuth, logoutUser, changePassword } from './auth.js';
 import { montarConectorClaude } from './claude-conector.js?v=1';
 import { montarEstadisticas } from './estadisticas.js?v=4';
+import { renderTranscriptor } from './transcriptor.js?v=6';
 import { acomodarUbicFormato, ESTADOS_CONT, ESTADOS_EN_CURSO, tipoPieza, tipoDe, estadosPara, normEstado, normContenidos, convertirEstado, estadoClase, estadoColor, opcionesEstado, aplicarEstadosSelect } from './estados.js?v=1';
-import './kanban-movil.js?v=1'; // Kanban en celular: barra de estados, botones y arrastre con el dedo
+import { vistaPreviaHtml, MENSAJE_SIN_VISTA } from './vista-previa-drive.js?v=3';
+import { remixProgreso, pasaFiltroEstado, bancoOculta } from './remix-progreso.js?v=1';
+import { montarVistaPreviaHover } from './vista-previa-hover.js?v=2';
+montarVistaPreviaHover();
+import { ENCABEZADOS_ASIGNADO, resolverAsignado } from './importar-asignado.js?v=1';
+import './kanban-movil.js?v=2'; // Kanban en celular: barra de estados, botones y arrastre con el dedo
 import { montarPlay, montarPlayBoton, detenerPlay, armarNarracionReporte, armarNarracionDashboard } from './play.js?v=2';
 import {
   getClientData, saveClientData, getContenidos, saveContenido, deleteContenido, saveContenidosBulk, updateContenidosBulk,
@@ -18,9 +24,10 @@ import {
   uploadArchivo, abrirArchivo, mostrarVisorArchivo, getArchivoBlobUrl, getAllClients, getEquipo,
   borrarArchivoR2, getAlmacenamiento, setPacksAlmacenamiento,
   getAlmacenamientoCliente, pagarEspacioMP, planPaypalEspacio, confirmarPaypalEspacio, cancelarEspacioCliente,
-  getNotificaciones, actualizarNotificacion, transcribirReel, textoEnEspanol, ordenarTexto, guionConEspacio, getPlanLink, crearPlanLink, quitarPlanLink,
+  getNotificaciones, actualizarNotificacion, marcarTodasNotifsLeidasApi, transcribirReel, textoEnEspanol, ordenarTexto, guionConEspacio, getPlanLink, crearPlanLink, quitarPlanLink,
   optimizarCargaCliente
-} from './data.js?v=55';
+} from './data.js?v=64';
+import { masRecientePrimero } from './leads-orden.js?v=1';
 
 // HOSTED: este mismo módulo corre DENTRO de admin/index.html (sección "Contenidos propios"), en la
 // misma página -- sin iframe (Vaneh, 22/10: "tiene que estar ahí como todo lo demás"). En ese modo
@@ -263,6 +270,7 @@ async function init() {
         document.getElementById('mobile-bottom-nav').style.display = 'none';
       }
       const EMBED_TABS = [['contenidos', 'Contenidos'], ['guiones', 'Guiones'], ['pauta', 'Pauta Digital'], ['dashboard', 'Dashboard'], ['links', 'Links'], ['archivos', 'Archivos']];
+      if (user.agencyId && user.agencyId !== 'cosmart') EMBED_TABS.push(['transcriptor', 'Transcriptor']); // agencias externas: su propio Transcriptor
       const tabBar = document.createElement('div');
       tabBar.id = 'embed-tabs';
       tabBar.className = 'tabs';
@@ -388,12 +396,16 @@ async function init() {
 // duplicado en admin/index.html (scripts separados).
 // ══════════════════════════════════════════════════════════════
 let _notifsCache = [];
-const NOTIF_ICONS = { asignacion: 'user-plus', mencion: 'at-sign', estado: 'move', comentario: 'message-circle', contenido_editado: 'pencil', lead: 'target', venta: 'party-popper' };
+const _leidasLocal = {};   // id → cuándo se marcó leída acá (para no «revivirla» con una lectura vieja)
+const NOTIF_ICONS = { temperatura: 'thermometer', asignacion: 'user-plus', mencion: 'at-sign', estado: 'move', comentario: 'message-circle', contenido_editado: 'pencil', lead: 'target', venta: 'party-popper' };
 
 async function cargarNotificaciones() {
   try {
     _notifsCache = await getNotificaciones();
   } catch (e) { return; }
+  // Lo que acabás de marcar como leído se respeta unos minutos aunque el servidor todavía devuelva la copia vieja (KV tarda en propagar).
+  const _ahora = Date.now(); Object.keys(_leidasLocal).forEach(id => { if (_ahora - _leidasLocal[id] > 180000) delete _leidasLocal[id]; });
+  _notifsCache.forEach(n => { if (_leidasLocal[n.id] && !n.leida) n.leida = true; });
   const noLeidas = _notifsCache.filter(n => !n.leida).length;
   const badge = document.getElementById('notifBellBadge');
   if (badge) {
@@ -447,6 +459,7 @@ if (!HOSTED) window.toggleNotifDropdown = function() {
 if (!HOSTED) window.toggleLeidaNotif = async function(id, leida) {
   const n = _notifsCache.find(x => x.id === id);
   if (n) n.leida = leida;
+  if (leida) _leidasLocal[id] = Date.now(); else delete _leidasLocal[id];
   renderNotifList();
   try { await actualizarNotificacion(id, { leida }); } catch (e) {}
   cargarNotificaciones();
@@ -474,16 +487,17 @@ if (!HOSTED) window.cambiarEstadoNotif = async function(id, estado) {
 
 if (!HOSTED) window.marcarTodasNotifsLeidas = async function() {
   const noLeidas = _notifsCache.filter(n => !n.leida);
-  noLeidas.forEach(n => n.leida = true);
+  noLeidas.forEach(n => { n.leida = true; _leidasLocal[n.id] = Date.now(); });
   renderNotifList();
-  await Promise.all(noLeidas.map(n => actualizarNotificacion(n.id, { leida: true }).catch(() => {})));
+  // UN solo pedido (el servidor marca todas bajo cerrojo). Antes eran N pedidos en paralelo que se pisaban entre sí y quedaban sin marcar.
+  try { await marcarTodasNotifsLeidasApi(); } catch (e) { noLeidas.forEach(n => delete _leidasLocal[n.id]); }
   cargarNotificaciones();
 };
 
 if (!HOSTED) window.abrirDesdeNotif = async function(id) {
   const n = _notifsCache.find(x => x.id === id);
   if (!n) return;
-  if (!n.leida) { n.leida = true; actualizarNotificacion(id, { leida: true }).catch(() => {}); }
+  if (!n.leida) { n.leida = true; _leidasLocal[id] = Date.now(); actualizarNotificacion(id, { leida: true }).catch(() => {}); }
   if (n.link) { window.location.href = n.link; return; }
   document.getElementById('notifDropdown')?.classList.add('hidden');
 };
@@ -992,9 +1006,10 @@ function renderSection(sec) {
   // Sincronizar bottom nav y FAB en mobile
   if (typeof updateBottomNav === 'function') updateBottomNav(sec);
   if (typeof updateFab === 'function') updateFab(sec);
-  const titles = { home: 'Inicio', dashboard: 'Dashboard Editorial', contenidos: 'Contenidos', guiones: 'Guiones', tareas: 'Tareas', pauta: 'Pauta Digital', links: HOSTED ? 'Links' : 'Links y Archivos', archivos: 'Archivos', web: 'Sitio Web', plan: 'Plan de ejecución', reportes: 'Reportes', instrucciones: 'Instrucciones', crm: 'CRM', estadisticas: 'Estadísticas' };
+  const titles = { home: 'Inicio', dashboard: 'Dashboard Editorial', contenidos: 'Contenidos', guiones: 'Guiones', tareas: 'Tareas', pauta: 'Pauta Digital', links: HOSTED ? 'Links' : 'Links y Archivos', archivos: 'Archivos', web: 'Sitio Web', plan: 'Plan de ejecución', reportes: 'Reportes', instrucciones: 'Instrucciones', crm: 'CRM', estadisticas: 'Estadísticas', transcriptor: 'Transcriptor' };
   const subs = { home: 'Resumen y prioridades del mes', dashboard: 'Calendario editorial y métricas de contenido', contenidos: 'Gestión de contenidos para redes sociales', guiones: 'Repositorio de guiones para grabar, vinculados o no a un contenido', tareas: 'Tareas internas del equipo', pauta: 'Campañas y métricas de pauta digital', links: 'Atajos rápidos y documentos clave del cliente', web: 'Gestión del sitio web: contenidos, arreglos y métricas', plan: 'Plan estratégico del cliente', reportes: 'Reportes mensuales de resultados', instrucciones: 'Guía de uso del Marketing Hub' };
   subs.crm = 'Contactos interesados en tu negocio, por etapa';
+  subs.transcriptor = 'Pegá un link de Instagram y obtené el guion del reel, traducido al español';
   subs.estadisticas = 'Cómo le va a tu Instagram: visualizaciones, seguidores y contenido';
   subs.archivos = 'Archivos subidos'; if (subs.links == null) subs.links = 'Atajos a tus recursos';
   document.getElementById('topbar-title').textContent = titles[sec];
@@ -1158,6 +1173,9 @@ function renderSection(sec) {
       actions.appendChild(btn);
     }
     renderReportes(content);
+  }
+  else if (sec === 'transcriptor') {
+    renderTranscriptor(content, { clientId });
   }
   else if (sec === 'instrucciones') {
     renderInstrucciones(content);
@@ -2145,7 +2163,7 @@ const CONT_VISTAS_OCULTAS = ['feed-ig', 'muro-fb', 'stories', 'proceso'];
 const CONT_VISTAS_PROXIMAMENTE = ['Feed IG', 'Muro FB', 'Stories IG'];
 const CONT_ESTADOS = ESTADOS_CONT;
 const CONT_UBICACIONES_BASE = ['Feed', 'Story', 'Reel'];
-let _filtroEstado = 'todos';
+let _filtroEstado = 'pendientes';   // pantalla principal del banco: solo lo pendiente (lo publicado se ve con el filtro «Publicados» o «Todos»)
 let _filtroUbicacion = 'todas';
 let _filtroClase = 'todas'; // 'todas' | 'Contenido original' | 'Remix' | 'sin' (todavía sin definir)
 
@@ -2162,7 +2180,7 @@ const _ubicDe = c => [].concat(c.ubicacion || []).map(u => String(u).trim()).fil
 function matchFiltrosCont(c) {
   if (!matchBusquedaCont(c)) return false;
   if (_bancoFiltroPlataforma !== 'todas' && !(c.plataformas || []).includes(_bancoFiltroPlataforma)) return false;
-  if (_filtroEstado !== 'todos' && c.estado !== _filtroEstado) return false;
+  if (!pasaFiltroEstado(c, _filtroEstado)) return false;
   if (_filtroUbicacion !== 'todas' && !_ubicDe(c).some(u => u.toLowerCase() === _filtroUbicacion.toLowerCase())) return false;
   if (_filtroClase === 'sin' ? !!c.clase : (_filtroClase !== 'todas' && c.clase !== _filtroClase)) return false;
   if (_filtroAsignado !== 'todos') { const em = String(c.asignado?.email || '').toLowerCase(); if (_filtroAsignado === 'sin' ? !!em : em !== _filtroAsignado) return false; }
@@ -2177,7 +2195,7 @@ function asignadosDisponibles() {
   return [...m].sort((a, b) => a[1].localeCompare(b[1]));
 }
 function contFiltrosActivos() {
-  return [_filtroAsignado !== 'todos', _bancoFiltroPlataforma !== 'todas', _filtroEstado !== 'todos', _filtroUbicacion !== 'todas', _filtroClase !== 'todas', !!_bancoFiltroFechaDesde, !!_bancoFiltroFechaHasta].filter(Boolean).length;
+  return [_filtroAsignado !== 'todos', _bancoFiltroPlataforma !== 'todas', _filtroEstado !== 'pendientes', _filtroUbicacion !== 'todas', _filtroClase !== 'todas', !!_bancoFiltroFechaDesde, !!_bancoFiltroFechaHasta].filter(Boolean).length;
 }
 function contResultados() {
   return STATE.contenidos.filter(c => !c.archivado).filter(matchPautaFilter).filter(matchFiltrosCont).length;
@@ -2267,7 +2285,7 @@ function abrirFiltrosCont() {
         <div class="filtros-campo"><label for="f-plat">Plataforma</label>
           <select id="f-plat" class="form-control">${opt('todas', 'Todas las plataformas', _bancoFiltroPlataforma === 'todas')}${BANCO_PLATAFORMAS.map(p => opt(p, p, _bancoFiltroPlataforma === p)).join('')}</select></div>
         <div class="filtros-campo"><label for="f-estado">Estado</label>
-          <select id="f-estado" class="form-control">${opt('todos', 'Todos los estados', _filtroEstado === 'todos')}${CONT_ESTADOS.map(s => opt(s, s, _filtroEstado === s)).join('')}</select></div>
+          <select id="f-estado" class="form-control">${opt('pendientes', 'Pendientes (sin publicar)', _filtroEstado === 'pendientes')}${opt('curso', 'En curso', _filtroEstado === 'curso')}${opt('publicados', 'Publicados', _filtroEstado === 'publicados')}${opt('todos', 'Todos (con publicados)', _filtroEstado === 'todos')}<option disabled>──────────</option>${CONT_ESTADOS.map(s => opt(s, s, _filtroEstado === s)).join('')}</select></div>
         <div class="filtros-campo"><label for="f-clase">Remix / contenido original</label>
           <select id="f-clase" class="form-control">${opt('todas', 'Todos', _filtroClase === 'todas')}${opt('Contenido original', 'Contenido original', _filtroClase === 'Contenido original')}${opt('Remix', 'Remix', _filtroClase === 'Remix')}${opt('sin', 'Sin definir', _filtroClase === 'sin')}</select></div>
         <div class="filtros-campo"><label for="f-ubic">Ubicación</label>
@@ -2301,8 +2319,8 @@ function abrirFiltrosCont() {
   document.getElementById('f-desde').onchange = e => { _bancoFiltroFechaDesde = e.target.value; refrescar(); };
   document.getElementById('f-hasta').onchange = e => { _bancoFiltroFechaHasta = e.target.value; refrescar(); };
   document.getElementById('f-limpiar').onclick = () => {
-    _bancoFiltroPlataforma = 'todas'; _filtroEstado = 'todos'; _filtroUbicacion = 'todas'; _filtroClase = 'todas'; _bancoFiltroFechaDesde = ''; _bancoFiltroFechaHasta = ''; pautaFiltroSel = 'organico'; _filtroAsignado = 'todos';
-    document.getElementById('f-asig').value = 'todos'; document.getElementById('f-pauta').value = 'organico'; document.getElementById('f-clase').value = 'todas'; document.getElementById('f-plat').value = 'todas'; document.getElementById('f-estado').value = 'todos'; document.getElementById('f-ubic').value = 'todas';
+    _bancoFiltroPlataforma = 'todas'; _filtroEstado = 'pendientes'; _filtroUbicacion = 'todas'; _filtroClase = 'todas'; _bancoFiltroFechaDesde = ''; _bancoFiltroFechaHasta = ''; pautaFiltroSel = 'organico'; _filtroAsignado = 'todos';
+    document.getElementById('f-asig').value = 'todos'; document.getElementById('f-pauta').value = 'organico'; document.getElementById('f-clase').value = 'todas'; document.getElementById('f-plat').value = 'todas'; document.getElementById('f-estado').value = 'pendientes'; document.getElementById('f-ubic').value = 'todas';
     document.getElementById('f-desde').value = ''; document.getElementById('f-hasta').value = '';
     refrescar();
   };
@@ -2386,7 +2404,7 @@ function bancoRowHtml(c) {
   return `
     <tr data-id="${c.id}" onclick="openContenidoModalById('${c.id}')" style="cursor:pointer;" class="banco-row">
       <td><input type="date" value="${c.fechaPub||''}" class="banco-date-input" onclick="event.stopPropagation()" onchange="bancoUpdateFecha('${c.id}', this.value)" style="border:none;background:transparent;font-size:12px;color:var(--text);cursor:pointer;width:120px;"></td>
-      <td style="font-weight:500;min-width:160px;">${escapeHtml(c.titulo)}</td>
+      <td style="font-weight:500;min-width:160px;">${escapeHtml(c.titulo)}${remixProgresoHtml(c)}</td>
       <td>${pautaBadge(c)}</td>
       <td>${(c.plataformas||[]).map(p => platBadge(p)).join(' ')}</td>
       <td onclick="event.stopPropagation()">
@@ -2396,7 +2414,7 @@ function bancoRowHtml(c) {
       </td>
       <td style="font-size:12px;">${Array.isArray(c.formato)?c.formato.join(', '):(c.formato||'')}</td>
       <td style="font-size:12px;">${c.eje||''}</td>
-      <td>${firstLink(c.linkDrive) ? `<a class="drive-link" href="${firstLink(c.linkDrive)}" target="_blank" onclick="event.stopPropagation()" title="${firstLink(c.linkDrive)}">↗</a>` : ''}</td>
+      <td>${firstLink(c.linkDrive) ? `<a class="drive-link" href="${firstLink(c.linkDrive)}" target="_blank" onclick="event.stopPropagation()" aria-label="Abrir la pieza terminada" data-vp="${escapeHtml(firstLink(c.linkDrive))}">↗</a>` : ''}</td>
       <td class="text-sm text-muted" style="max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(c.notas||'')}</td>
       <td onclick="event.stopPropagation()" style="white-space:nowrap;">
         ${c.estado === 'En revisión' ? `
@@ -2455,7 +2473,8 @@ function matchPautaFilter(c) {
 
 function renderBancoContenidos(container) {
   const activos = STATE.contenidos.filter(c => !c.archivado).filter(matchPautaFilter)
-    .filter(matchFiltrosCont);
+    .filter(matchFiltrosCont).filter(c => !bancoOculta(c, _filtroEstado));
+  const publicadosOcultos = _filtroEstado === 'pendientes' ? STATE.contenidos.filter(c => !c.archivado && c.estado === 'Publicado').filter(matchPautaFilter).filter(matchFiltrosCont).length : 0;
   const archivados = STATE.contenidos.filter(c => c.archivado);
   const dir = _bancoOrden === 'desc' ? -1 : 1;
   const all = [...activos].sort((a, b) => {
@@ -2500,7 +2519,8 @@ function renderBancoContenidos(container) {
   const hayFiltroActivo = contFiltrosActivos() > 0;
   const filtrosHtml = `
     <div class="banco-resumen">
-      <span>${all.length} contenido${all.length !== 1 ? 's' : ''}</span>
+      <span>${all.length} ${_filtroEstado === 'pendientes' ? 'pendiente' : 'contenido'}${all.length !== 1 ? 's' : ''}</span>
+      ${publicadosOcultos ? `<button type="button" class="btn btn-secondary btn-sm" onclick="verPublicadosBanco()" title="Los publicados no se muestran en esta pantalla">✓ Ver publicados (${publicadosOcultos})</button>` : ''}
       ${hayFiltroActivo ? `<button type="button" class="btn btn-secondary btn-sm" onclick="limpiarBancoFiltros()">✕ Limpiar filtros</button>` : ''}
     </div>`;
 
@@ -2527,6 +2547,14 @@ function renderBancoContenidos(container) {
   `;
 }
 
+window.verPublicadosBanco = function() { _filtroEstado = 'publicados'; renderContTab(activeContTab); actualizarBotonFiltrosCont(); };
+// Barra de progreso de una tarjeta con varios remix (publicados / total) y botón para terminarla cuando están todos.
+function remixProgresoHtml(c, conBoton = true) {
+  const p = remixProgreso(c, remixEstadoDe); if (!p) return '';
+  const txt = p.terminado ? `Terminado · ${p.total} remix publicados` : `${p.publicados} de ${p.total} publicados · ${p.pct}%`;
+  return `<div class="rx-prog${p.completo ? ' rx-ok' : ''}" onclick="event.stopPropagation()" title="${p.pendientes} remix pendientes"><div class="rx-prog-bar"><i style="width:${p.pct}%"></i></div><span class="rx-prog-txt">${txt}</span>${conBoton && p.completo && !p.terminado ? `<button type="button" class="btn btn-primary btn-sm rx-prog-btn" onclick="terminarContenido('${c.id}')">✓ Marcar terminado</button>` : ''}</div>`;
+}
+window.terminarContenido = async function(id) { await window.bancoUpdateEstado(id, 'Publicado'); };
 window.cambiarBancoOrden = function(val) {
   _bancoOrden = val === 'desc' ? 'desc' : 'asc';
   try { localStorage.setItem('hub_banco_orden', _bancoOrden); } catch (e) {}
@@ -2545,7 +2573,7 @@ window.cambiarBancoFiltroFecha = function(cual, val) {
 };
 
 window.limpiarBancoFiltros = function() {
-  _filtroEstado = 'todos'; _filtroUbicacion = 'todas'; _filtroClase = 'todas'; _filtroAsignado = 'todos';
+  _filtroEstado = 'pendientes'; _filtroUbicacion = 'todas'; _filtroClase = 'todas'; _filtroAsignado = 'todos';
   _bancoFiltroPlataforma = 'todas';
   _bancoFiltroFechaDesde = '';
   _bancoFiltroFechaHasta = '';
@@ -2692,7 +2720,7 @@ function renderKanbanContenidos(container) {
         <div class="kanban-cards" data-col="${col.key}">
           ${items.map(c => `
             <div class="kanban-card" draggable="true" data-id="${c.id}">
-              <div class="kanban-card-title">${escapeHtml(c.titulo)}</div>
+              <div class="kanban-card-title">${escapeHtml(c.titulo)}</div>${remixProgresoHtml(c)}
               <div class="kanban-card-meta">${(c.plataformas||[]).map(p=>platBadge(p)).join(' ')}</div>
               ${c.fechaPub ? `<div class="kanban-card-date">${fmtDate(c.fechaPub)}</div>` : ''}
               <div style="display:flex;gap:4px;margin-top:6px;flex-wrap:wrap;">
@@ -3531,7 +3559,14 @@ function renderDriveLinks(type) {
       ${url ? `<a href="${url}" target="_blank" style="font-size:16px;color:var(--accent);white-space:nowrap;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;min-width:38px;min-height:38px;flex-shrink:0;" title="Abrir">↗</a>` : ''}
       <button type="button" onclick="removeDriveLink('${type}',${i})" style="background:none;border:none;color:#94a3b8;cursor:pointer;font-size:16px;line-height:1;padding:0 2px;" title="Quitar">×</button>
     </div>
+    <div class="dl-vp" id="dl-vp-${type}-${i}">${vistaPreviaHtml(url)}</div>
   `).join('');
+}
+// Vista previa (primer cuadro / imagen / carpeta de carrusel) de cada link de Drive; se actualiza al pegar o editar sin rearmar los campos.
+let _vpTimer = {};
+function refrescarVistaPrevia(type, idx, val) {
+  clearTimeout(_vpTimer[type + idx]);
+  _vpTimer[type + idx] = setTimeout(() => { const el = document.getElementById(`dl-vp-${type}-${idx}`); if (el) el.innerHTML = vistaPreviaHtml(val); }, 450);
 }
 
 window.addDriveLink = function(type) {
@@ -3543,12 +3578,13 @@ let _autoTransTimer = null; const _autoTranscritos = new Set();
 window.updateDriveLink = function(type, idx, val) {
   if (type === 'drive') _driveLinks[idx] = val;
   else _refLinks[idx] = val;
+  refrescarVistaPrevia(type, idx, val);
   // Material bruto: al pegar el link de un reel, se transcribe y traduce solo y el texto en español va al Guion (si el Guion está vacío). Solo COSMART.
   if (type === 'ref') {
     clearTimeout(_autoTransTimer);
     const u = String(val || '').trim();
     if (!/^https?:\/\/(www\.)?(instagram\.com|instagr\.am)\/(reels?|p|tv)\//i.test(u) || _autoTranscritos.has(u)) return;
-    if (user.agencyId && user.agencyId !== 'cosmart') return;
+    if (!esPropioAgencia || (user.agencyId && user.agencyId !== 'cosmart')) return; // automático solo en los Contenidos propios de COSMART; el resto usa el botón Transcribir
     _autoTransTimer = setTimeout(() => {
       const g = document.getElementById('cf-guion');
       if (!g || g.value.trim() || !(_refLinks || []).some(x => String(x || '').trim() === u)) return;
@@ -3572,10 +3608,13 @@ const REMIX_ESTADOS = ['Idea', 'En proceso', 'Publicado'];
 const _remixEsc = t => String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 function _remixUrlSegura(u) { return /^https?:\/\//i.test(String(u || '').trim()) ? String(u).trim() : ''; }
 
+window.marcarTerminadoModal = function() { const s = document.getElementById('cf-estado'); if (s) { s.value = 'Publicado'; renderRemixes(); { const a = document.querySelector('#remix-list .rx-prog-txt'); if (a) a.textContent = 'Estado: Publicado. Guardá el contenido para que pase a «Publicados».'; } } };
 function renderRemixes() {
   const cont = document.getElementById('remix-list');
   if (!cont) return;
-  cont.innerHTML = _remixes.map((r, i) => {
+  const _prog = remixProgreso({ remixes: _remixes, estado: document.getElementById('cf-estado')?.value }, remixEstadoDe);
+  const _progHtml = _prog ? `<div class="rx-prog${_prog.completo ? ' rx-ok' : ''}"><div class="rx-prog-bar"><i style="width:${_prog.pct}%"></i></div><span class="rx-prog-txt">${_prog.publicados} de ${_prog.total} publicados · ${_prog.pct}%</span>${_prog.completo && !_prog.terminado ? `<button type="button" class="btn btn-primary btn-sm rx-prog-btn" onclick="marcarTerminadoModal()">✓ Marcar terminado</button>` : ''}</div>` : '';
+  cont.innerHTML = _progHtml + _remixes.map((r, i) => {
     const est = remixEstadoDe(r), col = remixColor(est);
     const url = _remixUrlSegura(r.link);
     return `
@@ -3764,7 +3803,7 @@ function populateCuentaSelect(selected, esNuevo) {
 //  · Remix → solo título, objetivo, copy, texto en pantalla, asignar a, notas y comentarios + la lista de remix. Sin formato, ubicación, plataforma, etc.
 //  · Contenido original → todo lo de siempre, SIN la lista de remix.
 //  · Contenidos propios → no existe la parte de Remix (ni el desplegable ni la lista).
-const _CM_SOLO_REMIX = ['cf-titulo', 'cf-clase', 'remix-section', 'cf-objetivo', 'cf-copy', 'cf-texto-pantalla', 'cont-asignado', 'cf-notas'];
+const _CM_SOLO_REMIX = ['cf-titulo', 'cf-clase', 'cf-estado', 'remix-section', 'cf-objetivo', 'cf-copy', 'cf-texto-pantalla', 'cont-asignado', 'cf-notas'];
 function aplicarModoClase() {
   const modal = document.getElementById('contenidoModal'); if (!modal) return;
   const clase = document.getElementById('cf-clase')?.value || '';
@@ -3778,10 +3817,23 @@ function aplicarModoClase() {
   // En celular las opciones avanzadas están plegadas: con Remix se abren solas para que la lista de remix se vea.
   if (esRemix) { const adv = document.getElementById('cont-advanced'); if (adv && !adv.classList.contains('open')) window.toggleContAdvanced?.(); }
 }
+// Al pasar un contenido a Remix, los links de «Material de referencia / bruto» (que en Remix no se muestra) se TRASLADAN a la lista de remix: un remix por link,
+// sin repetir los que ya están. El material bruto no se borra (si vuelve a «Contenido original» sigue ahí). 24/12/2026, pedido de Vaneh.
+function traspasarMaterialARemix() {
+  const yaEstan = new Set((_remixes || []).map(r => String(r.link || '').trim()).filter(Boolean));
+  let n = 0;
+  (_refLinks || []).map(u => String(u || '').trim()).filter(Boolean).forEach(u => {
+    if (yaEstan.has(u)) return; yaEstan.add(u);
+    _remixes.push({ id: 'rx' + Date.now().toString(36) + n++, fecha: '', link: u, estado: 'Idea' });
+  });
+  if (n) renderRemixes();
+  return n;
+}
 document.getElementById('cf-clase')?.addEventListener('change', () => {
   // Contenido que viene del Transcriptor: si elige Remix, el link del reel ya queda cargado como remix.
   const cl = document.getElementById('cf-clase')?.value;
   if (cl === 'Remix' && _linkBorrador && !_remixes.length) { _remixes.push({ id: 'rx' + Date.now().toString(36), fecha: '', link: _linkBorrador, estado: 'Idea' }); renderRemixes(); }
+  if (cl === 'Remix') traspasarMaterialARemix();
   aplicarModoClase();
 });
 
@@ -3822,11 +3874,11 @@ window.transcribirReferencia = async function(urlAuto) {
   const btn = document.getElementById('cf-transcribir'), txt = btn ? btn.textContent : '';
   if (btn) { btn.disabled = true; btn.textContent = 'Transcribiendo…'; }
   try {
-    const r = await transcribirReel(url);
+    const r = await transcribirReel(url, clientId);
     if (!r || !r.texto) throw new Error('No se pudo obtener el texto de ese video.');
     // Si el video no está en español, primero se traduce y es la traducción la que pasa al Guion (nunca la transcripción cruda).
     if (btn) btn.textContent = 'Traduciendo…';
-    const es = await textoEnEspanol(r.texto, r.idioma);
+    const es = await textoEnEspanol(r.texto, r.idioma, clientId);
     r.texto = es.texto;
     const g = document.getElementById('cf-guion');
     if (urlAuto && g.value.trim()) return; // automático: si mientras tanto se escribió un guion, no se pisa ni se agrega nada
@@ -3846,7 +3898,7 @@ window.hubNuevoContenidoDesde = function(datos, onGuardado) { openContenidoModal
 let _alGuardarContenido = null, _linkBorrador = '';
 window.openContenidoModal = function(defaults = {}) {
   defaults = defaults || {};
-  { const bt = document.getElementById('cf-transcribir'); if (bt) bt.style.display = (user.agencyId && user.agencyId !== 'cosmart') ? 'none' : ''; } // el transcriptor es solo de COSMART por ahora
+  // El botón Transcribir está para todos; cada cliente/agencia usa su propia clave de RapidAPI (se carga en la sección Transcriptor).
   editingContenido = defaults?.id ? STATE.contenidos.find(c => c.id === defaults.id) : null;
   _alGuardarContenido = defaults.onGuardado || null;
   clearTimeout(_autoTransTimer); _autoTranscritos.clear();
@@ -3917,6 +3969,7 @@ window.openContenidoModal = function(defaults = {}) {
   // Remix
   _remixes = Array.isArray(c.remixes) ? c.remixes.map(r => ({ ...r, estado: remixEstadoDe(r) })) : [];
   renderRemixes();
+  if (c.clase === 'Remix') traspasarMaterialARemix();   // contenidos que ya eran Remix con material bruto cargado: el link aparece en la lista de remix
 
   // Images
   _imgList = Array.isArray(c.imagenes) ? [...c.imagenes] : [];
@@ -4513,8 +4566,10 @@ const IMPORT_HEADER_MAP = {
   'responsable sugerido': 'asignado',
 };
 
-// Columnas de los remix del Excel: "Remix 1 · Fecha / Link / Estado / Copy" (hasta 3 remix por fila).
-[1, 2, 3].forEach(n => { ['fecha', 'link', 'estado', 'copy'].forEach(c => { IMPORT_HEADER_MAP[`remix ${n} ${c}`] = `rx${n}_${c}`; }); });
+// Columnas de los remix del Excel: "Remix 1 · Fecha / Link / Estado / Copy" (hasta 14 remix por fila).
+const REMIX_MAX = 14;
+ENCABEZADOS_ASIGNADO.forEach(h => { IMPORT_HEADER_MAP[h] = 'asignado'; });   // «Asignar a» (exportador) y «Asignado a» (plantilla) + variantes
+Array.from({ length: REMIX_MAX }, (_, i) => i + 1).forEach(n => { ['fecha', 'link', 'estado', 'copy'].forEach(c => { IMPORT_HEADER_MAP[`remix ${n} ${c}`] = `rx${n}_${c}`; }); });
 // Valores viejos de Objetivo / Eje / Tipo -> los vigentes (mismo criterio que el formulario de contenido).
 const _IMP_OBJ = { Engagement: 'Interacción', Alcance: 'Notoriedad', 'Conversión': 'Acción', 'Tráfico': 'Acción', Interaccion: 'Interacción', Accion: 'Acción' };
 const _IMP_EJE = { Institucional: 'Informar', Entretenimiento: 'Entretener', Comercial: 'Informar', 'Interacción': 'Entretener', Educativo: 'Informar', Inspiracional: 'Inspirar' };
@@ -4523,7 +4578,7 @@ const _impMap = (m, v) => { const t = String(v || '').trim(); return m[t] || t; 
 // Remix de la fila: [{ id, fecha, link, estado: Idea|En proceso|Publicado, copy }]
 function importParseRemixes(obj) {
   const out = [];
-  [1, 2, 3].forEach(n => {
+  Array.from({ length: REMIX_MAX }, (_, i) => i + 1).forEach(n => {
     const fecha = importParseFecha(obj[`rx${n}_fecha`]), link = String(obj[`rx${n}_link`] || '').trim(), copy = String(obj[`rx${n}_copy`] || '').trim();
     const e = String(obj[`rx${n}_estado`] || '').trim().toLowerCase();
     if (!fecha && !link && !copy && !e) return;
@@ -4583,18 +4638,15 @@ function importParsePauta(val) {
 // nombre o por email, sin importar mayúsculas/espacios.
 function importResolverAsignado(val) {
   const clienteComoAsignado = STATE.client.email ? { nombre: STATE.client.nombre || STATE.client.name || 'Cliente', email: STATE.client.email } : null;
-  const n = String(val || '').trim().toLowerCase();
   // Pedido de Vaneh (28/09): si la fila no trae "Asignar a", el responsable
   // por default de resolver ese contenido es el cliente mismo (antes
   // quedaba "sin asignar") -- no hace falta que cada fila del Excel
   // especifique explícitamente al cliente para que quede asignado a él.
-  if (!n) return clienteComoAsignado;
   const candidatos = [];
   if (clienteComoAsignado) candidatos.push(clienteComoAsignado);
   (STATE.client.usuarios || []).forEach(u => candidatos.push(u));
   _equipoDelCliente.forEach(c => candidatos.push(c));
-  const match = candidatos.find(c => (c.nombre || '').trim().toLowerCase() === n || (c.email || '').trim().toLowerCase() === n);
-  return match ? { email: match.email, nombre: match.nombre } : null;
+  return resolverAsignado(val, candidatos, clienteComoAsignado);   // nombre o email, sin importar tildes/mayúsculas
 }
 
 // ── Importar Excel: detectar si una fila ya existe y qué cambió ──────
@@ -4872,10 +4924,10 @@ function closeImportModal() {
 // para hacer modificaciones masivas afuera y volver a subirlo. Mismas
 // columnas y mismo orden que la plantilla de importación, para que el
 // archivo exportado se pueda volver a importar sin tocar encabezados.
-const EXPORT_CONTENIDOS_HEADERS = ['Título del contenido', 'Remix o contenido original', 'Fecha de publicación', 'Estado', 'Cuenta', 'Plataformas', 'Ubicación', 'Formato', 'Dimensiones', 'Objetivo', 'Eje de comunicación', 'Tipo de contenido', 'Copy', 'Texto en pantalla', 'Prompt sugerido para IA', 'Sugerencia de pieza creativa', 'Guion', 'Pauta', 'Link pieza terminada', 'Link material de referencia', 'Notas internas', 'Asignar a', 'Remix 1 · Fecha', 'Remix 1 · Link', 'Remix 1 · Estado', 'Remix 1 · Copy', 'Remix 2 · Fecha', 'Remix 2 · Link', 'Remix 2 · Estado', 'Remix 2 · Copy', 'Remix 3 · Fecha', 'Remix 3 · Link', 'Remix 3 · Estado', 'Remix 3 · Copy'];
+const EXPORT_CONTENIDOS_HEADERS = ['Título del contenido', 'Remix o contenido original', 'Fecha de publicación', 'Estado', 'Cuenta', 'Plataformas', 'Ubicación', 'Formato', 'Dimensiones', 'Objetivo', 'Eje de comunicación', 'Tipo de contenido', 'Copy', 'Texto en pantalla', 'Prompt sugerido para IA', 'Sugerencia de pieza creativa', 'Guion', 'Pauta', 'Link pieza terminada', 'Link material de referencia', 'Notas internas', 'Asignar a', ...Array.from({ length: REMIX_MAX }, (_, i) => i + 1).flatMap(n => [`Remix ${n} · Fecha`, `Remix ${n} · Link`, `Remix ${n} · Estado`, `Remix ${n} · Copy`])];
 
 function contenidoAFilaExport(c) {
-  const rx = [0, 1, 2].flatMap(i => { const r = (c.remixes || [])[i]; return r ? [r.fecha || '', r.link || '', remixEstadoDe(r), r.copy || ''] : ['', '', '', '']; });
+  const rx = Array.from({ length: REMIX_MAX }, (_, i) => i).flatMap(i => { const r = (c.remixes || [])[i]; return r ? [r.fecha || '', r.link || '', remixEstadoDe(r), r.copy || ''] : ['', '', '', '']; });
   return [
     c.titulo || '',
     c.clase || '',
@@ -7906,6 +7958,7 @@ function renderInstrucciones(container) {
         { icon:'map-pin', title:'Google Drive', color:'#ec4899', items:[
           'Usamos Google Drive para almacenar las piezas gráficas y videos.',
           '<strong>Pieza terminada:</strong> el archivo listo para publicar (podés agregar múltiples links).',
+          '<strong>Vista previa de las piezas:</strong> debajo de cada link de <em>Material de referencia / bruto</em> (Instagram o Drive) y de <em>Pieza terminada</em> (Drive) se ve la pieza: el primer cuadro del video, la imagen o la grilla de una carpeta (carrusel). En el Banco de contenidos, pasá el mouse por la flechita ↗ de la columna Drive para verla sin abrir el link. Para que Drive la muestre, el archivo tiene que estar compartido como "Cualquiera con el enlace" (o abrirse con una cuenta de Google con acceso); un reel de Instagram se ve solo si la cuenta es pública. En el celular la flechita abre el link.',
           '<strong>Material de referencia:</strong> fotos brutas, referencias, brief visual.',
           'Para linkear: abrí el archivo en Drive → botón derecho → "Copiar link" → pegalo en el campo.',
         ]},
@@ -9458,7 +9511,7 @@ function renderCrm(container) {
     </div>`;
   };
   container.innerHTML = `<div class="kanban-board crm-board" id="kanban-crm">${CRM_ETAPAS.map(e => {
-    const items = filtrados.filter(l => (l.etapa || 'Nuevo') === e.key).sort((a, b) => String(b.actualizadoEn || '').localeCompare(String(a.actualizadoEn || '')));
+    const items = filtrados.filter(l => (l.etapa || 'Nuevo') === e.key).sort(masRecientePrimero);
     return `<div class="kanban-col" data-col="${e.key}" style="flex:1;max-width:none;">
       <div class="kanban-col-header"><span class="kanban-col-dot" style="background:${e.color};"></span><span class="col-title">${e.key}</span><span class="col-count">${items.length}</span></div>
       <div class="kanban-cards" data-col="${e.key}">${items.map(tarjeta).join('')}</div>
@@ -9494,7 +9547,9 @@ window.abrirLeadModal = function(id, etapa) {
   setTimeout(() => document.getElementById('ld-nombre').focus(), 60);
 };
 window.cerrarLeadModal = function() { document.getElementById('leadModal').classList.add('hidden'); };
-window.guardarLead = async function() {
+// OJO: NO llamarla `guardarLead`: el admin carga este archivo y tiene su propio `guardarLead` (otro formulario); una misma
+// window.guardarLead pisaba la del admin y «Guardar» fallaba en silencio (TypeError sobre campos que no existen). 21/12/2026.
+window.guardarLeadCliente = async function() {
   const nombre = document.getElementById('ld-nombre').value.trim();
   if (!nombre) { alert('El nombre es obligatorio.'); return; }
   const ahora = new Date().toISOString();

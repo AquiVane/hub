@@ -27,7 +27,7 @@
   <script>if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('/sw.js'));}</script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="../css/style.css?v=71">
+  <link rel="stylesheet" href="../css/style.css?v=87">
   <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
 <style>
   .cp-skeleton { display:flex; flex-direction:column; gap:12px; padding:4px 0; pointer-events:none; }
@@ -317,23 +317,26 @@
       <!-- CRM de leads potenciales -->
       <div id="sec-crm" class="hidden">
         <!-- Arriba: tablero principal (email marketing y verticales) | lista de potenciales de redes sociales -->
-        <div class="tabs" style="margin-bottom:14px;flex-wrap:wrap;">
+        <div class="tabs crm-tabs" style="margin-bottom:14px;flex-wrap:wrap;">
           <button type="button" class="tab-btn active" id="crmTabPrincipal" onclick="crmVista('principal')">Email marketing y verticales</button>
           <button type="button" class="tab-btn" id="crmTabRedes" onclick="crmVista('redes')">Potenciales redes sociales<span id="crmRedesConteo"></span></button>
           <button type="button" class="tab-btn" id="crmTabProsp" onclick="crmVista('prospeccion')">Prospección<span id="crmProspConteo"></span></button>
           <button type="button" class="tab-btn" id="crmTabInt" onclick="crmVista('interesados')">Interesados Apps<span id="crmIntConteo"></span></button>
+          <button type="button" class="tab-btn" id="crmTabEu" onclick="crmVista('euforia')">Euforia UGC<span id="crmEuConteo"></span></button>
+          <button type="button" class="tab-btn" id="crmTabWa" onclick="crmVista('whatsapp')">WhatsApp<span id="crmWaConteo"></span></button>
+          <button type="button" class="tab-btn" id="crmTabTemp" onclick="crmVista('temperatura')">Resumen semanal</button>
           <button type="button" class="tab-btn" id="crmTabSeg" onclick="crmVista('seguidores')">Seguidores IG</button>
         </div>
         <div id="crmRedes" class="hidden">
           <div class="mb-20 flex items-center gap-8" style="flex-wrap:wrap;">
             <h2 style="font-size:18px;font-weight:700;">Potenciales redes sociales</h2>
             <span class="text-muted text-sm">Quienes comentaron o te escribieron por privado, con la etiqueta <span class="pot-chip">Potencial cliente</span></span>
-            <div style="margin-left:auto;display:flex;gap:6px;flex-wrap:wrap;">
+            <div class="pot-acc" style="margin-left:auto;display:flex;gap:6px;flex-wrap:wrap;">
               <button class="btn btn-secondary btn-sm" onclick="potGenerarSemana()">Generar el de esta semana</button>
               <button class="btn btn-primary btn-sm" onclick="potExportar()">⬇ Exportar a Excel</button>
             </div>
           </div>
-          <div class="flex items-center gap-8" style="flex-wrap:wrap;margin-bottom:12px;">
+          <div class="flex items-center gap-8 pot-filtros" style="flex-wrap:wrap;margin-bottom:12px;">
             <input id="potQ" class="form-control" placeholder="🔎 Buscar usuario, nombre, nota…" style="width:230px;font-size:12px;padding:4px 8px;" oninput="potFiltrar()">
             <select id="potCanal" class="form-control" style="width:auto;font-size:12px;padding:4px 8px;" onchange="potFiltrar()"><option value="">Todos los canales</option><option value="Comentario">Comentario</option><option value="Mensaje privado">Mensaje privado</option><option value="Historia">Historia</option></select>
             <select id="potAuto" class="form-control" style="width:auto;max-width:100%;font-size:12px;padding:4px 8px;" onchange="potFiltrar()"><option value="">Todas las automatizaciones</option></select>
@@ -372,6 +375,42 @@
           </div>
           <div class="card pro-card" style="padding:0;overflow-x:auto;"><div id="proTabla"></div></div>
         </div>
+        <div id="crmTemperatura" class="hidden">
+          <div class="mb-20 flex items-center gap-8 pro-head" style="flex-wrap:wrap;">
+            <h2 style="font-size:18px;font-weight:700;">Resumen semanal por temperatura</h2>
+            <span class="text-muted text-sm">A quién escribiste hace poco (rojo), a quién hace un tiempo (amarillo) y a quién se te está enfriando (azul, para retomar). Solo muestra: no manda mensajes ni cambia fichas.</span>
+          </div>
+          <div id="tmpRoot"></div>
+        </div>
+        <div id="crmWhatsapp" class="hidden">
+          <div class="mb-20 flex items-center gap-8 pro-head" style="flex-wrap:wrap;">
+            <h2 style="font-size:18px;font-weight:700;">WhatsApp</h2>
+            <span class="text-muted text-sm">Los mensajes que entran al WhatsApp Business de COSMART, para leerlos y contestarlos desde acá. Nada se envía solo: sale únicamente lo que vos escribís y mandás.</span>
+          </div>
+          <div id="waRoot"></div>
+        </div>
+        <div id="crmEuforia" class="hidden">
+          <div class="mb-20 flex items-center gap-8 pro-head" style="flex-wrap:wrap;">
+            <h2 style="font-size:18px;font-weight:700;">Euforia UGC</h2>
+            <span class="text-muted text-sm">Prospectos a los que les proponés contratar creadoras de contenido de Euforia y acceder a la base de más de 300 creadoras. Nada de acá envía mensajes: «Mail enviado» es un dato que anotás vos.</span>
+            <div class="pro-acciones" style="margin-left:auto;display:flex;gap:6px;flex-wrap:wrap;">
+              <a class="btn btn-secondary btn-sm" href="https://euforia.cosmart.com.ar/" target="_blank" rel="noopener">Abrir Euforia</a>
+              <button class="btn btn-primary btn-sm" onclick="euNuevo()">+ Nuevo prospecto</button>
+            </div>
+          </div>
+          <div id="euChips" class="pro-chips"></div>
+          <div class="flex items-center gap-8 pro-filtros" style="flex-wrap:wrap;margin:10px 0 12px;">
+            <input id="euQ" class="form-control" placeholder="🔎 Buscar lugar, industria, mail…" style="width:230px;max-width:100%;font-size:12px;padding:4px 8px;" oninput="euFiltrar()">
+            <select id="euPais" class="form-control" style="width:auto;font-size:12px;padding:4px 8px;" onchange="euFiltrar(true)"><option value="">Todos los países</option></select>
+            <select id="euInd" class="form-control" style="width:auto;font-size:12px;padding:4px 8px;" onchange="euFiltrar(true)"><option value="">Toda industria</option></select>
+            <select id="euPrio" class="form-control" style="width:auto;font-size:12px;padding:4px 8px;" onchange="euFiltrar(true)"><option value="">Toda prioridad</option><option value="alta">Alta</option><option value="media">Media</option><option value="baja">Baja</option></select>
+            <select id="euMail" class="form-control" style="width:auto;font-size:12px;padding:4px 8px;" onchange="euFiltrar(true)"><option value="">Con o sin mail enviado</option><option value="si">Mail enviado</option><option value="no">Mail sin enviar</option></select>
+            <label style="font-size:12px;display:flex;align-items:center;gap:4px;"><input type="checkbox" id="euCal" onchange="euFiltrar(true)"> 🔥 Quieren WhatsApp</label>
+            <span id="euConteo" style="font-size:12px;font-weight:700;"></span>
+            <span id="euMsg" style="font-size:12px;color:var(--text-muted);"></span>
+          </div>
+          <div class="card pro-card" style="padding:0;overflow-x:auto;"><div id="euTabla"></div></div>
+        </div>
         <div id="crmInteresados" class="hidden">
           <div class="mb-20 flex items-center gap-8 pro-head" style="flex-wrap:wrap;">
             <h2 style="font-size:18px;font-weight:700;">Interesados Apps</h2>
@@ -382,6 +421,7 @@
               <button class="btn btn-primary btn-sm" onclick="intrNuevo()">+ Nueva persona</button>
             </div>
           </div>
+          <div id="intrAviso"></div>
           <div id="intrChips" class="pro-chips"></div>
           <div class="flex items-center gap-8 pro-filtros" style="flex-wrap:wrap;margin:10px 0 12px;">
             <input id="intrQ" class="form-control" placeholder="🔎 Buscar nombre, teléfono, @usuario…" style="width:230px;max-width:100%;font-size:12px;padding:4px 8px;" oninput="intrFiltrar()">
@@ -449,9 +489,9 @@
           <span class="text-muted text-sm">Potenciales clientes de todas las verticales, en un solo tablero</span>
           <button class="btn btn-primary btn-sm" style="margin-left:auto;" onclick="openLeadModal()">+ Agregar lead</button>
         </div>
-        <div class="flex items-center gap-8" style="flex-wrap:wrap;margin-bottom:14px;">
-          <input type="text" id="leadsBuscar" class="form-control" placeholder="🔎 Buscar nombre, email o empresa..." style="width:220px;font-size:12px;padding:4px 8px;" oninput="filtrarLeadsPorBusqueda(this.value)">
-          <label style="font-size:12px;color:var(--text-muted);">Vertical:</label>
+        <div class="flex items-center gap-8 leads-filtros" style="flex-wrap:wrap;margin-bottom:14px;">
+          <input type="text" id="leadsBuscar" class="form-control" placeholder="🔎 Buscar nombre, email, empresa o #número..." style="width:220px;font-size:12px;padding:4px 8px;" oninput="filtrarLeadsPorBusqueda(this.value)">
+          <div class="lf-par"><label style="font-size:12px;color:var(--text-muted);">Vertical:</label>
           <select id="leadsVerticalFiltro" class="form-control" style="width:auto;font-size:12px;padding:4px 8px;" onchange="filtrarLeadsPorVertical(this.value)">
             <option value="">Todas</option>
             <option>Brújula</option>
@@ -464,12 +504,15 @@
             <option>Training</option>
             <option>MPG</option>
             <option>Hub</option>
-          </select>
-          <label style="font-size:12px;color:var(--text-muted);">Etiqueta:</label>
+          </select></div>
+          <div class="lf-par"><label style="font-size:12px;color:var(--text-muted);">Etiqueta:</label>
           <select id="leadsEtiquetaFiltro" class="form-control" style="width:auto;max-width:100%;font-size:12px;padding:4px 8px;" onchange="filtrarLeadsPorEtiqueta(this.value)">
             <option value="">Todas</option>
-          </select>
+          </select></div>
           <span id="leadsEtiquetaConteo" style="font-size:12px;font-weight:700;color:var(--text);"></span>
+          <span id="leadsTotal" style="font-size:12px;font-weight:700;color:var(--text);"></span>
+          <button type="button" class="btn btn-secondary btn-sm" onclick="abrirLeadsHoy()">📋 A quién le escribo hoy<span id="leadsHoyN"></span></button>
+          <button type="button" class="btn btn-secondary btn-sm" onclick="abrirEmbudoLeads()">📊 Resumen del embudo</button>
         </div>
         <div id="leadsBoard" class="kanban-board">
           <div class="empty-state"><div class="empty-state-icon"><svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="none" stroke="#1A4DAA" stroke-width="1.5"/><polygon points="12,5 13.3,11.2 12,12 10.7,11.2" fill="#E02020"/><polygon points="12,19 13.3,12.8 12,12 10.7,12.8" fill="#1A4DAA"/><circle cx="12" cy="12" r="1" fill="#1A4DAA"/></svg></div><p>Cargando...</p></div>
@@ -507,9 +550,35 @@
 
       <!-- Transcriptor de reels (27/11) -->
       <div id="sec-transcribir" class="hidden">
+        <style>
+          #sec-transcribir{max-width:100%;overflow-wrap:anywhere;}
+          #sec-transcribir #trCola,#sec-transcribir #trServ,#sec-transcribir #trProgreso{box-sizing:border-box;max-width:100%;}
+          #sec-transcribir #trServErr{white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word;}
+          #sec-transcribir #trUso{white-space:normal;}
+          @media (max-width:600px){
+            #sec-transcribir #trUso{margin-left:0!important;}
+            #sec-transcribir #trCola .btn,#sec-transcribir #trServ .btn,#sec-transcribir #trProgreso .btn{flex:1 1 auto;}
+            #sec-transcribir #trCola span,#sec-transcribir #trServ span{width:100%;}
+            #sec-transcribir #trBtn,#sec-transcribir #trDocBtn{flex:1 1 100%!important;}
+            #sec-transcribir #trResultados a{word-break:break-all;}
+          }
+        </style>
         <div class="mb-20 flex items-center gap-8" style="flex-wrap:wrap;">
           <h2 style="font-size:18px;font-weight:700;">Transcriptor de reels</h2>
           <span class="text-muted text-sm">Pegá links de Instagram y obtené el audio en texto. Después podés traducirlo.</span>
+          <span id="trUso" class="text-sm hidden" title="Pedidos al proveedor que descarga los reels (plan gratis). Se reinicia solo cada ciclo." style="margin-left:auto;padding:4px 10px;border-radius:999px;border:1px solid var(--border,#2a3a5c);font-weight:600;max-width:100%;"></span>
+        </div>
+        <div id="trCola" class="hidden" style="margin:0 0 14px;padding:10px 12px;border-radius:8px;background:rgba(217,142,4,.15);">
+          <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between;"><strong id="trColaTxt" class="text-sm"></strong><span style="display:flex;gap:8px;flex-wrap:wrap;"><button class="btn btn-primary btn-sm" type="button" onclick="trColaContinuar()">Continuar</button><button class="btn btn-ghost btn-sm" type="button" onclick="trColaDescartar()">Descartar</button></span></div>
+        </div>
+        <div id="trServ" class="hidden" style="margin:0 0 14px;padding:10px 12px;border-radius:8px;background:rgba(80,140,255,.12);">
+          <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between;"><strong id="trServTxt" class="text-sm"></strong><span style="display:flex;gap:8px;flex-wrap:wrap;"><button class="btn btn-ghost btn-sm hidden" id="trServReint" type="button" onclick="trServAccion('reintentar')">Reintentar errores</button><button class="btn btn-ghost btn-sm hidden" id="trServCancel" type="button" onclick="trServAccion('cancelar')">Cancelar pendientes</button></span></div>
+          <div style="height:6px;border-radius:4px;background:rgba(128,128,128,.25);margin-top:8px;overflow:hidden;"><div id="trServBarra" style="height:100%;width:0;background:var(--primary,#2a6df4);transition:width .3s;"></div></div>
+          <div id="trServErr" class="text-sm" style="margin-top:6px;"></div>
+        </div>
+        <div id="trProgreso" class="hidden" style="margin:0 0 14px;padding:10px 12px;border-radius:8px;background:rgba(80,140,255,.12);">
+          <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between;"><strong id="trProgresoTxt" class="text-sm"></strong><button class="btn btn-ghost btn-sm" id="trDetener" type="button" onclick="trDetenerLote()">Detener</button></div>
+          <div style="height:6px;border-radius:4px;background:rgba(128,128,128,.25);margin-top:8px;overflow:hidden;"><div id="trProgresoBarra" style="height:100%;width:0;background:var(--primary,#2a6df4);transition:width .3s;"></div></div>
         </div>
         <label class="text-sm" style="font-weight:600;display:block;margin-bottom:6px;" for="trLinks">Pegá el link del video a transcribir</label>
         <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-start;">
@@ -521,6 +590,10 @@
         <p class="text-muted text-sm" id="trCuenta" style="margin:6px 0 16px;">0 links detectados · uno por línea</p>
         <div class="flex items-center gap-8" style="flex-wrap:wrap;margin-bottom:10px;">
           <button class="btn btn-ghost btn-sm" onclick="limpiarTranscripciones()">Limpiar resultados</button>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:6px;">
+          <input type="search" id="trBusca" placeholder="🔍 Buscar por título, AV-091, texto, traducción o link…" oninput="trBuscar(this.value)" autocomplete="off" style="flex:1 1 260px;min-width:0;padding:10px 12px;border-radius:8px;border:1px solid var(--border,#2a3a5c);background:var(--surface,#0b1730);color:inherit;font:inherit;">
+          <span class="text-muted text-sm" id="trBuscaCuenta"></span>
         </div>
         <div id="trResultados"></div>
       </div>
@@ -614,6 +687,14 @@
             </div>
             <div class="vp-usd-neta" id="vpUsdNeta"></div>
           </div>
+        </div>
+
+        <div class="card" style="margin-top:16px;max-width:600px;">
+          <details class="card-body" id="vpDetalle" open>
+            <summary style="cursor:pointer;font-weight:700;">Detalle de pedidos del mes <span class="text-muted text-sm" id="vpDetalleN"></span></summary>
+            <div id="vpDetalleLista" style="margin-top:10px;"></div>
+            <p class="text-muted text-sm" style="margin:8px 0 0;">La comisión y el neto aparecen cuando se conocen de verdad (no se calculan a ojo). Si un pedido no la tiene, se muestra una estimación con la retención del panel, marcada como «estimado». El origen (fuente, medio, campaña) solo se muestra si el pedido lo trae: si no, dice «sin atribución».</p>
+          </details>
         </div>
 
         <div class="card" style="margin-top:16px;max-width:600px;">
@@ -743,6 +824,8 @@
             <select id="igFPlantilla" class="form-control" onchange="igUsarPlantilla()">
               <option value="">— En blanco —</option>
               <option value="libro-directo">Libro "La P de precio" · DIRECTO (anda para cualquiera hoy)</option>
+              <option value="kit-capcut-ig">Kit edición Claude + CapCut · Instagram (dos pasos, exige seguir; elegí el reel)</option>
+              <option value="kit-capcut-fb">Kit edición Claude + CapCut · Facebook (directo; elegí la publicación)</option>
               <option value="sistema-ig">Sistema IA · Instagram (dos pasos, exige seguir, oferta System Operating IA)</option>
               <option value="sistema-fb">Sistema IA · Facebook (directo, sin pedir seguir)</option>
               <option value="libro">Libro "La P de precio" · dos pasos, exige seguir, encuesta (requiere acceso avanzado de Meta)</option>
@@ -1737,8 +1820,12 @@
       <div class="pro-grid"><label class="pro-f"><span>Nombre</span><input id="inf_nombre" class="form-control"></label><label class="pro-f"><span>Teléfono (con código de país)</span><input id="inf_telefono" class="form-control" inputmode="tel"></label><label class="pro-f"><span>Usuario de Instagram</span><input id="inf_usuario" class="form-control"></label><label class="pro-f"><span>País</span><input id="inf_pais" class="form-control"></label><label class="pro-f pro-full"><span>Origen</span><input id="inf_origen" class="form-control" placeholder="Ej.: Grupo de WhatsApp de apps"></label></div>
       <div class="pro-sec">Qué quiere y diagnóstico</div>
       <div class="pro-grid"><label class="pro-f pro-full"><span>Qué quiere lograr (según lo que dijo)</span><textarea id="inf_interes" class="form-control" rows="2"></textarea></label><label class="pro-f pro-full"><span>Diagnóstico</span><textarea id="inf_diagnostico" class="form-control" rows="3"></textarea></label><label class="pro-f"><span>Quién lo armó</span><select id="inf_diagnosticoFuente" class="form-control"></select></label><label class="pro-f pro-chk"><input type="checkbox" id="inf_diagnosticoRevisado"><span>Lo revisé y está bien (la IA no siempre acierta)</span></label></div>
+      <div class="pro-sec">Mensaje para enviar <span class="text-muted" style="font-weight:400;">(lo redacta Dot; acá solo se guarda: el Hub no envía nada)</span></div>
+      <div class="pro-grid"><label class="pro-f pro-full"><span>Mensaje</span><textarea id="inf_mensaje" class="form-control" rows="4" maxlength="2000" placeholder="Pegá acá el mensaje que redactó Dot para esta persona."></textarea></label></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 2px;"><button type="button" class="btn btn-primary btn-sm" id="intrMsgWABtn" onclick="intrMsgWA()">Abrir WhatsApp con el mensaje</button><button type="button" class="btn btn-secondary btn-sm" onclick="intrMsgCopiar()">Copiar mensaje</button><button type="button" class="btn btn-secondary btn-sm" onclick="intrYaEnvie()">Ya lo envié</button></div>
+      <p id="intrMsgAviso" class="text-muted" style="font-size:12px;margin:4px 0 0;min-height:16px;"></p>
       <div class="pro-sec">Seguimiento <span class="text-muted" style="font-weight:400;">(se anota a mano: cambiar el estado no envía nada)</span></div>
-      <div class="pro-grid"><label class="pro-f"><span>Estado</span><select id="inf_estado" class="form-control"></select></label><label class="pro-f"><span>Fecha del mensaje enviado</span><input id="inf_mensajeFecha" type="date" class="form-control"></label><label class="pro-f"><span>Fecha de respuesta</span><input id="inf_respuestaFecha" type="date" class="form-control"></label><label class="pro-f"><span>Recontactar el</span><input id="inf_recontactarFecha" type="date" class="form-control"></label><label class="pro-f pro-full"><span>Qué respondió</span><textarea id="inf_respuestaTexto" class="form-control" rows="2"></textarea></label><label class="pro-f pro-full"><span>Próxima acción</span><input id="inf_proximaAccion" class="form-control"></label></div>
+      <div class="pro-grid"><label class="pro-f"><span>Estado</span><select id="inf_estado" class="form-control"></select></label><label class="pro-f"><span>Fecha del mensaje enviado</span><input id="inf_mensajeFecha" type="date" class="form-control"></label><label class="pro-f"><span>Fecha de respuesta</span><input id="inf_respuestaFecha" type="date" class="form-control"></label><label class="pro-f"><span>Recontactar el</span><input id="inf_recontactarFecha" type="date" class="form-control"><span style="display:flex;gap:6px;flex-wrap:wrap;margin-top:4px;"><button type="button" class="btn btn-secondary btn-sm" onclick="intrRecontactoEn(3)">En 3 días</button><button type="button" class="btn btn-secondary btn-sm" onclick="intrRecontactoEn(7)">En 7 días</button></span></label><label class="pro-f pro-full"><span>Qué respondió</span><textarea id="inf_respuestaTexto" class="form-control" rows="2"></textarea></label><label class="pro-f pro-full"><span>Próxima acción</span><input id="inf_proximaAccion" class="form-control"></label></div>
       <div class="pro-sec">Compra</div>
       <div class="pro-grid"><label class="pro-f"><span>Fecha de compra</span><input id="inf_compraFecha" type="date" class="form-control"></label><label class="pro-f"><span>Qué compró</span><input id="inf_compraDetalle" class="form-control"></label><label class="pro-f pro-full"><span>Notas</span><textarea id="inf_notas" class="form-control" rows="2"></textarea></label></div>
       <p id="intrFichaErr" style="color:#ef4444;font-size:12px;margin:8px 0 0;min-height:16px;"></p>
@@ -1831,10 +1918,11 @@
   <div class="modal" style="max-width:640px;">
     <div class="modal-header"><h3>Importar negocios</h3><button class="modal-close" onclick="proImpCerrar()">×</button></div>
     <div class="modal-body">
-      <p style="font-size:13px;margin:0 0 10px;">Se puede repetir sin duplicar: si el negocio ya existe (mismo WhatsApp, email, Instagram, sitio o nombre+ciudad) solo se completan datos y <b>se respetan tus ediciones, el estado, la demo, el envío y las notas</b>. Primero ves la vista previa.</p>
+      <p style="font-size:13px;margin:0 0 10px;">Se puede repetir sin duplicar: si el negocio ya existe (mismo WhatsApp, email, Instagram, sitio o nombre+ciudad) solo se completan datos y <b>se respetan tus ediciones, el estado, la demo, el envío y las notas</b>. Primero ves la vista previa. Acepta el Excel que exporta Prospección guardado como <b>CSV</b> (coma o punto y coma, con o sin acentos y BOM), o la plantilla; la columna «Negocio» es obligatoria.</p>
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;align-items:center;">
         <input id="proImpFile" type="file" accept=".json,.csv" onchange="proImpArchivo(this)" style="max-width:100%;font-size:12px;">
         <button class="btn btn-secondary btn-sm" onclick="proImpSemilla()">Ver la lista inicial (22 negocios)</button>
+        <button class="btn btn-secondary btn-sm" onclick="proImpPlantilla()">Descargar plantilla (.csv)</button>
       </div>
       <div id="proImpPrev"></div>
       <p id="proImpErr" style="color:#ef4444;font-size:12px;margin:8px 0 0;min-height:16px;"></p>
@@ -2639,12 +2727,12 @@
       <div style="border-top:1px solid var(--border-strong);padding-top:12px;">
         <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px;">
           <label style="font-size:12px;color:var(--text-muted);margin:0;">Año</label>
-          <select id="fact-anio" class="form-control" style="width:auto;" onchange="renderFacturacionTabla()"></select>
+          <select id="fact-anio" class="form-control" style="width:auto;" onchange="cambiarAnioFacturacion()"></select>
         </div>
         <table style="width:100%;border-collapse:collapse;font-size:13px;">
           <thead>
             <tr style="border-bottom:1px solid var(--border-strong);">
-              <th style="text-align:left;padding:6px 4px;">Mes</th>
+              <th style="text-align:left;padding:6px 4px;" id="fact-th-mes">Mes</th>
               <th style="text-align:center;padding:6px 4px;">Factura enviada</th>
               <th style="text-align:center;padding:6px 4px;">Pago recibido</th>
             </tr>
@@ -3067,11 +3155,38 @@
         <label>Notas</label>
         <textarea id="lead-notas" class="form-control" rows="2"></textarea>
       </div>
+      <p id="lead-err" role="alert" style="color:#ef4444;font-size:12px;margin:8px 0 0;min-height:16px;"></p>
+      <div id="lead-seg" style="display:none;border-top:1px solid var(--border);margin-top:10px;padding-top:10px;">
+        <div style="font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--text-muted);margin-bottom:6px;">Seguimiento comercial <span style="font-weight:400;text-transform:none;">(se anota a mano: nada de acá envía mensajes ni reserva reuniones)</span></div>
+        <div id="lead-seg-estado" style="font-size:13px;line-height:1.5;margin-bottom:8px;"></div>
+        <div id="lead-seg-pend" style="margin-bottom:8px;"></div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;">
+          <button type="button" class="btn btn-secondary btn-sm" onclick="leadEvento('precio_pedido')" title="Solo agrega la etiqueta «Precio pedido»: no cuenta como aceptar una meet">Pidió precio</button>
+          <button type="button" class="btn btn-secondary btn-sm" onclick="leadEvento('meet_aceptada')" title="Dijo EXPLÍCITAMENTE que quiere reunirse">Aceptó una meet</button>
+          <button type="button" class="btn btn-secondary btn-sm" onclick="leadEvento('link_agenda_enviado')" title="Mandar el link NO es una reserva">Le mandé el link de agenda</button>
+          <button type="button" class="btn btn-secondary btn-sm" onclick="leadEvento('respondio')">Respondió</button>
+          <button type="button" class="btn btn-secondary btn-sm" onclick="leadEvento('no_seguimiento')" title="Sale de «A quién le escribo hoy»">Pidió no recibir seguimiento</button>
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:8px;">
+          <input type="datetime-local" id="lead-meet-inicio" class="form-control" style="width:auto;font-size:12px;padding:4px 8px;">
+          <label style="font-size:12px;display:flex;align-items:center;gap:4px;"><input type="checkbox" id="lead-meet-ok"> Tengo la confirmación de la reserva (hora de Argentina)</label>
+          <button type="button" class="btn btn-secondary btn-sm" onclick="leadMeetAgendada()">Meet agendada</button>
+          <button type="button" class="btn btn-secondary btn-sm" onclick="leadMeetRealizada()" title="Que haya pasado el horario no alcanza: confirmá que ocurrió">Confirmar que la meet se hizo</button>
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+          <select id="lead-pres-canal" class="form-control" style="width:auto;font-size:12px;padding:4px 8px;"><option value="">Canal del envío…</option><option>Mail</option><option>WhatsApp</option><option>Instagram</option><option>Otro</option></select>
+          <input type="number" min="0" step="any" id="lead-pres-monto" class="form-control" placeholder="Monto" style="width:100px;font-size:12px;padding:4px 8px;">
+          <select id="lead-pres-moneda" class="form-control" style="width:auto;font-size:12px;padding:4px 8px;"><option>ARS</option><option>USD</option></select>
+          <input type="date" id="lead-pres-fecha" class="form-control" style="width:auto;font-size:12px;padding:4px 8px;" title="Fecha del envío (vacío = hoy)">
+          <button type="button" class="btn btn-secondary btn-sm" onclick="leadPresupuestoEnviado()" title="Solo si ya lo enviaste de verdad: un borrador no cuenta">Presupuesto enviado</button>
+          <button type="button" class="btn btn-secondary btn-sm" onclick="leadEvento('presupuesto_respuesta')">Respondió al presupuesto</button>
+        </div>
+      </div>
     </div>
     <div class="modal-footer">
       <button class="btn btn-danger btn-sm" id="deleteLeadBtn" style="margin-right:auto;display:none;" onclick="deleteLeadActual()">Eliminar</button>
       <button class="btn btn-secondary" onclick="closeLeadModal()">Cancelar</button>
-      <button class="btn btn-primary" onclick="guardarLead()">Guardar</button>
+      <button class="btn btn-primary" id="leadGuardarBtn" onclick="guardarLead()">Guardar</button>
     </div>
   </div>
 </div>
@@ -3079,8 +3194,10 @@
 <script type="module" src="mapas-calor.js"></script>
 <script type="module">
   import { requireAuth, logoutUser, getSessionToken, changePassword } from '../js/auth.js';
+  import { tsLead, masRecientePrimero } from '../js/leads-orden.js?v=1';
+  import { valoresControles } from '../js/lead-seguimiento-form.js?v=1';
   import { montarConectorClaude } from '../js/claude-conector.js?v=1';
-  import { getAllClients, transcribirReel, traducirTexto, textoEnEspanol, espaciarOraciones, getGuiones, saveGuion, ordenarTexto, guionConEspacio, getListaTipo, saveListaTipo, reorderClients, createClient, createColaborador, getClientData, saveClientData, getTareas, saveTarea, saveTareasList, deleteTarea, getContenidos, saveContenido, deleteContenido, getCampanas, getColaboradores, getEquipo, updateColaborador, deleteColaborador, getInformes, aprobarInforme, desaprobarInforme, eliminarInforme, generarInformesManual, enviarResumenEquipoManual, previewResumenEquipo, getEmailStats, getEmailRegistro, getProcesos, saveProcesos, getAgencias, updateAgencia, getPrecioMP, setPrecioMP, getIdeas, saveIdea, deleteIdea, migrarIdeasContenidoPropias, getClaudeConfig, setClaudeApiKey, preguntarClaude, getIntegracionesChatGPT, crearIntegracionChatGPT, revocarIntegracionChatGPT, getCuentasPubAgencia, setCuentasPubAgencia, getWebhookConfig, setWebhookConfig, getLeads, saveLead, deleteLead, getRecursos, saveRecursos, getVerticalesAgencia, setVerticalesAgencia, getNotificaciones, actualizarNotificacion, marcarTodasNotifsLeidasApi, suscribirPush, desuscribirPush, probarPush, getChatMensajes, enviarMensajeChat, getChatNoLeidos, getEmkConfig, setEmkConfig, getAgenteEstado, agenteClaude, getVentasPanel, getNewsletterMetricas, getVentasPanelMeses, getVentasPanelConfig, setVentasPanelConfig, getAdsConexiones, conectarMetaAds, quitarConexionAds, getGoogleAdsClaves, crearGoogleAdsClave, revocarGoogleAdsClave, getGoogleAdsCuentas, getVisitas } from '../js/data.js?v=55';
+  import { getAllClients, transcribirReel, usoTranscriptor, colaTranscripcion, descargarVideoReel, estadoColaTranscripcion, accionColaTranscripcion, traducirTexto, textoEnEspanol, espaciarOraciones, getGuiones, saveGuion, ordenarTexto, guionConEspacio, getListaTipo, saveListaTipo, reorderClients, createClient, createColaborador, getClientData, saveClientData, getTareas, saveTarea, saveTareasList, deleteTarea, getContenidos, saveContenido, deleteContenido, getCampanas, getColaboradores, getEquipo, updateColaborador, deleteColaborador, getInformes, aprobarInforme, desaprobarInforme, eliminarInforme, generarInformesManual, enviarResumenEquipoManual, previewResumenEquipo, getEmailStats, getEmailRegistro, getProcesos, saveProcesos, getAgencias, updateAgencia, getPrecioMP, setPrecioMP, getIdeas, saveIdea, deleteIdea, migrarIdeasContenidoPropias, getClaudeConfig, setClaudeApiKey, preguntarClaude, getIntegracionesChatGPT, crearIntegracionChatGPT, revocarIntegracionChatGPT, getCuentasPubAgencia, setCuentasPubAgencia, getWebhookConfig, setWebhookConfig, getLeads, saveLead, deleteLead, getRecursos, saveRecursos, getVerticalesAgencia, setVerticalesAgencia, getNotificaciones, actualizarNotificacion, marcarTodasNotifsLeidasApi, suscribirPush, desuscribirPush, probarPush, getChatMensajes, enviarMensajeChat, getChatNoLeidos, getEmkConfig, setEmkConfig, getAgenteEstado, agenteClaude, getVentasPanel, getNewsletterMetricas, getVentasPanelMeses, getVentasPanelConfig, setVentasPanelConfig, getAdsConexiones, conectarMetaAds, quitarConexionAds, getGoogleAdsClaves, crearGoogleAdsClave, revocarGoogleAdsClave, getGoogleAdsCuentas, getVisitas, eventoLead, getLeadsHoy, getEmbudoLeads } from '../js/data.js?v=64';
   import { armarScriptGoogleAds } from '../js/google-ads-script.js?v=1';
   import { DEMO_MODE, WORKER_URL } from '../js/firebase.js';
   import { ESTADOS_CONT, ESTADOS_EN_CURSO, tipoDe, estadosPara, normEstado, opcionesEstado, estadoColor } from '../js/estados.js?v=1';
@@ -3351,7 +3468,7 @@
       });
       window.__HUB_HOSTED__ = true;
       const listo = new Promise(r => { window.addEventListener('hub-cp-ready', r, { once: true }); setTimeout(r, 10000); });
-      await import('../js/app.js?v=132');
+      await import('../js/app.js?v=150');
       await listo;
       mostrarContenidosPropiosListo();
     })().catch(err => {
@@ -3404,11 +3521,39 @@
   // Los resultados se guardan en el servidor (lista `transcripciones` del cliente interno _cosmart), así sobreviven a recargar
   // la página y se ven desde cualquier dispositivo. Solo se guardan los que salieron bien.
   let trCargado = false;
+  let trBusqueda = '';
+  const trNorm = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+  window.trBuscar = v => { trBusqueda = v || ''; trPintar(); };
+  const trTitulos = new Map(); // id de contenido -> título (para mostrar a qué contenido pertenece cada transcripción)
+  async function trCargarTitulos() { try { (await getContenidos('_cosmart')).forEach(c => { if (c && c.id) trTitulos.set(c.id, c.titulo || ''); }); trPintar(); } catch (e) {} }
+  const trBorrados = new Set(); let trTodoBorrado = false;
   async function trGuardar() {
-    const lista = trItems.filter(it => it.estado === 'ok' && it.id).map(({ id, url, texto, idioma, traduccion, contenidoId, fecha }) => ({ id, url, texto, idioma: idioma || null, traduccion: traduccion || '', contenidoId: contenidoId || '', fecha }));
-    try { await saveListaTipo('_cosmart', 'transcripciones', lista); }
-    catch (e) { console.warn('No se pudo guardar el historial del transcriptor', e); }
+    const locales = trItems.filter(it => it.estado === 'ok' && it.id).map(({ id, url, texto, idioma, traduccion, contenidoId, fecha }) => ({ id, url, texto, idioma: idioma || null, traduccion: traduccion || '', contenidoId: contenidoId || '', fecha }));
+    try {
+      // Se mezcla con lo que ya está guardado (otra pestaña, otra tanda) para no pisarlo; si no se puede leer, no se guarda (mejor que perder el historial).
+      let previos = [];
+      if (!trTodoBorrado) previos = await getListaTipo('_cosmart', 'transcripciones');
+      const ids = new Set(locales.map(x => x.id));
+      const lista = [...locales, ...previos.filter(p => p && p.id && !ids.has(p.id) && !trBorrados.has(p.id))];
+      await saveListaTipo('_cosmart', 'transcripciones', lista);
+    } catch (e) { console.warn('No se pudo guardar el historial del transcriptor', e); }
   }
+  // Cola de la tanda en curso: si se corta (recarga, cierre), los links que faltaban quedan guardados para continuar.
+  let trColaPend = [];
+  const trColaGuardar = async urls => { try { await saveListaTipo('_cosmart', 'transcripciones_cola', urls.map(url => ({ url }))); } catch (e) {} };
+  function trColaMostrar() {
+    const box = document.getElementById('trCola'); if (!box) return;
+    if (!trColaPend.length || trLote.activo) return box.classList.add('hidden');
+    document.getElementById('trColaTxt').textContent = '⚠️ Una tanda anterior quedó cortada: faltan ' + trColaPend.length + ' link' + (trColaPend.length > 1 ? 's' : '') + ' por procesar.';
+    box.classList.remove('hidden');
+  }
+  window.trColaDescartar = async () => { if (!confirm('¿Descartar los ' + trColaPend.length + ' links pendientes?')) return; trColaPend = []; await trColaGuardar([]); trColaMostrar(); };
+  window.trColaContinuar = async () => {
+    const urls = trColaPend.map(x => x.url); trColaPend = []; trColaMostrar();
+    let cl; try { cl = await trClasificar(urls); } catch (e) { return alert('No pude revisar Contenidos propios: ' + (e.message || 'probá de nuevo.')); }
+    if (!cl.nuevos.length && !cl.completar.length) { await trColaGuardar([]); return alert('Los links pendientes ya estaban todos en Contenidos con guion. No hay nada para hacer.'); }
+    await trProcesar(cl);
+  };
   window.trCargar = async function() {
     if (trCargado) return; trCargado = true;
     try {
@@ -3416,7 +3561,9 @@
       const ids = new Set(trItems.map(it => it.id));
       guardados.filter(g => g && g.id && !ids.has(g.id)).forEach(g => trItems.push({ ...g, estado: 'ok' }));
       trItems.sort((a, b) => String(b.fecha || '').localeCompare(String(a.fecha || '')));
-      trPintar();
+      trPintar(); trCargarTitulos();
+      try { trColaPend = (await getListaTipo('_cosmart', 'transcripciones_cola')).filter(x => x && x.url); } catch (e) { trColaPend = []; }
+      trColaMostrar();
     } catch (e) { trCargado = false; }
   };
   const trEsc = t => String(t).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -3426,7 +3573,11 @@
     document.getElementById('trCuenta').textContent = `${n} link${n === 1 ? '' : 's'} detectado${n === 1 ? '' : 's'} · uno por línea`;
   });
   function trPintar() {
-    document.getElementById('trResultados').innerHTML = trItems.map((it, i) => `
+    const q = trNorm(trBusqueda), terminos = q ? q.split(/\s+/) : [];
+    const coincide = it => !terminos.length || (() => { const h = trNorm([it.url, it.texto, it.traduccion, it.nota, trTitulos.get(it.contenidoId)].join(' ')); return terminos.every(t => h.includes(t)); })();
+    const cuenta = document.getElementById('trBuscaCuenta');
+    if (cuenta) cuenta.textContent = terminos.length ? trItems.filter(coincide).length + ' de ' + trItems.length + ' resultados' : (trItems.length ? trItems.length + ' resultados' : '');
+    document.getElementById('trResultados').innerHTML = (terminos.length && !trItems.some(coincide) ? '<p class="text-muted" style="padding:16px 0;">No encontré nada con “' + trEsc(trBusqueda) + '”.</p>' : '') + trItems.map((it, i) => !coincide(it) ? '' : `
       <div style="border-top:1px solid var(--border,#2a3a5c);padding:16px 0;">
         <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center;">
           <a href="${trEsc(it.url)}" target="_blank" rel="noopener" style="word-break:break-all;font-weight:600;">${trEsc(it.url)}</a>
@@ -3441,7 +3592,8 @@
           <button class="btn btn-ghost btn-sm" onclick="trTraducir(${i})" ${it.traduciendo ? 'disabled' : ''}>${it.traduciendo ? 'Traduciendo…' : 'Traducir'}</button>
           ${it.traduccion ? `<button class="btn btn-ghost btn-sm" onclick="trCopiar(${i},true)">Copiar traducción</button>` : ''}` : ''}
           ${it.texto && !it.contenidoId ? `<button class="btn btn-secondary btn-sm" onclick="trAContenido(${i})" ${it.guardando ? 'disabled' : ''}>${it.guardando ? 'Creando…' : '➕ Pasar a contenido'}</button>` : ''}
-          ${it.contenidoId ? `<span class="badge">✓ Ya está en Contenidos propios</span>` : ''}
+          ${it.contenidoId ? `<span class="badge" style="white-space:normal;text-align:left;">✓ En Contenidos propios${trTitulos.get(it.contenidoId) ? ': <strong>' + trEsc(trTitulos.get(it.contenidoId)) + '</strong>' : ''}</span>` : ''}
+          ${it.estado !== 'cargando' && it.url ? `<button class="btn btn-ghost btn-sm" onclick="trDescargar(${i})" ${it.bajando ? 'disabled' : ''} title="Baja el video para ver cómo está editado (gasta 1 uso del proveedor)">${it.bajando ? 'Bajando…' : '⬇ Descargar video'}</button>` : ''}
           ${it.estado !== 'cargando' ? `<button class="btn btn-ghost btn-sm" onclick="trReintentar(${i})">Volver a transcribir</button>` : ''}
           ${it.estado !== 'cargando' ? `<button class="btn btn-ghost btn-sm" style="color:#ef6b6b;" onclick="trQuitar(${i})">🗑 Quitar</button>` : ''}
         </div>
@@ -3502,12 +3654,45 @@
       if (cl.nuevos.length) msg += '\n• ' + cl.nuevos.length + ' nuevo' + (cl.nuevos.length > 1 ? 's' : '') + ' (no están en Contenidos): se transcriben, traducen y se crea el contenido con el próximo número AV.';
       if (cl.completar.length) msg += '\n• ' + cl.completar.length + ' ya están en Contenidos pero SIN guion: se transcribe, traduce y se carga el guion en ese contenido:\n' + lista(cl.completar, x => '    – ' + (x.c.titulo || 'Sin título'));
       if (cl.dup.length) msg += '\n• ' + cl.dup.length + ' ya tienen guion (duplicados): los salteo.';
-      msg += '\n\nCada uno tarda unos 25 segundos y usa un pedido del plan gratis del proveedor (1.000 por mes). Dejá esta pantalla abierta mientras trabaja.\n\n¿Seguimos?';
+      msg += '\n\nSe procesan en el servidor de a uno (unos 25 segundos cada uno, un pedido del plan gratis del proveedor por reel). Podés cerrar esta pantalla: sigue solo y acá ves el avance.\n\n¿Seguimos?';
       if (!confirm(msg)) return;
       document.getElementById('trLinks').value = [...cl.nuevos, ...cl.completar.map(x => x.url)].join('\n'); document.getElementById('trLinks').dispatchEvent(new Event('input'));
-      await trProcesar(cl);
+      const r = await colaTranscripcion([...cl.nuevos, ...cl.completar.map(x => x.url)]);
+      document.getElementById('trLinks').value = ''; document.getElementById('trLinks').dispatchEvent(new Event('input'));
+      trServMirar(true);
+      if (r && r.duplicados && r.duplicados.length) alert('Los ' + r.duplicados.length + ' duplicados no se procesan.');
     } catch (e) { alert('No se pudo leer el documento: ' + (e.message || 'probá con otro archivo.')); }
     finally { btn.disabled = false; btn.textContent = txt0; }
+  };
+  // Avance de la cola del servidor: se consulta cada 20 s mientras haya pendientes.
+  let trServTimer = null, trServUltimosListos = -1;
+  async function trServMirar(forzar) {
+    clearTimeout(trServTimer);
+    const box = document.getElementById('trServ'); if (!box) return;
+    let e; try { e = await estadoColaTranscripcion(); } catch (x) { return; }
+    const total = (e.pendientes || 0) + (e.listos || 0) + (e.errores || 0);
+    box.classList.toggle('hidden', !total);
+    if (total) {
+      const hechos = (e.listos || 0) + (e.errores || 0);
+      let t = e.pendientes ? 'Procesando en el servidor: ' + hechos + ' de ' + total + ' (quedan ' + e.pendientes + ')' : 'Cola terminada: ' + (e.listos || 0) + ' listos' + (e.errores ? ', ' + e.errores + ' con error' : '');
+      if (e.pausa) t += ' · en pausa: ' + e.pausa;
+      document.getElementById('trServTxt').textContent = t;
+      document.getElementById('trServBarra').style.width = Math.round(hechos / total * 100) + '%';
+      document.getElementById('trServReint').classList.toggle('hidden', !e.errores);
+      document.getElementById('trServCancel').classList.toggle('hidden', !e.pendientes);
+      const errs = (e.items || []).filter(i => i.estado === 'error').slice(-5).map(i => '• ' + i.url + ' — ' + (i.error || 'error'));
+      document.getElementById('trServErr').textContent = errs.join('\n'); document.getElementById('trServErr').style.whiteSpace = 'pre-wrap';
+    }
+    if ((e.listos || 0) !== trServUltimosListos) {
+      const primera = trServUltimosListos === -1; trServUltimosListos = e.listos || 0;
+      if (!primera) { try { trCargado = false; await window.trCargar(); window.hubRefrescarContenidos?.(); window.trUso?.(); } catch (x) {} }
+    }
+    if (e.pendientes) trServTimer = setTimeout(() => trServMirar(), 20000);
+  }
+  window.trServAccion = async function(a) {
+    if (a === 'cancelar' && !confirm('¿Cancelar los reels que todavía no se procesaron?')) return;
+    try { await accionColaTranscripcion(a); } catch (e) { alert(e.message || 'No se pudo.'); }
+    trServMirar();
   };
   // Clave de un link de Instagram (el código del reel/post), para compararlo con los links ya cargados en Contenidos.
   const trClave = u => { const m = /\/(?:reels?|p|tv)\/([^\/?#]+)/i.exec(u || ''); return m ? m[1] : ''; };
@@ -3537,7 +3722,7 @@
     const ex = cl.guiones.find(g => g.contenidoId === c.id);
     const g = await saveGuion('_cosmart', ex ? { ...ex, titulo: c.titulo, texto: guion } : { titulo: c.titulo, texto: guion, contenidoId: c.id, fecha: new Date().toISOString().split('T')[0] }, cl.guiones);
     if (ex) cl.guiones[cl.guiones.indexOf(ex)] = g; else cl.guiones.push(g);
-    it.contenidoId = c.id; it.nota = 'Guion cargado en el contenido: ' + (c.titulo || '');
+    it.contenidoId = c.id; trTitulos.set(c.id, c.titulo || ''); it.nota = 'Guion cargado en el contenido: ' + (c.titulo || '');
     trGuardar();
   }
   // Link nuevo (no estaba en Contenidos): crea el contenido con el próximo número AV-NNN, el guion en español y el link de referencia.
@@ -3553,19 +3738,50 @@
     const saved = await saveContenido('_cosmart', { titulo, estado: 'Sin empezar', plataformas: ['Instagram'], ubicacion: 'Reel', formato: ['Video'], guion, linkDriveRef: [it.url], notas: '', comentarios: [] });
     const g = await saveGuion('_cosmart', { titulo, texto: guion, contenidoId: saved.id, fecha: new Date().toISOString().split('T')[0] }, cl.guiones);
     cl.guiones.push(g);
-    it.contenidoId = saved.id; it.nota = 'Contenido creado: ' + titulo + ' (falta elegir si es Remix o Original).';
+    it.contenidoId = saved.id; trTitulos.set(saved.id, titulo); it.nota = 'Contenido creado: ' + titulo + ' (falta elegir si es Remix o Original).';
     trGuardar();
   }
+  // Contador de usos del proveedor (arriba a la derecha).
+  async function trUso() {
+    const el = document.getElementById('trUso'); if (!el) return;
+    try {
+      const u = await usoTranscriptor(); if (!u || u.limite == null) return el.classList.add('hidden');
+      const f = iso => iso.slice(8, 10) + '/' + iso.slice(5, 7);
+      const quedan = Math.max(0, u.limite - u.usados);
+      el.textContent = '📊 ' + u.usados + ' / ' + u.limite + ' usos · quedan ' + quedan + ' · reinicia el ' + f(u.reinicia);
+      el.style.color = quedan <= u.limite * 0.1 ? '#e5484d' : quedan <= u.limite * 0.25 ? '#d98e04' : '';
+      el.classList.remove('hidden');
+    } catch (e) { el.classList.add('hidden'); } // si el servidor todavía no tiene el contador, simplemente no se muestra
+  }
+  window.trUso = trUso;
+  const trLote = { activo: false, detener: false };
+  window.trDetenerLote = () => { trLote.detener = true; const b = document.getElementById('trDetener'); if (b) { b.disabled = true; b.textContent = 'Deteniendo…'; } };
+  window.addEventListener('beforeunload', e => { if (trLote.activo) { e.preventDefault(); e.returnValue = ''; } });
   async function trProcesar(cl) {
     const btn = document.getElementById('trBtn'); btn.disabled = true;
     const items = [...cl.nuevos.map(url => ({ url, estado: 'cargando' })), ...cl.completar.map(x => ({ url: x.url, estado: 'cargando', destino: x.c }))];
     items.forEach(it => trItems.unshift(it));
     trPintar();
+    const prog = document.getElementById('trProgreso'), ptxt = document.getElementById('trProgresoTxt'), pbar = document.getElementById('trProgresoBarra'), pdet = document.getElementById('trDetener');
+    trLote.activo = true; trLote.detener = false; pdet.disabled = false; pdet.textContent = 'Detener'; pdet.classList.remove('hidden'); prog.classList.remove('hidden');
+    let hecho = 0;
+    const pendientes = items.map(i => i.url); await trColaGuardar(pendientes); trColaMostrar();
     for (const it of items) {
+      if (trLote.detener) break;
+      ptxt.textContent = '⏳ En curso: ' + (hecho + 1) + ' de ' + items.length + ' · no cierres ni recargues esta pantalla';
+      pbar.style.width = Math.round(hecho / items.length * 100) + '%';
       await trCorrer(it);
+      hecho++;
+      trUso();
+      pendientes.shift(); trColaGuardar(pendientes);
       if (it.estado === 'ok') { try { if (it.destino) await trLlenarGuion(it, cl); else await trCrearContenido(it, cl); } catch (e) { it.nota = 'No se pudo guardar en Contenidos: ' + (e.message || 'error'); } trPintar(); }
     }
     if (cl.completar.length || cl.nuevos.length) { try { await window.hubRefrescarContenidos?.(); } catch (e) {} }
+    trLote.activo = false;
+    trColaPend = pendientes.map(url => ({ url })); trColaMostrar();
+    const errores = items.filter(i => i.estado === 'error').length, listos = items.filter(i => i.estado === 'ok').length, sinHacer = items.length - hecho;
+    ptxt.textContent = (sinHacer ? '⏹ Detenido' : '✓ Terminó') + ': ' + listos + ' listo' + (listos === 1 ? '' : 's') + (errores ? ', ' + errores + ' con error' : '') + (sinHacer ? ', ' + sinHacer + ' sin procesar (volvé a subir el documento para continuar)' : '') + '.';
+    pbar.style.width = Math.round(hecho / items.length * 100) + '%'; pdet.classList.add('hidden');
     btn.disabled = false;
   }
   window.transcribirLinks = async function() {
@@ -3587,7 +3803,20 @@
     catch (e) { alert(e.message || 'No se pudo traducir.'); }
     it.traduciendo = false; trPintar();
   };
-  window.trQuitar = i => { trItems.splice(i, 1); trPintar(); trGuardar(); };
+  // Baja el video original para tener la referencia de cómo está editado (no se guarda en el Hub).
+  window.trDescargar = async i => {
+    const it = trItems[i]; if (!it || !it.url || it.bajando) return;
+    it.bajando = true; trPintar();
+    try {
+      const m = /\/(?:reels?|p|tv)\/([^\/?#]+)/i.exec(it.url);
+      const blob = await descargarVideoReel(it.url, 'reel-' + (m ? m[1] : 'video'));
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'reel-' + (m ? m[1] : 'video') + '.mp4';
+      document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+      window.trUso?.();
+    } catch (e) { alert(e.message || 'No se pudo bajar el video.'); }
+    it.bajando = false; trPintar();
+  };
+  window.trQuitar = i => { if (trItems[i] && trItems[i].id) trBorrados.add(trItems[i].id); trItems.splice(i, 1); trPintar(); trGuardar(); };
   // Crea un contenido en "Contenidos propios" (cliente interno _cosmart): la transcripción va al Guion, el link al material de
   // referencia y queda como Remix (es el reel de otra cuenta) en estado "Sin empezar".
   window.trAContenido = async i => {
@@ -3606,12 +3835,12 @@
       await window.abrirEmbedAdmin('contenidos');
       window.hubNuevoContenidoDesde(
         { titulo, estado: 'Sin empezar', plataformas: ['Instagram'], ubicacion: 'Reel', formato: ['Video'], guion: guionConEspacio(guion), linkDriveRef: [it.url] },
-        saved => { it.contenidoId = saved.id; trGuardar(); trPintar(); }
+        saved => { it.contenidoId = saved.id; trTitulos.set(saved.id, saved.titulo || ''); trGuardar(); trPintar(); }
       );
     } catch (e) { alert('No se pudo preparar el contenido: ' + (e.message || 'probá de nuevo.')); }
     it.guardando = false; trPintar();
   };
-  window.limpiarTranscripciones = () => { if (trItems.length && !confirm('¿Borrar todos los resultados guardados del Transcriptor?')) return; trItems.length = 0; trPintar(); trGuardar(); };
+  window.limpiarTranscripciones = () => { if (trItems.length && !confirm('¿Borrar todos los resultados guardados del Transcriptor?')) return; trItems.length = 0; trTodoBorrado = true; trPintar(); trGuardar(); };
 
   window.showSection = function(sec) {
     try { localStorage.setItem('mh_admin_sec', sec); } catch (e) {}
@@ -3640,7 +3869,7 @@
     if (sec === 'estadisticas') window.cargarEstadisticas?.();
     if (sec === 'ventas-panel') loadVentasPanel();
     if (sec === 'visitas') cargarVisitas();
-    if (sec === 'transcribir') window.trCargar();
+    if (sec === 'transcribir') { window.trCargar(); window.trUso?.(); trServMirar(); }
     if (sec === 'newsletter') cargarNewsletter();
     if (sec === 'config') { cargarClaudeConfigStatus(); cargarIntegracionesChatGPT(); cargarConectorClaude(); cargarCuentasPubAgencia(); cargarWebhookConfig(); cargarAdsConexiones(); cargarGoogleAdsConfig(); actualizarEstadoPushHub(); cargarEmkConfig(); }
     if (sec === 'recursos') loadRecursos();
@@ -4262,12 +4491,16 @@
   // mecanismo duplicado en js/app.js (scripts separados).
   // ══════════════════════════════════════════════════════════════
   let _notifsCacheAdmin = [];
-  const NOTIF_ICONS_ADMIN = { asignacion: 'user-plus', mencion: 'at-sign', estado: 'move', comentario: 'message-circle', contenido_editado: 'pencil', lead: 'target', venta: 'party-popper' };
+  const NOTIF_ICONS_ADMIN = { temperatura: 'thermometer', asignacion: 'user-plus', mencion: 'at-sign', estado: 'move', comentario: 'message-circle', contenido_editado: 'pencil', lead: 'target', venta: 'party-popper' };
 
+  const _leidasLocalAdmin = {};
   window.cargarNotificaciones = async function() {
     try {
       _notifsCacheAdmin = await getNotificaciones();
     } catch (e) { return; }
+    // Lo que acabás de marcar como leído se respeta unos minutos aunque el servidor todavía devuelva la copia vieja (KV tarda en propagar).
+    const _ah = Date.now(); Object.keys(_leidasLocalAdmin).forEach(id => { if (_ah - _leidasLocalAdmin[id] > 180000) delete _leidasLocalAdmin[id]; });
+    _notifsCacheAdmin.forEach(n => { if (_leidasLocalAdmin[n.id] && !n.leida) n.leida = true; });
     const noLeidas = _notifsCacheAdmin.filter(n => !n.leida).length;
     const badge = document.getElementById('notifBellBadge');
     if (badge) {
@@ -4321,6 +4554,7 @@
   window.toggleLeidaNotif = async function(id, leida) {
     const n = _notifsCacheAdmin.find(x => x.id === id);
     if (n) n.leida = leida;
+    if (leida) _leidasLocalAdmin[id] = Date.now(); else delete _leidasLocalAdmin[id];
     renderNotifListAdmin();
     try { await actualizarNotificacion(id, { leida }); } catch (e) {}
     cargarNotificaciones();
@@ -4343,9 +4577,9 @@
   };
 
   window.marcarTodasNotifsLeidas = async function() {
-    _notifsCacheAdmin.forEach(n => n.leida = true);
+    _notifsCacheAdmin.forEach(n => { n.leida = true; _leidasLocalAdmin[n.id] = Date.now(); });
     renderNotifListAdmin();
-    try { await marcarTodasNotifsLeidasApi(); } catch (e) {}
+    try { await marcarTodasNotifsLeidasApi(); } catch (e) { _notifsCacheAdmin.forEach(n => delete _leidasLocalAdmin[n.id]); }
     cargarNotificaciones();
   };
 
@@ -8857,14 +9091,32 @@
     document.getElementById('fact-link-abrir').href = client?.linkSuscripcion || '#';
     const anioSel = document.getElementById('fact-anio');
     const anioActual = new Date().getFullYear();
-    const anios = [anioActual - 1, anioActual, anioActual + 1];
+    // Siempre están disponibles el año anterior, el actual y el SIGUIENTE (a fin de año ya se puede cargar el 2027), más cualquier año que ya tenga datos.
+    const anios = [...new Set([anioActual - 1, anioActual, anioActual + 1, ...Object.keys(_facturacionData).map(Number).filter(n => n > 2000 && n < 2100)])].sort((a, b) => a - b);
     anioSel.innerHTML = anios.map(a => `<option value="${a}" ${a === anioActual ? 'selected' : ''}>${a}</option>`).join('');
+    _factAnioMostrado = null;
     renderFacturacionTabla();
     document.getElementById('facturacionModal').classList.remove('hidden');
   };
 
+  // Pasa lo tildado en pantalla al dato en memoria (sin perder los campos que el sistema agrega, como «recordatorio enviado»).
+  let _factAnioMostrado = null;
+  function volcarFacturacionVisible() {
+    const anio = _factAnioMostrado; if (!anio) return;
+    const previo = _facturacionData[anio] || {}, nuevo = {};
+    for (let mesNum = 1; mesNum <= 12; mesNum++) {
+      const e = document.getElementById(`fact-${anio}-${mesNum}-enviada`), p = document.getElementById(`fact-${anio}-${mesNum}-pago`);
+      if (!e || !p) { if (previo[mesNum]) nuevo[mesNum] = previo[mesNum]; continue; }
+      const base = previo[mesNum] || {}, extras = Object.keys(base).some(k => k !== 'enviada' && k !== 'pago');
+      if (e.checked || p.checked || extras) nuevo[mesNum] = { ...base, enviada: e.checked, pago: p.checked };
+    }
+    _facturacionData[anio] = nuevo;
+  }
+  window.cambiarAnioFacturacion = function() { volcarFacturacionVisible(); renderFacturacionTabla(); };
   window.renderFacturacionTabla = function() {
     const anio = document.getElementById('fact-anio').value;
+    _factAnioMostrado = anio;
+    document.getElementById('fact-th-mes').textContent = `Mes · ${anio}`;
     const datosAnio = _facturacionData[anio] || {};
     const tbody = document.getElementById('facturacion-tbody');
     tbody.innerHTML = MESES_NOMBRE_JS.map((mes, i) => {
@@ -8872,7 +9124,7 @@
       const d = datosAnio[mesNum] || {};
       return `
       <tr style="border-bottom:1px solid var(--border);">
-        <td style="padding:6px 4px;">${mes}</td>
+        <td style="padding:6px 4px;">${mes} <span style="color:var(--text-muted);font-size:12px;">${anio}</span></td>
         <td style="text-align:center;padding:6px 4px;"><input type="checkbox" id="fact-${anio}-${mesNum}-enviada" ${d.enviada ? 'checked' : ''}></td>
         <td style="text-align:center;padding:6px 4px;"><input type="checkbox" id="fact-${anio}-${mesNum}-pago" ${d.pago ? 'checked' : ''}></td>
       </tr>`;
@@ -8882,14 +9134,7 @@
   window.guardarFacturacion = async function() {
     if (!_facturacionClienteId) return;
     const linkSuscripcion = document.getElementById('fact-link').value.trim() || null;
-    const anio = document.getElementById('fact-anio').value;
-    const datosAnio = {};
-    for (let mesNum = 1; mesNum <= 12; mesNum++) {
-      const enviada = document.getElementById(`fact-${anio}-${mesNum}-enviada`).checked;
-      const pago = document.getElementById(`fact-${anio}-${mesNum}-pago`).checked;
-      if (enviada || pago) datosAnio[mesNum] = { enviada, pago };
-    }
-    _facturacionData[anio] = datosAnio;
+    volcarFacturacionVisible();   // incluye los cambios del año que se ve y los de otros años que se hayan tocado antes
     await saveClientData(_facturacionClienteId, { facturacion: _facturacionData, linkSuscripcion });
     document.getElementById('facturacionModal').classList.add('hidden');
     alert('Guardado.');
@@ -9769,9 +10014,14 @@
     { key: 'email-marketing', label: 'Email Marketing', color: '#0ea5e9' },
     { key: 'whatsapp', label: 'WhatsApp', color: '#10b981' },
     { key: 'consulto-precio', label: 'Consultó precio', color: '#e879f9' },
-    { key: 'meet-presupuesto', label: 'Meet/presupuesto', color: '#f59e0b' },
+    { key: 'interes-confirmado', label: 'Interés confirmado', color: '#f59e0b' },
+    { key: 'meet-por-coordinar', label: 'Meet por coordinar', color: '#fb923c' },
+    { key: 'meet-agendada', label: 'Meet agendada', color: '#38bdf8' },
+    { key: 'meet-realizada', label: 'Meet realizada', color: '#2dd4bf' },
     { key: 'nuevo-cliente', label: 'Nuevo Cliente', color: '#1A4DAA' },
     { key: 'seguimiento', label: 'Seguimiento', color: '#a855f7' },
+    // Fichas que estaban en la columna vieja «Meet/presupuesto» y no tienen evidencia para ubicarlas en otra etapa (guardan su columna anterior).
+    { key: 'para-revisar', label: 'Para revisar', color: '#64748b' },
   ];
 
   window.irACrmLeads = function() {
@@ -9810,17 +10060,30 @@
     const board = document.getElementById('leadsBoard');
     if (_leadsCache.length) renderLeadsBoard();
     else board.innerHTML = `<div class="empty-state"><p>Cargando...</p></div>`;
+    // Si tarda, se avisa (antes quedaba «Cargando…» sin explicación).
+    const aviso = setTimeout(() => { if (!_leadsCache.length) board.innerHTML = `<div class="empty-state"><p>Esto está tardando más de lo normal… sigue intentando.</p></div>`; }, 8000);
     try {
       _leadsCache = await getLeads();
-      renderLeadsBoard();
     } catch (e) {
+      clearTimeout(aviso);
       if (!_leadsCache.length) board.innerHTML = `<div class="empty-state"><div class="empty-state-icon">⚠️</div><h3>Error al cargar</h3><p>${e.message || ''}</p><button class="btn btn-primary" style="margin-top:12px;" onclick="loadLeadsAdmin()">Reintentar</button></div>`;
+      return;
+    }
+    clearTimeout(aviso);
+    // Si dibujar el tablero falla (por algún dato raro de un lead) se dice y se deja registro, en vez de quedar «Cargando…» para siempre.
+    try { renderLeadsBoard(); actualizarLeadsHoyN(); }
+    catch (e) {
+      console.error('[CRM Leads] no se pudo dibujar el tablero', e);
+      _leadsCache = [];   // para que «Reintentar» vuelva a leer del servidor en vez de repetir con los mismos datos
+      board.innerHTML = `<div class="empty-state"><div class="empty-state-icon">⚠️</div><h3>No se pudo mostrar el tablero</h3><p>${escapeHtml(e.message || String(e))}</p><button class="btn btn-primary" style="margin-top:12px;" onclick="loadLeadsAdmin()">Reintentar</button></div>`;
     }
   }
 
+  window.loadLeadsAdmin = loadLeadsAdmin;   // los botones «Reintentar» del tablero la llaman desde el HTML (el módulo no la exponía y no hacían nada)
+
   // Fecha en la que arrancó el recorrido del lead: la más antigua entre su alta y el primer movimiento de su historial (hora de Argentina).
   function fechaInicioLead(l) {
-    const ts = [l && l.creadoEn, ...((l && l.historial) || []).map(h => h && h.fecha)].map(x => Date.parse(x)).filter(n => !isNaN(n));
+    const ts = [l && l.creadoEn, ...((Array.isArray(l && l.historial) ? l.historial : [])).map(h => h && h.fecha)].map(tsLead).filter(n => n > 0);
     if (!ts.length) return '';
     return new Date(Math.min(...ts)).toLocaleDateString('es-AR', { timeZone: 'America/Argentina/Buenos_Aires', day: '2-digit', month: '2-digit', year: 'numeric' });
   }
@@ -9831,10 +10094,11 @@
     const filtrados = _leadsCache.filter(l =>
       (!_leadsVerticalFiltro || l.vertical === _leadsVerticalFiltro) &&
       (!_leadsEtiquetaFiltro || etiquetasDeLead(l).includes(_leadsEtiquetaFiltro)) &&
-      (!_leadsBusqueda || `${escapeHtml(l.nombre)} ${l.apellido} ${escapeHtml(l.email)} ${l.empresa}`.toLowerCase().includes(_leadsBusqueda))
+      (!_leadsBusqueda || (/^#?\d+$/.test(_leadsBusqueda) ? String(l.numero || '') === _leadsBusqueda.replace('#', '') : `${escapeHtml(l.nombre)} ${l.apellido} ${escapeHtml(l.email)} ${l.empresa}`.toLowerCase().includes(_leadsBusqueda)))
     );
+    const totEl = document.getElementById('leadsTotal'); if (totEl) totEl.textContent = filtrados.length === _leadsCache.length ? `${_leadsCache.length} leads en total` : `${filtrados.length} de ${_leadsCache.length} leads`;
     board.innerHTML = LEADS_COLS.map(col => {
-      const items = filtrados.filter(l => l.columna === col.key).sort((a,b) => (b.actualizadoEn||'').localeCompare(a.actualizadoEn||''));
+      const items = filtrados.filter(l => l.columna === col.key).sort(masRecientePrimero);
       return `
         <div class="kanban-col" data-col="${col.key}" style="flex:1;max-width:none;">
           <div class="kanban-col-header">
@@ -9845,7 +10109,7 @@
           <div class="kanban-cards" data-col="${col.key}">
             ${items.map(l => `
               <div class="kanban-card" draggable="true" data-id="${l.id}" onclick="if(!this._dragged)openLeadModal('${l.id}')" ondragstart="this._dragged=true" ondragend="setTimeout(()=>{this._dragged=false},200)">
-                <div class="kanban-card-title">${[l.nombre, l.apellido].filter(Boolean).join(' ') || l.email || l.telefono || 'Sin nombre'}</div>
+                <div class="kanban-card-title">${l.numero ? `<span class="lead-num" title="Número de lead">#${l.numero}</span> ` : ''}${[l.nombre, l.apellido].filter(Boolean).join(' ') || l.email || l.telefono || 'Sin nombre'}</div>
                 <div style="display:flex;gap:4px;flex-wrap:wrap;margin-top:4px;">
                   ${l.etiqueta === 'Suscriptor' ? `<span style="font-size:10px;padding:2px 7px;border-radius:10px;background:#f1f5f9;color:#64748b;font-weight:700;">🔔 Suscriptor</span>` : ''}
                   ${(Array.isArray(l.etiquetas) ? l.etiquetas : []).map(e => `<span style="font-size:10px;padding:2px 7px;border-radius:10px;background:#fef3c7;color:#92400e;font-weight:700;max-width:100%;white-space:normal;">🏷️ ${String(e).replace(/</g, '&lt;')}</span>`).join('')}
@@ -9893,7 +10157,7 @@
   window.openLeadModal = function(id, columnaNueva) {
     _editingLeadId = id || null;
     const l = id ? _leadsCache.find(x => x.id === id) : null;
-    document.getElementById('lead-modal-title').textContent = l ? 'Editar lead' : 'Nuevo lead';
+    document.getElementById('lead-modal-title').textContent = l ? 'Editar lead' + (l.numero ? ' #' + l.numero : '') : 'Nuevo lead';
     const ini = document.getElementById('lead-inicio'); if (ini) { const f = l ? fechaInicioLead(l) : ''; ini.textContent = f ? '📅 Inició el recorrido: ' + f : ''; ini.style.display = f ? '' : 'none'; }
     document.getElementById('lead-nombre').value = l?.nombre || '';
     document.getElementById('lead-apellido').value = l?.apellido || '';
@@ -9903,16 +10167,129 @@
     document.getElementById('lead-vertical').value = l?.vertical || '';
     document.getElementById('lead-notas').value = l?.notas || '';
     document.getElementById('deleteLeadBtn').style.display = l ? '' : 'none';
+    document.getElementById('lead-err').textContent = '';
+    pintarSeguimientoLead(l);
+    hidratarControlesSeguimiento(l);   // los campos del envío se cargan SOLO con los datos de ESTE lead (o vacíos)
     document.getElementById('leadModal').dataset.colNueva = columnaNueva || '';
     document.getElementById('leadModal').classList.remove('hidden');
   };
-  window.closeLeadModal = () => document.getElementById('leadModal').classList.add('hidden');
+  // Controles transitorios de «Seguimiento comercial» (canal, monto, moneda y fecha del envío; día/hora de la meet y su confirmación): se cargan al
+  // abrir cada ficha con lo que tiene ESE lead o se vacían (moneda ARS). Antes quedaban con lo de la ficha anterior (22/12/2026).
+  function hidratarControlesSeguimiento(l) {
+    const v = valoresControles(l), set = (id, val) => { const el = document.getElementById(id); if (el) el.value = val; };
+    set('lead-pres-canal', v.canal); set('lead-pres-monto', v.monto); set('lead-pres-moneda', v.moneda); set('lead-pres-fecha', v.fecha); set('lead-meet-inicio', v.meetInicio);
+    const ok = document.getElementById('lead-meet-ok'); if (ok) ok.checked = v.meetConfirmada;
+  }
+  window.closeLeadModal = () => { document.getElementById('leadModal').classList.add('hidden'); hidratarControlesSeguimiento(null); };
 
+  // ── Seguimiento comercial (22/12): todo se anota a mano; nada envía mensajes ni reserva reuniones ──────────────
+  const fmtFecha = iso => { const t = Date.parse(iso); return isNaN(t) ? '' : new Date(t).toLocaleString('es-AR', { timeZone: 'America/Argentina/Buenos_Aires', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }); };
+  const fmtDia = iso => { const t = Date.parse(iso); return isNaN(t) ? '' : new Date(t).toLocaleDateString('es-AR', { timeZone: 'America/Argentina/Buenos_Aires', day: '2-digit', month: '2-digit', year: 'numeric' }); };
+  function toastLeads(t, err) { const d = document.createElement('div'); d.textContent = t; d.style.cssText = 'position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:' + (err ? '#dc2626' : '#16a34a') + ';color:#fff;padding:12px 20px;border-radius:10px;font-size:14px;font-weight:600;z-index:100000;box-shadow:0 4px 16px rgba(0,0,0,.3);max-width:90vw;text-align:center;'; document.body.appendChild(d); setTimeout(() => d.remove(), 3000); }
+  function pintarSeguimientoLead(l) {
+    const box = document.getElementById('lead-seg'); if (!box) return;
+    box.style.display = l ? '' : 'none'; if (!l) return;
+    const m = l.meet || {}, p = l.presupuesto || {}, lineas = [];
+    const col = (LEADS_COLS.find(c => c.key === l.columna) || {}).label || l.columna;
+    lineas.push(`<b>Etapa:</b> ${escapeHtml(col)}${l.columnaAnterior ? ` <span class="text-muted">(antes: «Meet/presupuesto»)</span>` : ''}`);
+    if (m.aceptadoEn) lineas.push(`✔ Aceptó una meet (${fmtDia(m.aceptadoEn)})`);
+    if (m.linkAgendaEnviadoEn) lineas.push(`🔗 Link de agenda enviado el ${fmtDia(m.linkAgendaEnviadoEn)} <span class="text-muted">(no es una reserva)</span>`);
+    if (m.inicio) lineas.push(`📅 Meet agendada: <b>${fmtFecha(m.inicio)}</b> (${escapeHtml(m.zona || 'America/Argentina/Buenos_Aires')})`);
+    if (m.realizadaConfirmadaEn) lineas.push(`✅ Meet realizada (confirmada ${fmtDia(m.realizadaConfirmadaEn)})`);
+    if (l.precioPedidoEn) lineas.push(`💲 Precio pedido (${fmtDia(l.precioPedidoEn)})`);
+    if (p.enviadoEn) lineas.push(`📨 Presupuesto enviado el ${fmtDia(p.enviadoEn)} por ${escapeHtml(p.canal || '—')}${p.monto != null ? ` · ${escapeHtml(p.moneda || '')} ${Number(p.monto).toLocaleString('es-AR')}` : ''}${p.respondioEn ? ` · <b>respondió ${fmtDia(p.respondioEn)}</b> (evaluar la respuesta)` : ''}`);
+    if (l.noSeguimiento) lineas.push('🚫 Pidió no recibir seguimiento');
+    document.getElementById('lead-seg-estado').innerHTML = lineas.map(x => `<div>${x}</div>`).join('');
+    const ab = (l.pendientes || []).filter(x => x.estado === 'abierto');
+    document.getElementById('lead-seg-pend').innerHTML = ab.length ? `<div style="font-size:12px;font-weight:700;margin-bottom:4px;">Pendientes</div>` + ab.map(x => `<div style="display:flex;gap:8px;align-items:center;justify-content:space-between;border:1px solid var(--border);border-radius:8px;padding:6px 10px;margin-bottom:4px;font-size:12px;"><span><b>${escapeHtml(x.accion)}</b> · ${escapeHtml(x.motivo)}<br><span class="text-muted">Vence: ${fmtFecha(x.venceEn)}</span></span><button type="button" class="btn btn-secondary btn-sm" onclick="leadPendienteHecho('${escapeHtml(x.id)}')">Hecho</button></div>`).join('') : '';
+  }
+  async function enviarEvento(body, okMsg) {
+    const errEl = document.getElementById('lead-err'); errEl.textContent = '';
+    if (!_editingLeadId) return;
+    try {
+      const r = await eventoLead(_editingLeadId, body);
+      const i = _leadsCache.findIndex(x => x.id === _editingLeadId); if (i >= 0 && r.lead) _leadsCache[i] = r.lead;
+      pintarSeguimientoLead(r.lead); renderLeadsBoard(); actualizarLeadsHoyN(); toastLeads('✓ ' + (okMsg || 'Guardado'));
+    } catch (e) { errEl.textContent = 'No se guardó: ' + (e.message || 'error'); toastLeads('✗ No se guardó: ' + (e.message || 'error'), true); }
+  }
+  window.leadEvento = (tipo) => enviarEvento({ tipo }, 'Anotado');
+  window.leadPendienteHecho = (id) => enviarEvento({ tipo: 'pendiente_hecho', pendienteId: id }, 'Pendiente hecho');
+  window.leadMeetAgendada = function () {
+    const v = document.getElementById('lead-meet-inicio').value, ok = document.getElementById('lead-meet-ok').checked, errEl = document.getElementById('lead-err');
+    if (!v) { errEl.textContent = 'Elegí el día y la hora de la meet.'; return; }
+    if (!ok) { errEl.textContent = 'Tildá «Tengo la confirmación de la reserva»: mandar el link de agenda no alcanza para agendar.'; return; }
+    enviarEvento({ tipo: 'meet_agendada', inicio: v }, 'Meet agendada');
+  };
+  window.leadMeetRealizada = function () { if (confirm('¿Confirmás que la reunión SE HIZO? (que haya pasado el horario no alcanza)')) enviarEvento({ tipo: 'meet_realizada', confirmada: true }, 'Meet realizada'); };
+  window.leadPresupuestoEnviado = function () {
+    const canal = document.getElementById('lead-pres-canal').value, errEl = document.getElementById('lead-err');
+    if (!canal) { errEl.textContent = 'Elegí por qué canal lo enviaste. Un borrador no cuenta como envío.'; return; }
+    const monto = document.getElementById('lead-pres-monto').value, fecha = document.getElementById('lead-pres-fecha').value;
+    enviarEvento({ tipo: 'presupuesto_enviado', canal, ...(monto !== '' ? { monto: Number(monto), moneda: document.getElementById('lead-pres-moneda').value } : {}), ...(fecha ? { fecha: fecha + 'T12:00:00-03:00' } : {}) }, 'Presupuesto enviado');
+  };
+
+  // «A quién le escribo hoy»: pendientes de hoy y vencidos (primero reuniones aceptadas sin horario, después presupuestos sin respuesta).
+  async function actualizarLeadsHoyN() { try { const r = await getLeadsHoy(); const n = document.getElementById('leadsHoyN'); if (n) n.textContent = r.total ? ` (${r.total})` : ''; } catch (e) { /* no molesta */ } }
+  function modalSimple(id, titulo, cuerpo) {
+    let m = document.getElementById(id);
+    if (!m) { m = document.createElement('div'); m.id = id; m.className = 'modal-overlay'; document.body.appendChild(m); }
+    m.classList.remove('hidden');
+    m.innerHTML = `<div class="modal" style="max-width:640px;"><div class="modal-header"><h3>${titulo}</h3><button class="modal-close" onclick="document.getElementById('${id}').classList.add('hidden')">×</button></div><div class="modal-body">${cuerpo}</div></div>`;
+    return m;
+  }
+  window.abrirLeadsHoy = async function () {
+    const m = modalSimple('leadsHoyModal', '📋 A quién le escribo hoy', '<p class="text-muted text-sm">Cargando…</p>');
+    try {
+      const r = await getLeadsHoy();
+      const filas = r.items.map(x => `<div style="border:1px solid var(--border);border-radius:10px;padding:10px 12px;margin-bottom:8px;">
+        <div style="display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap;"><a href="#" onclick="document.getElementById('leadsHoyModal').classList.add('hidden');openLeadModal('${escapeHtml(x.leadId)}');return false;" style="font-weight:700;">${escapeHtml(x.nombre)}</a>
+          <span style="font-size:11px;font-weight:700;padding:2px 8px;border-radius:10px;background:${x.vencido ? '#fee2e2' : '#dcfce7'};color:${x.vencido ? '#991b1b' : '#166534'};">${x.vencido ? 'Vencido' : 'Hoy'}</span></div>
+        <div style="font-size:12px;margin-top:4px;"><b>${escapeHtml(x.accion)}</b> · ${escapeHtml(x.motivo)}</div>
+        <div class="text-muted" style="font-size:11px;margin-top:2px;">${escapeHtml((LEADS_COLS.find(c => c.key === x.columna) || {}).label || x.columna)} · vence ${fmtDia(x.venceEn)}</div>
+        <div style="margin-top:6px;"><button type="button" class="btn btn-secondary btn-sm" onclick="leadsHoyHecho('${escapeHtml(x.leadId)}','${escapeHtml(x.pendienteId)}')">Hecho</button></div></div>`).join('');
+      m.querySelector('.modal-body').innerHTML = (filas || '<p class="text-muted">No hay pendientes para hoy. 🎉</p>') + '<p class="text-muted" style="font-size:11px;margin-top:8px;">Quedan afuera los clientes ya cerrados, las bajas y quienes pidieron no recibir seguimiento.</p>';
+    } catch (e) { m.querySelector('.modal-body').innerHTML = `<p style="color:#ef4444;">${escapeHtml(e.message || 'No se pudo cargar.')}</p>`; }
+  };
+  window.leadsHoyHecho = async function (leadId, pendienteId) {
+    try { const r = await eventoLead(leadId, { tipo: 'pendiente_hecho', pendienteId }); const i = _leadsCache.findIndex(x => x.id === leadId); if (i >= 0 && r.lead) _leadsCache[i] = r.lead; await abrirLeadsHoy(); actualizarLeadsHoyN(); }
+    catch (e) { toastLeads('✗ No se guardó: ' + (e.message || 'error'), true); }
+  };
+
+  // Resumen del embudo: fichas DISTINTAS que llegaron a cada hito en el período (según los cambios de etapa registrados).
+  window.abrirEmbudoLeads = function () {
+    const hoy = new Date(Date.now() - 3 * 3600000).toISOString().slice(0, 10);
+    const m = modalSimple('embudoLeadsModal', '📊 Resumen del embudo', `<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:10px;">
+      <select id="embPer" class="form-control" style="width:auto;font-size:12px;padding:4px 8px;" onchange="embudoPeriodo()"><option value="mes">Este mes</option><option value="mesant">Mes pasado</option><option value="30">Últimos 30 días</option><option value="otro">Elegir fechas…</option></select>
+      <input type="date" id="embDesde" class="form-control" style="width:auto;font-size:12px;padding:4px 8px;" onchange="embudoCargar()"><span>→</span><input type="date" id="embHasta" class="form-control" style="width:auto;font-size:12px;padding:4px 8px;" onchange="embudoCargar()"></div><div id="embRes"></div>`);
+    void m; void hoy; embudoPeriodo();
+  };
+  window.embudoPeriodo = function () {
+    const per = document.getElementById('embPer').value, ahora = new Date(Date.now() - 3 * 3600000), y = ahora.getUTCFullYear(), mo = ahora.getUTCMonth();
+    const dia = d => d.toISOString().slice(0, 10); let d0, d1;
+    if (per === 'mes') { d0 = new Date(Date.UTC(y, mo, 1)); d1 = ahora; } else if (per === 'mesant') { d0 = new Date(Date.UTC(y, mo - 1, 1)); d1 = new Date(Date.UTC(y, mo, 0)); } else if (per === '30') { d0 = new Date(ahora.getTime() - 29 * 86400000); d1 = ahora; }
+    if (d0) { document.getElementById('embDesde').value = dia(d0); document.getElementById('embHasta').value = dia(d1); }
+    embudoCargar();
+  };
+  window.embudoCargar = async function () {
+    const desde = document.getElementById('embDesde').value, hasta = document.getElementById('embHasta').value, res = document.getElementById('embRes');
+    if (!desde || !hasta) return; res.innerHTML = '<p class="text-muted text-sm">Calculando…</p>';
+    try {
+      const r = await getEmbudoLeads(desde, hasta), tit = { interes: 'Confirmaron interés', agendaron: 'Agendaron', reunion: 'Tuvieron la reunión', contrataron: 'Contrataron' };
+      res.innerHTML = `<p class="text-muted" style="font-size:12px;margin:0 0 8px;">Período: ${fmtDia(desde + 'T12:00:00-03:00')} → ${fmtDia(hasta + 'T12:00:00-03:00')}</p><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;">${Object.keys(tit).map(k => `<div class="card"><div class="card-body" style="padding:12px;text-align:center;"><div style="font-size:26px;font-weight:800;">${r.hitos[k] ?? 0}</div><div class="text-muted" style="font-size:12px;">${tit[k]}</div></div></div>`).join('')}</div>
+        <p class="text-muted" style="font-size:11px;margin-top:10px;">Cada ficha se cuenta una sola vez por métrica. Se arma con los cambios de etapa registrados desde que existe este seguimiento: las fichas anteriores no tienen ese registro y no entran.</p>`;
+    } catch (e) { res.innerHTML = `<p style="color:#ef4444;">${escapeHtml(e.message || 'No se pudo calcular.')}</p>`; }
+  };
+
+  // Guardar un lead (también los importados de Instagram, que no tienen correo). El modal se cierra SOLO cuando, al volver a leer
+  // del servidor, el lead quedó como se guardó; si algo falla se explica ACÁ ADENTRO (no con un alert, que puede no verse) y queda abierto.
   window.guardarLead = async function() {
+    const errEl = document.getElementById('lead-err'), btn = document.getElementById('leadGuardarBtn');
+    const falla = msg => { errEl.textContent = msg; };
+    errEl.textContent = '';
     const nombre = document.getElementById('lead-nombre').value.trim();
     const email = document.getElementById('lead-email').value.trim();
     const telefono = document.getElementById('lead-telefono').value.trim();
-    if (!nombre && !email && !telefono) { alert('Cargá al menos un nombre, email o teléfono.'); return; }
+    if (!nombre && !email && !telefono) { falla('Cargá al menos un nombre, email o teléfono (con eso alcanza: el correo no es obligatorio).'); return; }
     const modal = document.getElementById('leadModal');
     const body = {
       nombre, apellido: document.getElementById('lead-apellido').value.trim(),
@@ -9922,11 +10299,20 @@
     };
     if (_editingLeadId) body.id = _editingLeadId;
     else if (modal.dataset.colNueva) body.columna = modal.dataset.colNueva;
+    btn.disabled = true; btn.textContent = 'Guardando…';
     try {
       await saveLead(body);
+      await loadLeadsAdmin();   // se vuelve a leer del servidor
+      if (_editingLeadId) {
+        const g = _leadsCache.find(x => x.id === _editingLeadId);
+        const igual = g && ['nombre', 'apellido', 'email', 'telefono', 'empresa', 'vertical', 'notas'].every(k => (g[k] || '') === (body[k] || ''));
+        if (!igual) { falla('El servidor respondió «guardado», pero al volver a leer el lead los cambios no están. NO se confirmó: probá de nuevo o recargá la página.'); return; }
+      }
       closeLeadModal();
-      await loadLeadsAdmin();
-    } catch (e) { alert('Error al guardar: ' + (e.message || 'intentá de nuevo.')); }
+      const t = document.createElement('div'); t.textContent = '✓ Lead guardado'; t.style.cssText = 'position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#16a34a;color:#fff;padding:12px 20px;border-radius:10px;font-size:14px;font-weight:600;z-index:100000;box-shadow:0 4px 16px rgba(0,0,0,.3);'; document.body.appendChild(t); setTimeout(() => t.remove(), 2500);
+    } catch (e) {
+      falla('No se guardó: ' + (e.message || 'no hubo respuesta del servidor. Revisá la conexión y probá de nuevo.'));
+    } finally { btn.disabled = false; btn.textContent = 'Guardar'; }
   };
 
   window.deleteLeadActual = async function() {
@@ -10100,6 +10486,25 @@
     await cargarVentasPanel();
   }
 
+  // Detalle por pedido: producto, fecha, bruto, comisión, neto y origen. Nada se inventa: sin dato real → estimación marcada, y el origen «sin atribución».
+  function renderDetallePedidosPanel(ventas, cfg) {
+    const el = document.getElementById('vpDetalleLista'); if (!el) return;
+    document.getElementById('vpDetalleN').textContent = ventas.length ? `(${ventas.length})` : '';
+    if (!ventas.length) { el.innerHTML = '<p class="text-muted text-sm" style="margin:0;">Todavía no hay pedidos este mes.</p>'; return; }
+    const esc = t => String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    const dia = f => { try { return new Date(f).toLocaleDateString('es-AR', { timeZone: 'America/Argentina/Buenos_Aires', day: '2-digit', month: '2-digit', year: 'numeric' }); } catch { return ''; } };
+    const orig = o => o && typeof o === 'object' ? [o.fuente, o.medio, o.campana].filter(Boolean).join(' · ') || (o.referrer ? 'referrer: ' + o.referrer : '') : '';
+    el.innerHTML = '<div class="vp-ped">' + [...ventas].sort((a, b) => String(b.fecha).localeCompare(String(a.fecha))).map(v => {
+      const ret = (v.moneda === 'USD' ? cfg.retencionPaypal : cfg.retencionMP) || 0, real = v.neto != null;
+      const com = real ? Number(v.comision) : Number(v.monto || 0) * ret / 100, neto = real ? Number(v.neto) : Number(v.monto || 0) - com, o = orig(v.origen);
+      return `<div class="vp-ped-fila"><div class="vp-ped-prod"><b>${esc(v.titulo)}</b><span class="text-muted">${dia(v.fecha)}</span></div>
+        <div class="vp-ped-num"><span>Bruto</span><b>${vpFormatoMonto(v.monto, v.moneda)}</b></div>
+        <div class="vp-ped-num"><span>Comisión${real ? '' : ' (estimado)'}</span><b>${vpFormatoMonto(com, v.moneda)}</b></div>
+        <div class="vp-ped-num"><span>Neto${real ? '' : ' (estimado)'}</span><b>${vpFormatoMonto(neto, v.moneda)}</b></div>
+        <div class="vp-ped-orig"><span>Origen</span> ${o ? esc(o) : '<i class="text-muted">sin atribución</i>'}</div></div>`;
+    }).join('') + '</div>';
+  }
+
   function renderVentasPanelGrid(cantidad, meta) {
     const total = Math.max(cantidad, meta);
     let html = '';
@@ -10136,8 +10541,11 @@
       // un equivalente en USD todavía). La comisión que se descuenta del
       // lado USD es la de PayPal, no la de MP -- Vaneh (11/10): "gastos de
       // comisión son los de paypal".
-      const neta = brutoARS - (brutoARS * (cfg.retencionMP || 0) / 100) - (cfg.gastoAnuncios || 0);
-      const netaUSD = brutoUSD - (brutoUSD * (cfg.retencionPaypal || 0) / 100);
+      // Si el pedido trae el neto REAL (comisión de Mercado Pago/PayPal verificada), se usa ese; el resto se calcula con la retención del panel.
+      const netoDe = (lista, ret) => lista.reduce((a, v) => a + (v.neto != null ? Number(v.neto) : Number(v.monto || 0) * (1 - ret / 100)), 0);
+      const neta = netoDe(ventas.filter(v => v.moneda === 'ARS'), cfg.retencionMP || 0) - (cfg.gastoAnuncios || 0);
+      const netaUSD = netoDe(ventas.filter(v => v.moneda === 'USD'), cfg.retencionPaypal || 0);
+      renderDetallePedidosPanel(ventas, cfg);
 
       document.getElementById('vpCantidad').textContent = ventas.length;
       renderVentasPanelGrid(ventas.length, meta);
@@ -10923,19 +11331,29 @@
       mostrarSoloSeccion('crm');
       document.getElementById('navCrmBtn')?.classList.add('active');
       await loadLeadsAdmin();
+    } else if (open === 'temperatura') {
+      // Desde la alerta de los lunes («X personas se están enfriando»): abre CRM → Resumen semanal.
+      mostrarSoloSeccion('crm');
+      document.getElementById('navCrmBtn')?.classList.add('active');
+      if (window.crmVista) window.crmVista('temperatura');
     }
   }
 </script>
 <script src="../js/theme.js?v=3"></script>
-<script type="module" src="../js/kanban-movil.js?v=1"></script>
+<script type="module" src="../js/kanban-movil.js?v=2"></script>
 <script src="../js/heal.js?v=1"></script>
-<script type="module" src="../js/potenciales.js?v=10"></script>
-<script type="module" src="../js/presupuestos.js?v=1"></script>
-<script type="module" src="../js/prospeccion.js?v=4"></script>
-<script type="module" src="../js/interesados.js?v=1"></script>
+<script src="../js/nueva-version.js?v=1"></script>
+<script src="../js/barra-horizontal.js?v=1"></script>
+<script type="module" src="../js/potenciales.js?v=14"></script>
+<script type="module" src="../js/euforia-ugc.js?v=1"></script>
+<script type="module" src="../js/crm-temperatura.js?v=3"></script>
+<script type="module" src="../js/whatsapp.js?v=1"></script>
+<script type="module" src="../js/presupuestos.js?v=2"></script>
+<script type="module" src="../js/prospeccion.js?v=5"></script>
+<script type="module" src="../js/interesados.js?v=2"></script>
 <script type="module" src="../js/seguidores-ig.js?v=5"></script>
 <script src="../js/refresh.js?v=1"></script>
-<script type="module" src="../js/instagram.js?v=38"></script>
+<script type="module" src="../js/instagram.js?v=43"></script>
 <script type="module" src="../js/estadisticas.js?v=4"></script>
 </body>
 </html>

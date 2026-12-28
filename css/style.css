@@ -1916,3 +1916,155 @@ body.embed #embed-tabs .tab-btn { flex: 1 1 0; min-width: 0; text-align: center;
 .crm-tabs-cat { display:flex; gap:6px; margin:0 0 14px; flex-wrap:wrap; }
 .crm-tabs-cat button { border:1px solid var(--border); background:transparent; color:var(--text); padding:7px 14px; border-radius:999px; font-size:13px; font-weight:600; cursor:pointer; }
 .crm-tabs-cat button.on { background:var(--primary); border-color:var(--primary); color:#fff; }
+
+/* Interesados Apps: aviso de recontactos (se ve en claro y en oscuro; en celular se apila) */
+.pro-aviso { display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; margin:10px 0 4px; padding:10px 12px; border-radius:10px; background:rgba(251,146,60,.14); border:1px solid #fb923c; color:var(--text); font-size:13px; }
+.pro-aviso .btn { white-space:nowrap; }
+@media (max-width:700px) { .pro-aviso .btn { width:100%; justify-content:center; padding:10px; } }
+
+/* ── Barras de desplazamiento visibles y siempre a la vista (22/12/2026, pedido de Vaneh: notebook táctil, con el mouse no podía correr
+   las tablas/tableros hacia el costado) ───────────────────────────────────────────────────────────────────────────────────────
+   Antes la barra era de 6 px, casi transparente y, en un tablero largo, quedaba al final de la página (fuera de pantalla).
+   Ahora: barras de 14 px con riel visible (claro y oscuro); el tablero de CRM Leads se limita al alto de la ventana (su barra horizontal
+   queda siempre a la vista) y las tablas anchas muestran una barra flotante abajo de la pantalla (js/barra-horizontal.js). Shift + rueda también corre. */
+* { scrollbar-width: auto; scrollbar-color: rgba(100,116,139,.65) rgba(148,163,184,.22); }
+::-webkit-scrollbar { width: 14px; height: 14px; }
+::-webkit-scrollbar-track { background: rgba(148,163,184,.22); border-radius: 8px; }
+::-webkit-scrollbar-thumb { background: rgba(100,116,139,.65); border-radius: 8px; border: 3px solid transparent; background-clip: padding-box; min-width: 40px; min-height: 40px; }
+::-webkit-scrollbar-thumb:hover { background: rgba(71,85,105,.85); background-clip: padding-box; }
+::-webkit-scrollbar-corner { background: transparent; }
+.tabs::-webkit-scrollbar, .pro-chips::-webkit-scrollbar { height: 8px; }
+@media (min-width: 769px) {
+  /* Tableros en la compu (corregido 26/12/2026): vuelven a desplazarse con la página (antes, todo el tablero era una caja con su propio scroll vertical:
+     la rueda quedaba atrapada, los títulos de las columnas se perdían y la barra de abajo era difícil de usar). La barra horizontal flotante
+     (js/barra-horizontal.js) sigue ayudando cuando la tabla es larga. */
+  .kanban-board { overflow-x: auto; overflow-y: visible; padding-bottom: 12px; }
+  /* Solo CRM Leads (11 etapas): cada COLUMNA se desplaza sola hacia arriba y abajo, con su título y «+ Agregar» siempre a la vista; el tablero corre de costado
+     con una barra fija abajo. Así nunca hay que bajar kilómetros para llegar a la barra ni se pierde de qué etapa es cada tarjeta. */
+  #leadsBoard { overflow-x: auto; overflow-y: hidden; max-height: calc(100vh - 315px); min-height: 360px; align-items: stretch; padding-bottom: 6px; scrollbar-gutter: stable; }
+  #leadsBoard > .kanban-col { display: flex; flex-direction: column; min-height: 0; max-height: 100%; flex: 0 0 250px !important; width: 250px; min-width: 250px; }
+  #leadsBoard > .kanban-col .kanban-col-header { flex: 0 0 auto; }
+  #leadsBoard > .kanban-col .kanban-cards { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior-y: contain; }
+  #leadsBoard > .kanban-col .kanban-add-btn { flex: 0 0 auto; }
+}
+
+/* ── WhatsApp (bandeja del CRM) ── */
+.wa-wrap { display:grid; grid-template-columns:minmax(260px,340px) minmax(0,1fr); gap:0; border:1px solid var(--border-strong); border-radius:12px; overflow:hidden; background:var(--surface); height:calc(100vh - 290px); min-height:420px; }
+.wa-lista { display:flex; flex-direction:column; min-height:0; border-right:1px solid var(--border-strong); }
+.wa-lista-top { display:flex; gap:6px; padding:10px; border-bottom:1px solid var(--border); }
+.wa-items { flex:1; overflow-y:auto; }
+.wa-pie { padding:8px 12px; border-top:1px solid var(--border); display:flex; justify-content:space-between; gap:8px; }
+.wa-item { display:flex; align-items:center; gap:10px; width:100%; text-align:left; background:transparent; border:0; border-bottom:1px solid var(--border); padding:10px 12px; cursor:pointer; color:var(--text); }
+.wa-item:hover, .wa-item.on { background:var(--surface-sunken); }
+.wa-av { flex:0 0 36px; width:36px; height:36px; border-radius:50%; background:#1A4DAA; color:#fff; display:inline-flex; align-items:center; justify-content:center; font-weight:700; }
+.wa-it-t { flex:1; min-width:0; display:flex; flex-direction:column; }
+.wa-it-t b { font-size:14px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.wa-prev { font-size:12px; color:var(--text-muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.wa-it-d { flex:0 0 auto; display:flex; flex-direction:column; align-items:flex-end; gap:4px; font-size:11px; color:var(--text-muted); }
+.wa-nl { font-style:normal; background:#E02020; color:#fff; border-radius:999px; min-width:18px; padding:1px 6px; font-weight:700; text-align:center; }
+.wa-chat { display:flex; flex-direction:column; min-width:0; min-height:0; }
+.wa-head { display:flex; align-items:center; gap:10px; padding:10px 14px; border-bottom:1px solid var(--border); }
+.wa-volver { display:none; }
+.wa-hilo { flex:1; overflow-y:auto; padding:12px 14px; background:#060F22; display:flex; flex-direction:column; gap:6px; }
+.wa-dia { align-self:center; font-size:11px; color:#cbd5e1; background:rgba(255,255,255,.1); border-radius:999px; padding:2px 10px; margin:6px 0; }
+.wa-msg { max-width:min(78%,520px); padding:7px 10px; border-radius:10px; font-size:14px; line-height:1.4; color:#fff; }
+.wa-in { align-self:flex-start; background:#1e293b; border-top-left-radius:2px; }
+.wa-out { align-self:flex-end; background:#0D2B6B; border-top-right-radius:2px; }
+.wa-meta { font-size:10.5px; color:#cbd5e1; text-align:right; margin-top:2px; }
+.wa-tick.leido { color:#38bdf8; } .wa-tick.fallo { color:#fca5a5; }
+.wa-err { color:#fca5a5; font-size:12px; margin-top:2px; }
+.wa-comp { display:grid; grid-template-columns:1fr auto; gap:8px; padding:10px; border-top:1px solid var(--border); align-items:end; }
+.wa-comp .wa-err { color:#ef4444; }
+.wa-bloq { grid-column:1 / -1; font-size:13px; padding:10px 12px; border-radius:8px; background:var(--surface-sunken); }
+.wa-vacio { margin:auto; text-align:center; color:var(--text-muted); padding:20px; }
+@media (max-width:768px) {
+  .wa-wrap { grid-template-columns:1fr; height:calc(100vh - 230px); }
+  .wa-wrap .wa-chat { display:none; } .wa-wrap.wa-chat-abierto .wa-lista { display:none; } .wa-wrap.wa-chat-abierto .wa-chat { display:flex; }
+  .wa-volver { display:inline-flex; } .wa-msg { max-width:88%; }
+}
+.lead-num { display:inline-block; font-size:11px; font-weight:800; color:#fff; background:#1A4DAA; border-radius:6px; padding:1px 6px; margin-right:4px; vertical-align:1px; }
+
+/* Vista previa de links de Drive (material bruto / pieza terminada) */
+.dl-vp{margin:-2px 0 8px;} .dl-vp:empty{display:none;}
+.dl-vp-a{display:inline-block;max-width:100%;} .dl-vp-a img{display:block;max-width:100%;max-height:150px;border-radius:8px;border:1px solid var(--border);object-fit:cover;background:var(--surface-sunken);}
+.dl-vp-msg{display:block;font-size:11px;color:var(--text-muted);line-height:1.4;margin-top:4px;text-decoration:none;}
+.dl-vp-car iframe{width:100%;max-width:420px;height:170px;border:1px solid var(--border);border-radius:8px;background:var(--surface-sunken);}
+
+.dl-vp-ig{position:relative;width:240px;height:331px;max-width:100%;overflow:hidden;border-radius:8px;border:1px solid var(--border);background:var(--surface-sunken);} .dl-vp-ig iframe{width:326px;height:450px;border:0;transform:scale(.7358);transform-origin:0 0;}
+.vp-pop{position:fixed;z-index:3000;display:none;background:var(--surface);border:1px solid var(--border);border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.28);padding:8px;pointer-events:none;max-width:340px;} .vp-pop .dl-vp{margin:0;} .vp-pop .dl-vp-a img{max-height:220px;max-width:320px;}
+.dl-vp-drv{display:block;width:320px;height:200px;max-width:100%;border:1px solid var(--border);border-radius:8px;background:var(--surface-sunken);}
+
+/* CRM → Resumen semanal por temperatura (termómetro) */
+.tmp-hero{display:flex;gap:18px;flex-wrap:wrap;align-items:center;padding:16px 18px;margin-bottom:12px;border-left:6px solid #3b82f6;} .tmp-hero-n{display:flex;flex-direction:column;align-items:center;min-width:130px;text-align:center;font-size:13px;color:var(--text-muted);} .tmp-gran{font-size:44px;font-weight:800;line-height:1;color:#3b82f6;} .tmp-hero-d{flex:1 1 280px;min-width:0;font-size:14px;} .tmp-top{margin:0;padding-left:20px;line-height:1.7;}
+.tmp-guia{padding:12px 16px;margin-bottom:14px;font-size:13px;} .tmp-pasos{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin-top:8px;} .tmp-pasos>div{display:flex;gap:8px;align-items:flex-start;line-height:1.45;} .tmp-pasos p{margin:0;min-width:0;} .tmp-pasos span{flex:0 0 22px;height:22px;border-radius:50%;background:var(--primary);color:#fff;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center;}
+.tmp-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:14px;margin-bottom:14px;} .tmp-card{padding:14px 16px;min-width:0;} .tmp-card h3{margin:0;font-size:15px;} .tmp-head{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:flex-start;margin-bottom:10px;}
+.tmp-barra{height:14px;border-radius:999px;background:linear-gradient(90deg,#ef4444 0%,#f97316 9%,#fbbf24 22%,#facc15 35%,#38bdf8 48%,#3b82f6 72%,#1d4ed8 100%);} .tmp-barra-s{height:8px;} .tmp-term{position:relative;margin:4px 4px 6px;padding-bottom:4px;}
+.tmp-puntos{position:relative;height:30px;margin-top:2px;} .tmp-pt{position:absolute;width:9px;height:9px;margin-left:-4px;border-radius:50%;background:var(--c);border:1.5px solid var(--surface,#fff);box-shadow:0 0 0 1px rgba(0,0,0,.25);}
+.tmp-zonas,.tmp-escala{position:relative;height:16px;font-size:11px;color:var(--text-muted);} .tmp-zonas span{position:absolute;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-left:1px solid var(--border);padding-left:4px;} .tmp-escala span{position:absolute;white-space:nowrap;} .tmp-escala span:last-child{text-align:right;}
+.tmp-tabs{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 4px;} .tmp-tab{border:2px solid var(--c);background:transparent;color:inherit;border-radius:999px;padding:5px 12px;font-size:12px;cursor:pointer;font-family:inherit;} .tmp-tab b{font-size:14px;} .tmp-tab.on{background:var(--c);color:#fff;}
+.tmp-lista{margin-top:4px;max-height:430px;overflow:auto;} .tmp-fila{display:grid;grid-template-columns:minmax(0,1fr) 90px auto;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--border);font-size:13px;} .tmp-txt{min-width:0;overflow-wrap:anywhere;} .tmp-det{display:block;font-size:11px;color:var(--text-muted);} .tmp-mini{position:relative;} .tmp-marca{position:absolute;top:50%;width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;background:#fff;border:3px solid #111827;box-shadow:0 1px 4px rgba(0,0,0,.35);} .tmp-dias{font-size:12px;color:var(--text-muted);white-space:nowrap;text-align:right;min-width:82px;}
+.tmp-sem{border-top:1px solid var(--border);padding:8px 0;} .tmp-sem summary{cursor:pointer;display:flex;gap:12px;flex-wrap:wrap;align-items:center;} .tmp-sem-t{font-weight:700;min-width:150px;} .tmp-apilada{display:flex;flex:1 1 160px;max-width:320px;height:12px;border-radius:999px;overflow:hidden;background:var(--border);} .tmp-apilada i{display:block;height:100%;}
+@media (max-width:640px){.tmp-grid{grid-template-columns:1fr;} .tmp-fila{grid-template-columns:minmax(0,1fr) 70px;} .tmp-dias{grid-column:1 / -1;text-align:left;margin-top:-4px;} .tmp-hero-n{flex-direction:row;gap:10px;min-width:0;} .tmp-gran{font-size:36px;}}
+
+/* ══ CRM en celular (24/12/2026, pedido de Vaneh): SOLO pantallas angostas. La versión de escritorio no cambia. ══ */
+.lf-par { display: contents; }
+@media (max-width: 768px) {
+  /* Pestañas del CRM: se acomodan en filas (sin deslizar de costado) */
+  .tabs.crm-tabs { display: grid !important; grid-template-columns: 1fr 1fr; gap: 6px; overflow: visible !important; flex-wrap: wrap; }
+  .crm-tabs .tab-btn { white-space: normal; text-align: center; line-height: 1.25; padding: 9px 8px; min-height: 40px; font-size: 12.5px; }
+  /* Filtros de CRM Leads: dos columnas con su rótulo arriba */
+  .leads-filtros { display: grid !important; grid-template-columns: 1fr 1fr; gap: 10px; align-items: end; }
+  .leads-filtros #leadsBuscar { grid-column: 1 / -1; width: 100% !important; font-size: 14px !important; padding: 10px 12px !important; }
+  .leads-filtros .lf-par { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+  .leads-filtros .lf-par select { width: 100% !important; max-width: 100%; font-size: 14px !important; padding: 9px 10px !important; }
+  .leads-filtros #leadsEtiquetaConteo:empty { display: none; }
+  .leads-filtros #leadsEtiquetaConteo, .leads-filtros #leadsTotal { grid-column: 1 / -1; font-weight: 600 !important; color: var(--text-muted) !important; }
+  .leads-filtros > .btn { width: 100%; min-height: 42px; white-space: normal; line-height: 1.25; margin: 0; }
+  /* Tablero con muchas etapas: selector de etapa con nombre y cantidad, y un solo «Pasar a…» por tarjeta */
+  .kb-tabs.kb-many { display: block; }
+  .kb-etapa { display: flex; flex-direction: column; gap: 4px; width: 100%; }
+  .kb-etapa span { font-size: 11px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--text-muted); }
+  .kb-etapa-sel { width: 100%; height: 46px; font-size: 15px; font-weight: 700; padding: 0 12px; border-radius: 12px; border: 2px solid var(--primary); background: var(--surface); color: var(--text); }
+  .kb-mover-sel { width: 100%; height: 42px; font-size: 14px; font-weight: 600; padding: 0 10px; border-radius: 10px; border: 1px solid var(--border-strong); background: var(--surface-sunken); color: var(--text); }
+  /* Estados de Prospección / Euforia / Interesados: se acomodan en filas, no se deslizan */
+  .pro-chips { flex-wrap: wrap !important; overflow: visible !important; margin: 0 0 8px !important; padding: 2px 0 6px !important; gap: 6px !important; scroll-snap-type: none !important; }
+  .pro-chips > * { flex: 0 1 auto; }
+  /* Potenciales de Instagram: cada persona es una tarjeta compacta */
+  .pot-tabla tr { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 14px; padding: 14px; margin: 0 0 12px; border: 1px solid var(--border); border-radius: 14px; background: var(--surface); }
+  .pot-tabla td { padding: 0 !important; min-width: 0; }
+  .pot-tabla td[data-l="Usuario"] { grid-column: 1 / -1; font-size: 16px; }
+  .pot-tabla td[data-l="Usuario"] a { color: var(--primary); } 
+  .pot-tabla td[data-l]:not([data-l=""]):not([data-l="Usuario"])::before { content: attr(data-l); display: block; font-size: 10.5px; letter-spacing: .05em; text-transform: uppercase; margin-bottom: 2px; }
+  .pot-tabla td[data-l="Automatización"], .pot-tabla td[data-l="Etapa"], .pot-tabla td[data-l="Nota"], .pot-tabla td[data-l=""] { grid-column: 1 / -1; }
+  .pot-tabla td[data-l=""] { display: flex !important; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .pot-tabla td[data-l=""] br { display: none; }
+  .pot-tabla td[data-l=""] .btn { flex: 1 1 140px; min-height: 42px; margin: 0 !important; }
+  .pot-tabla td input, .pot-tabla td select { min-height: 40px; font-size: 14px !important; padding: 8px 10px !important; }
+  .pot-tabla td input { min-width: 0 !important; }
+}
+@media (max-width: 768px) and (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .pot-tabla td[data-l="Usuario"] a { color: #7ab8ff; } }
+@media (max-width: 768px) { :root[data-theme="dark"] .pot-tabla td[data-l="Usuario"] a { color: #7ab8ff; } }
+
+@media (max-width: 768px) {
+  .pot-acc { margin-left: 0 !important; width: 100%; }
+  .pot-acc .btn { flex: 1 1 150px; min-height: 42px; }
+  .pot-filtros { display: grid !important; grid-template-columns: 1fr 1fr; gap: 8px 10px; }
+  .pot-filtros #potQ { grid-column: 1 / -1; width: 100% !important; font-size: 14px !important; padding: 10px 12px !important; }
+  .pot-filtros select { width: 100% !important; max-width: 100%; font-size: 14px !important; padding: 9px 10px !important; min-width: 0; }
+  .pot-filtros #potAuto { grid-column: 1 / -1; }
+  .pot-filtros #potConteo, .pot-filtros #potMsg { grid-column: 1 / -1; }
+}
+
+@media (max-width: 768px) {
+  .crm-tabs .tab-btn { min-height: 34px; padding: 6px 6px; font-size: 12px; }
+  .tabs.crm-tabs { gap: 4px; padding: 4px; }
+  .pro-filtros > input.form-control:first-child, .pro-filtros > span, .pro-filtros > label { grid-column: 1 / -1; }
+  .pro-filtros select { text-overflow: ellipsis; }
+}
+
+/* Contenido con varios remix: barra de progreso */
+.rx-prog{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:5px;font-size:11px;font-weight:500;} .rx-prog-bar{flex:1 1 90px;max-width:200px;height:8px;border-radius:999px;background:var(--border);overflow:hidden;} .rx-prog-bar i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#f59e0b,#22c55e);} .rx-prog-txt{color:var(--text-muted);white-space:nowrap;} .rx-ok .rx-prog-txt{color:#16a34a;font-weight:700;} .rx-prog-btn{padding:2px 8px;font-size:11px;}
+
+/* Panel de ventas → Detalle de pedidos */
+.vp-ped-fila{display:grid;grid-template-columns:minmax(0,1.6fr) repeat(3,minmax(0,1fr));gap:6px 12px;padding:10px 0;border-top:1px solid var(--border);font-size:13px;} .vp-ped-prod{display:flex;flex-direction:column;gap:2px;min-width:0;overflow-wrap:anywhere;} .vp-ped-num{display:flex;flex-direction:column;gap:2px;} .vp-ped-num span,.vp-ped-orig span{font-size:10.5px;letter-spacing:.04em;text-transform:uppercase;color:var(--text-muted);font-weight:700;} .vp-ped-orig{grid-column:1 / -1;font-size:12px;}
+@media (max-width:640px){.vp-ped-fila{grid-template-columns:1fr 1fr;} .vp-ped-prod{grid-column:1 / -1;}}

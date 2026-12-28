@@ -20,7 +20,7 @@
   <script>if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('/sw.js'));}</script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="../css/style.css?v=61">
+  <link rel="stylesheet" href="../css/style.css?v=66">
   <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
 </head>
 <body>
@@ -91,6 +91,9 @@
       <button class="nav-item" id="nav-crm" data-section="crm">
         <i data-lucide="contact" class="nav-icon"></i><span>CRM</span>
         <span class="pill-nuevo" id="crm-nuevo">NUEVO</span>
+      </button>
+      <button class="nav-item" id="nav-transcriptor" data-section="transcriptor">
+        <i data-lucide="captions" class="nav-icon"></i><span>Transcriptor</span>
       </button>
       <button class="nav-item" data-section="links">
         <i data-lucide="link" class="nav-icon"></i><span>Links y Archivos</span>
@@ -576,7 +579,7 @@
     <div class="modal-footer">
       <button class="btn btn-danger hidden" id="ld-eliminar" onclick="eliminarLeadModal()" style="margin-right:auto;">Eliminar</button>
       <button class="btn btn-secondary" onclick="cerrarLeadModal()">Cancelar</button>
-      <button class="btn btn-primary" onclick="guardarLead()">Guardar</button>
+      <button class="btn btn-primary" onclick="guardarLeadCliente()">Guardar</button>
     </div>
   </div>
 </div>
@@ -1434,8 +1437,10 @@
 </div>
 
 <script src="../js/heal.js?v=1"></script>
+<script src="../js/nueva-version.js?v=1"></script>
+<script src="../js/barra-horizontal.js?v=1"></script>
 <script src="../js/refresh.js?v=1"></script>
-<script type="module" src="../js/app.js?v=132"></script>
+<script type="module" src="../js/app.js?v=150"></script>
 <script src="../js/theme.js?v=3"></script>
 <!-- Modal: Gestión de equipo -->
 <div id="equipoModal" class="modal-overlay hidden">
