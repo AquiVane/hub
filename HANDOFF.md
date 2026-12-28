@@ -1,5 +1,13 @@
 # HANDOFF — hub (frontend, Marketing Hub de COSMART)
 
+## 28/12/2026 — Landing informativa «Hub por dentro» (`hub-por-dentro.html`) — EN RAMA `claude/lucid-noether-pgjf9t`, falta mergear a `main` para que se despliegue
+- **Qué es:** página para mandar a empresas/pymes/agencias: recorre TODO el Hub con capturas reales en mockups (compu, notebook, tablet; celular superpuesto), con ficha por módulo (qué es, para qué sirve, por qué, tiempo que ahorra, beneficio), panel del cliente, 10 recaudos de seguridad, los dos servicios (desarrollo de un sistema propio a medida / capacitación del equipo, Método 4D), FAQ y botón «Agendar una llamada» → `training.cosmart.com.ar/agenda-tu-llamada`. **No vende el Hub**: lo ofrece como muestra (solo una línea aparte dice que agencias/emprendedores pueden usar el propio Hub).
+- **Archivos:** `hub-por-dentro.html` (HTML+CSS+JS inline, sin build) e `img-por-dentro/` (31 webp + logo). Visual según el AI Operating System de COSMART: Inter, fondo `#060F22` con luces, tarjetas de vidrio, degradado solo en la palabra clave. Mobile sin scroll horizontal en ningún bloque (regla de Vaneh: JAMÁS); celulares superpuestos a la pantalla grande para ahorrar scroll.
+- **SEO/GEO:** title/description, canonical, hreflang es-*, OG/Twitter, JSON-LD (Organization, WebPage, SoftwareApplication, 2 Service, FAQPage, BreadcrumbList), bloque «En pocas palabras», alt en todas las imágenes; sumada a `sitemap.xml` y `llms.txt`.
+- **Capturas con datos tapados (desenfoque):** nombres/mails/teléfonos de leads, usuarios de IG, listado de clientes, nombre y logo de Ando y otros clientes. Las capturas originales NO están en el repo. **Pendiente de confirmar con Vaneh: que Ando esté de acuerdo** (los números del reporte y de Pauta quedan a la vista, sin nombre).
+- **Textos:** aprobados por Vaneh; los tiempos («≈») son estimaciones de su operación. Respuestas de FAQ y la tarjeta «Prospectos por línea de negocio» las redactó Claude (a validar).
+- **Pendientes:** capturas de Presupuestos, Procesos, Facturación, Proveedores/Administración, Guiones/teleprompter, Banco de ideas, Estadísticas IG/Google Ads, Claude dentro del sistema y Chat interno (hoy esos módulos van solo con texto). Versión PDF (37 diapositivas) hecha aparte para adjuntar; no está en el repo.
+
 ## 11/12/2026 (tarde) — Google Ads: panel rediseñado + vista del cliente — EN PRODUCCIÓN desde el 13/12/2026
 
 **Estado 13/12/2026:** con OK de Vaneh se mergeó el hub (#28) y se desplegó `marketing-hub` (cosmart-workers #54, run 49135809681). La cuenta de Google Ads 842-618-9166 (Ando Reciclaje) quedó asignada al cliente `ar`: Ando la ve en Estadísticas → Google Ads. Los datos llegan con el script "Hub COSMART" una vez por semana (lunes).
