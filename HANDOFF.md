@@ -1398,3 +1398,6 @@ Bug (desde el 18/11, commit a586a6a): en los modales de tarea del admin (Mis Tar
 
 ## 29/12 — Banco de contenidos: columna «Ubicación» (rama `claude/banco-ubicacion-columna`)
 - Pedido de Vaneh: en la tabla del Banco de contenidos se sacaron las columnas «Formato» y «Eje» y se sumó «Ubicación» (Feed / Reel / Story, varias separadas por coma; vacío si la ficha no la tiene cargada). Solo la tabla de escritorio del banco: las tarjetas del celular, el calendario y el formulario no cambian. El filtro «Ubicación» ya existía en el panel de filtros (lo verifiqué: filtra bien). Portado también a `apps-cosmart/calendario` (misma rama). js/app.js?v=151 (app y admin); calendario js/app.js?v=22.
+
+## 29/12 — Banco de contenidos: Plataforma abreviada (rama `claude/plataforma-abreviada`)
+- La columna Plataforma de la tabla del banco muestra solo la sigla con su color (IG, FB, LI, TW, TT, YT, PI); el nombre completo queda en el tooltip y en aria-label. Solo esa tabla. LinkedIn usa «LI» (la que ya tenía el Hub), no «LK». js/app.js?v=153; calendario app.js?v=24.
