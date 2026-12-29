@@ -45,3 +45,24 @@ export function quitarPendiente(usuario, campo, ls = globalThis.localStorage) { 
 export function pendientesParaReenviar(pend, ahora = Date.now(), enVuelo = () => false) {
   return Object.values(pend || {}).filter(p => p && ahora - p.t >= ESPERA_REENVIO_MS && ahora - p.t <= VIGENCIA_MS && !enVuelo(p.usuario, p.campo));
 }
+
+// ── Notas: lo que el servidor YA confirmó pero la lista todavía no muestra (29/12/2026) ───────────────────────────────────
+// La lista se lee con `list` de KV, que puede tardar en reflejar un cambio: la nota recién guardada aparecía vacía o con la versión anterior al
+// recargar. Cada nota confirmada queda anotada en este dispositivo (valor + hora que dio el servidor) y SOLO SE MUESTRA mientras la lista siga
+// atrasada. No escribe nada: el servidor ya la tiene. Si la lista trae una edición más nueva, gana la lista.
+export const CLAVE_NOTAS = 'hub_pot_notas_confirmadas';
+export const leerNotasConfirmadas = (ls = globalThis.localStorage) => { try { const o = JSON.parse(ls.getItem(CLAVE_NOTAS) || '{}'); return o && typeof o === 'object' ? o : {}; } catch { return {}; } };
+const guardarNotas = (o, ls = globalThis.localStorage) => { try { ls.setItem(CLAVE_NOTAS, JSON.stringify(o)); } catch { /* sin almacenamiento: se muestra lo de la lista */ } };
+export function anotarNotaConfirmada(usuario, valor, en, ahora = Date.now(), ls = globalThis.localStorage) { const o = leerNotasConfirmadas(ls); o[usuario] = { valor: String(valor == null ? '' : valor), en: Number(en) || 0, t: ahora }; guardarNotas(o, ls); }
+// f: fila de la lista ({ nota, notaEn }); c: lo anotado para esa persona. Devuelve la nota que se muestra.
+export function notaVisible(f, c, ahora = Date.now()) {
+  if (!c || ahora - (c.t || 0) > VIGENCIA_MS) return f.nota || '';
+  if ((f.nota || '') === c.valor) return f.nota || '';
+  if ((Number(f.notaEn) || 0) > (Number(c.en) || 0)) return f.nota || '';   // alguien la editó DESPUÉS: gana lo más nuevo
+  return c.valor;
+}
+export function limpiarNotasConfirmadas(items, ahora = Date.now(), ls = globalThis.localStorage) {
+  const o = leerNotasConfirmadas(ls), por = new Map((items || []).map(f => [f.usuario, f])); let n = 0;
+  for (const [u, c] of Object.entries(o)) { const f = por.get(u); if (!c || ahora - (c.t || 0) > VIGENCIA_MS || (f && (notaVisible(f, c, ahora) === f.nota))) { delete o[u]; n++; } }
+  if (n) guardarNotas(o, ls); return o;
+}
