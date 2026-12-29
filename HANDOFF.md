@@ -1406,3 +1406,6 @@ Bug (desde el 18/11, commit a586a6a): en los modales de tarea del admin (Mis Tar
 
 ## 29/12 — Banco de contenidos: columna «PL», plataformas apiladas y filtros desde el encabezado (rama `claude/filtros-columnas-banco`)
 - Encabezado «Plataforma» → «PL» (tooltip «Plataforma»). Dos plataformas = una debajo de la otra (`.plat-pila`). Fecha pub., Pauta, PL, Estado y Ubicación tienen una flechita ▾ DEBAJO de la palabra (azul si esa columna filtra) que abre un menú; usa las mismas variables y el mismo render que el panel de filtros (`colFiltro` en app.js). Con 0 resultados la tabla desaparece: se vuelve con «Limpiar filtros». Solo tabla de escritorio. js/app.js?v=155, style.css?v=95; calendario app.js?v=25 / style.css?v=25 (portado; solo revisión de sintaxis).
+
+## 29/12 — Potenciales: «Pasar al CRM» (rama `claude/potenciales-al-crm`; SIN MERGEAR; depende del backend desplegado)
+- `potAlCrm` ya no marca nada hasta que el servidor devuelve la ficha real: el aviso muestra «lead #N «Nombre»», la fila queda «✓ En el CRM · #N», se invalida el caché del tablero (`window.leadsInvalidarCache`, antes seguía mostrando la copia vieja) y si falla el botón vuelve a estar disponible. El buscador de CRM Leads ahora también busca por @usuario (`l.instagram`). potenciales.js?v=17. Detalle de causas en el HANDOFF de `cosmart-workers`.
