@@ -2404,6 +2404,7 @@ function bancoRowHtml(c) {
   return `
     <tr data-id="${c.id}" onclick="openContenidoModalById('${c.id}')" style="cursor:pointer;" class="banco-row">
       <td><input type="date" value="${c.fechaPub||''}" class="banco-date-input" onclick="event.stopPropagation()" onchange="bancoUpdateFecha('${c.id}', this.value)" style="border:none;background:transparent;font-size:12px;color:var(--text);cursor:pointer;width:120px;"></td>
+      <td class="col-num">${c.numero ? '#' + c.numero : ''}</td>
       <td style="font-weight:500;min-width:160px;">${escapeHtml(c.titulo)}${remixProgresoHtml(c)}</td>
       <td>${pautaBadge(c)}</td>
       <td>${(c.plataformas||[]).map(p => platBadge(p, true)).join(' ')}</td>
@@ -2454,7 +2455,7 @@ function bancoMesGroupHtml(label, items, abierto) {
         <div class="table-wrapper table-scroll-wrap">
           <table class="data-table">
             <thead>
-              <tr><th>Fecha pub.</th><th>Título</th><th>Pauta</th><th>Plataforma</th><th>Estado</th><th>Ubicación</th><th>Drive</th><th>Notas</th><th></th></tr>
+              <tr><th>Fecha pub.</th><th class="col-num" title="Número de contenido">N°</th><th>Título</th><th>Pauta</th><th>Plataforma</th><th>Estado</th><th>Ubicación</th><th>Drive</th><th>Notas</th><th></th></tr>
             </thead>
             <tbody>${items.map(bancoRowHtml).join('')}</tbody>
           </table>
