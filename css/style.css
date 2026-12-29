@@ -2090,3 +2090,5 @@ body.embed #embed-tabs .tab-btn { flex: 1 1 0; min-width: 0; text-align: center;
 .banco-tabla td.col-notas { min-width:200px; max-width:340px; }
 .banco-tabla thead th { vertical-align:top; padding-top:12px; padding-bottom:8px; line-height:15px; }
 .banco-tabla thead th .th-l { height:15px; line-height:15px; }
+/* Siglas de plataforma del banco (IG, FB, LI…): todas del mismo ancho, centradas */
+.plat-pila .plat-badge { box-sizing:border-box; width:32px; min-width:32px; justify-content:center; padding-left:0; padding-right:0; }
