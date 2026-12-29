@@ -2092,3 +2092,7 @@ body.embed #embed-tabs .tab-btn { flex: 1 1 0; min-width: 0; text-align: center;
 .banco-tabla thead th .th-l { height:15px; line-height:15px; }
 /* Siglas de plataforma del banco (IG, FB, LI…): todas del mismo ancho, centradas */
 .plat-pila .plat-badge { box-sizing:border-box; width:32px; min-width:32px; justify-content:center; padding-left:0; padding-right:0; }
+/* Banco: la columna de ✓ / ✗ (aprobar o rechazar) queda siempre a la vista, aunque la tabla sea más ancha que la pantalla, y no queda tapada por el degradé del borde (29/12/2026, reporte: a un cliente no le aparecía el tilde) */
+.data-table th.banco-acciones, .data-table td.banco-acciones { position:sticky; right:0; z-index:4; background:var(--surface); box-shadow:-8px 0 8px -8px rgba(0,0,0,.25); padding-left:8px; padding-right:10px; }
+.data-table th.banco-acciones { font-size:11px; color:var(--text-muted); text-transform:uppercase; letter-spacing:.04em; }
+.table-scroll-wrap:has(.banco-acciones)::after { display:none; }

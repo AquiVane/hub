@@ -2416,10 +2416,10 @@ function bancoRowHtml(c) {
       <td style="font-size:12px;">${escapeHtml(_ubicDe(c).join(', '))}</td>
       <td>${firstLink(c.linkDrive) ? `<a class="drive-link" href="${firstLink(c.linkDrive)}" target="_blank" onclick="event.stopPropagation()" aria-label="Abrir la pieza terminada" data-vp="${escapeHtml(firstLink(c.linkDrive))}">↗</a>` : ''}</td>
       <td class="text-sm text-muted col-notas" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(c.notas||'')}</td>
-      <td onclick="event.stopPropagation()" style="white-space:nowrap;">
+      <td class="banco-acciones" onclick="event.stopPropagation()" style="white-space:nowrap;">
         ${c.estado === 'En revisión' ? `
-          <button class="btn btn-sm" style="background:#10b981;color:#fff;border:none;padding:3px 8px;" onclick="aprobarContenido('${c.id}')">✓</button>
-          <button class="btn btn-sm" style="background:#ef4444;color:#fff;border:none;padding:3px 8px;" onclick="rechazarContenido('${c.id}')">✗</button>
+          <button class="btn btn-sm" style="background:#10b981;color:#fff;border:none;padding:3px 8px;" onclick="aprobarContenido('${c.id}')" title="Aprobar" aria-label="Aprobar">✓</button>
+          <button class="btn btn-sm" style="background:#ef4444;color:#fff;border:none;padding:3px 8px;" onclick="rechazarContenido('${c.id}')" title="Rechazar" aria-label="Rechazar">✗</button>
         ` : ''}
       </td>
     </tr>
@@ -2455,7 +2455,7 @@ function bancoMesGroupHtml(label, items, abierto) {
         <div class="table-wrapper table-scroll-wrap">
           <table class="data-table banco-tabla">
             <thead>
-              <tr><th>${thFiltro('fecha','Fecha pub.')}</th><th class="col-num" title="Número de contenido">N°</th><th>Título</th><th>${thFiltro('pauta','Pauta')}</th><th title="Plataforma">${thFiltro('plat','PL','Plataforma')}</th><th>${thFiltro('estado','Estado')}</th><th>${thFiltro('ubic','Ubicación')}</th><th>Drive</th><th>Notas</th><th></th></tr>
+              <tr><th>${thFiltro('fecha','Fecha pub.')}</th><th class="col-num" title="Número de contenido">N°</th><th>Título</th><th>${thFiltro('pauta','Pauta')}</th><th title="Plataforma">${thFiltro('plat','PL','Plataforma')}</th><th>${thFiltro('estado','Estado')}</th><th>${thFiltro('ubic','Ubicación')}</th><th>Drive</th><th>Notas</th><th class="banco-acciones">Aprobar</th></tr>
             </thead>
             <tbody>${items.map(bancoRowHtml).join('')}</tbody>
           </table>
