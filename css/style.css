@@ -2084,3 +2084,9 @@ body.embed #embed-tabs .tab-btn { flex: 1 1 0; min-width: 0; text-align: center;
 .col-filtro-pop .cfp-pie { display:flex; gap:6px; justify-content:flex-end; padding:4px 6px; }
 /* Plataformas de un contenido en la tabla del banco: una debajo de la otra (no al lado) */
 .plat-pila { display:flex; flex-direction:column; align-items:flex-start; gap:3px; }
+
+/* Banco: título más angosto (le deja lugar a Notas) y todos los nombres de columna en la misma línea (29/12/2026) */
+.banco-tabla td.col-tit { width:26%; max-width:300px; }
+.banco-tabla td.col-notas { min-width:200px; max-width:340px; }
+.banco-tabla thead th { vertical-align:top; padding-top:12px; padding-bottom:8px; line-height:15px; }
+.banco-tabla thead th .th-l { height:15px; line-height:15px; }

@@ -1406,3 +1406,6 @@ Bug (desde el 18/11, commit a586a6a): en los modales de tarea del admin (Mis Tar
 
 ## 29/12 — Banco de contenidos: columna «PL», plataformas apiladas y filtros desde el encabezado (rama `claude/filtros-columnas-banco`)
 - Encabezado «Plataforma» → «PL» (tooltip «Plataforma»). Dos plataformas = una debajo de la otra (`.plat-pila`). Fecha pub., Pauta, PL, Estado y Ubicación tienen una flechita ▾ DEBAJO de la palabra (azul si esa columna filtra) que abre un menú; usa las mismas variables y el mismo render que el panel de filtros (`colFiltro` en app.js). Con 0 resultados la tabla desaparece: se vuelve con «Limpiar filtros». Solo tabla de escritorio. js/app.js?v=155, style.css?v=95; calendario app.js?v=25 / style.css?v=25 (portado; solo revisión de sintaxis).
+
+## 29/12 — Banco: Título más angosto, Notas más ancha y encabezados alineados (rama `claude/banco-columnas-ancho`)
+- Tabla del banco (`.banco-tabla`): Título con ancho máximo (≈300–340 px) y Notas con mínimo 200 / máximo 340 px (ya no se cortan a los 140 px); los nombres de las columnas arrancan en la misma línea (`vertical-align:top`, line-height fijo; las flechitas de filtro quedan debajo). Probado a 1605 px: todos los encabezados a la misma altura. js/app.js?v=157, style.css?v=97; calendario ?v=27.
