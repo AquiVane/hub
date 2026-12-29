@@ -27,7 +27,7 @@
   <script>if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('/sw.js'));}</script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="../css/style.css?v=87">
+  <link rel="stylesheet" href="../css/style.css?v=91">
   <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
 <style>
   .cp-skeleton { display:flex; flex-direction:column; gap:12px; padding:4px 0; pointer-events:none; }
@@ -3197,7 +3197,7 @@
   import { tsLead, masRecientePrimero } from '../js/leads-orden.js?v=1';
   import { valoresControles } from '../js/lead-seguimiento-form.js?v=1';
   import { montarConectorClaude } from '../js/claude-conector.js?v=1';
-  import { getAllClients, transcribirReel, usoTranscriptor, colaTranscripcion, descargarVideoReel, estadoColaTranscripcion, accionColaTranscripcion, traducirTexto, textoEnEspanol, espaciarOraciones, getGuiones, saveGuion, ordenarTexto, guionConEspacio, getListaTipo, saveListaTipo, reorderClients, createClient, createColaborador, getClientData, saveClientData, getTareas, saveTarea, saveTareasList, deleteTarea, getContenidos, saveContenido, deleteContenido, getCampanas, getColaboradores, getEquipo, updateColaborador, deleteColaborador, getInformes, aprobarInforme, desaprobarInforme, eliminarInforme, generarInformesManual, enviarResumenEquipoManual, previewResumenEquipo, getEmailStats, getEmailRegistro, getProcesos, saveProcesos, getAgencias, updateAgencia, getPrecioMP, setPrecioMP, getIdeas, saveIdea, deleteIdea, migrarIdeasContenidoPropias, getClaudeConfig, setClaudeApiKey, preguntarClaude, getIntegracionesChatGPT, crearIntegracionChatGPT, revocarIntegracionChatGPT, getCuentasPubAgencia, setCuentasPubAgencia, getWebhookConfig, setWebhookConfig, getLeads, saveLead, deleteLead, getRecursos, saveRecursos, getVerticalesAgencia, setVerticalesAgencia, getNotificaciones, actualizarNotificacion, marcarTodasNotifsLeidasApi, suscribirPush, desuscribirPush, probarPush, getChatMensajes, enviarMensajeChat, getChatNoLeidos, getEmkConfig, setEmkConfig, getAgenteEstado, agenteClaude, getVentasPanel, getNewsletterMetricas, getVentasPanelMeses, getVentasPanelConfig, setVentasPanelConfig, getAdsConexiones, conectarMetaAds, quitarConexionAds, getGoogleAdsClaves, crearGoogleAdsClave, revocarGoogleAdsClave, getGoogleAdsCuentas, getVisitas, eventoLead, getLeadsHoy, getEmbudoLeads } from '../js/data.js?v=64';
+  import { getAllClients, transcribirReel, usoTranscriptor, colaTranscripcion, descargarVideoReel, estadoColaTranscripcion, accionColaTranscripcion, traducirTexto, textoEnEspanol, espaciarOraciones, getGuiones, saveGuion, ordenarTexto, guionConEspacio, getListaTipo, saveListaTipo, reorderClients, createClient, createColaborador, getClientData, saveClientData, getTareas, saveTarea, saveTareasList, deleteTarea, getContenidos, saveContenido, deleteContenido, getCampanas, getColaboradores, getEquipo, updateColaborador, deleteColaborador, getInformes, aprobarInforme, desaprobarInforme, eliminarInforme, generarInformesManual, enviarResumenEquipoManual, previewResumenEquipo, getEmailStats, getEmailRegistro, getProcesos, saveProcesos, getAgencias, updateAgencia, getPrecioMP, setPrecioMP, getIdeas, saveIdea, deleteIdea, migrarIdeasContenidoPropias, getClaudeConfig, setClaudeApiKey, preguntarClaude, getIntegracionesChatGPT, crearIntegracionChatGPT, revocarIntegracionChatGPT, getCuentasPubAgencia, setCuentasPubAgencia, getWebhookConfig, setWebhookConfig, getLeads, saveLead, deleteLead, getRecursos, saveRecursos, getVerticalesAgencia, setVerticalesAgencia, getNotificaciones, actualizarNotificacion, marcarTodasNotifsLeidasApi, suscribirPush, desuscribirPush, probarPush, getChatMensajes, enviarMensajeChat, getChatNoLeidos, getEmkConfig, setEmkConfig, getAgenteEstado, agenteClaude, getVentasPanel, getNewsletterMetricas, getVentasPanelMeses, getVentasPanelConfig, setVentasPanelConfig, getAdsConexiones, conectarMetaAds, quitarConexionAds, getGoogleAdsClaves, crearGoogleAdsClave, revocarGoogleAdsClave, getGoogleAdsCuentas, getVisitas, eventoLead, getLeadsHoy, getEmbudoLeads } from '../js/data.js?v=65';
   import { armarScriptGoogleAds } from '../js/google-ads-script.js?v=1';
   import { DEMO_MODE, WORKER_URL } from '../js/firebase.js';
   import { ESTADOS_CONT, ESTADOS_EN_CURSO, tipoDe, estadosPara, normEstado, opcionesEstado, estadoColor } from '../js/estados.js?v=1';
@@ -10202,6 +10202,7 @@
     document.getElementById('lead-seg-estado').innerHTML = lineas.map(x => `<div>${x}</div>`).join('');
     const ab = (l.pendientes || []).filter(x => x.estado === 'abierto');
     document.getElementById('lead-seg-pend').innerHTML = ab.length ? `<div style="font-size:12px;font-weight:700;margin-bottom:4px;">Pendientes</div>` + ab.map(x => `<div style="display:flex;gap:8px;align-items:center;justify-content:space-between;border:1px solid var(--border);border-radius:8px;padding:6px 10px;margin-bottom:4px;font-size:12px;"><span><b>${escapeHtml(x.accion)}</b> · ${escapeHtml(x.motivo)}<br><span class="text-muted">Vence: ${fmtFecha(x.venceEn)}</span></span><button type="button" class="btn btn-secondary btn-sm" onclick="leadPendienteHecho('${escapeHtml(x.id)}')">Hecho</button></div>`).join('') : '';
+    if (window.leadAccionPintar) window.leadAccionPintar(l);
   }
   async function enviarEvento(body, okMsg) {
     const errEl = document.getElementById('lead-err'); errEl.textContent = '';
@@ -10213,6 +10214,7 @@
     } catch (e) { errEl.textContent = 'No se guardó: ' + (e.message || 'error'); toastLeads('✗ No se guardó: ' + (e.message || 'error'), true); }
   }
   window.leadEvento = (tipo) => enviarEvento({ tipo }, 'Anotado');
+  window._leadsInfo = () => ({ cache: _leadsCache, cols: LEADS_COLS, id: _editingLeadId, enviar: enviarEvento });
   window.leadPendienteHecho = (id) => enviarEvento({ tipo: 'pendiente_hecho', pendienteId: id }, 'Pendiente hecho');
   window.leadMeetAgendada = function () {
     const v = document.getElementById('lead-meet-inicio').value, ok = document.getElementById('lead-meet-ok').checked, errEl = document.getElementById('lead-err');
@@ -11350,6 +11352,7 @@
 <script type="module" src="../js/whatsapp.js?v=1"></script>
 <script type="module" src="../js/presupuestos.js?v=2"></script>
 <script type="module" src="../js/prospeccion.js?v=5"></script>
+<script type="module" src="../js/leads-accion.js?v=2"></script>
 <script type="module" src="../js/interesados.js?v=2"></script>
 <script type="module" src="../js/seguidores-ig.js?v=5"></script>
 <script src="../js/refresh.js?v=1"></script>

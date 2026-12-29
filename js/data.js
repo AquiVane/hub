@@ -1132,6 +1132,10 @@ export async function waArchivo(mediaId) {   // archivo que mandó la persona (s
   return r.blob();
 }
 export async function eventoLead(id, body) { if (DEMO_MODE) return { ok: true }; return rawApi('POST', `/admin/leads/${encodeURIComponent(id)}/evento`, body); }
+export async function getLeadsCola(q = {}) { if (DEMO_MODE) return { items: [], sinAccion: [], totales: {} }; const p = new URLSearchParams(); Object.entries(q).forEach(([k, v]) => { if (v) p.set(k, v); }); return rawApi('GET', '/admin/leads/cola' + (p.toString() ? '?' + p : '')); }
+export async function getEmbudoCompleto(q = {}) { if (DEMO_MODE) return { hitos: {}, eventos: {}, conversion: {}, brechas: {} }; return rawApi('GET', '/admin/leads/embudo-completo?' + new URLSearchParams(Object.fromEntries(Object.entries(q).filter(([, v]) => v)))); }
+export async function getLeadsConfig() { if (DEMO_MODE) return { revisionPresupuestoDias: [2, 7] }; return rawApi('GET', '/admin/leads/config'); }
+export async function setLeadsConfig(c) { return rawApi('PUT', '/admin/leads/config', c); }
 export async function getLeadsHoy() { if (DEMO_MODE) return { items: [], total: 0 }; return rawApi('GET', '/admin/leads/hoy'); }
 export async function getEmbudoLeads(desde, hasta) { if (DEMO_MODE) return { hitos: {} }; return rawApi('GET', '/admin/leads/embudo?' + new URLSearchParams({ ...(desde ? { desde } : {}), ...(hasta ? { hasta } : {}) })); }
 
