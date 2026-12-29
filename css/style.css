@@ -2068,3 +2068,6 @@ body.embed #embed-tabs .tab-btn { flex: 1 1 0; min-width: 0; text-align: center;
 /* Panel de ventas → Detalle de pedidos */
 .vp-ped-fila{display:grid;grid-template-columns:minmax(0,1.6fr) repeat(3,minmax(0,1fr));gap:6px 12px;padding:10px 0;border-top:1px solid var(--border);font-size:13px;} .vp-ped-prod{display:flex;flex-direction:column;gap:2px;min-width:0;overflow-wrap:anywhere;} .vp-ped-num{display:flex;flex-direction:column;gap:2px;} .vp-ped-num span,.vp-ped-orig span{font-size:10.5px;letter-spacing:.04em;text-transform:uppercase;color:var(--text-muted);font-weight:700;} .vp-ped-orig{grid-column:1 / -1;font-size:12px;}
 @media (max-width:640px){.vp-ped-fila{grid-template-columns:1fr 1fr;} .vp-ped-prod{grid-column:1 / -1;}}
+
+/* Número de contenido en el banco (29/12/2026): chiquito, antes del título */
+.data-table th.col-num, .data-table td.col-num { width:1%; white-space:nowrap; padding-left:6px; padding-right:4px; font-size:11px; color:var(--text-muted); font-variant-numeric:tabular-nums; }
