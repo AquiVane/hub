@@ -2071,3 +2071,16 @@ body.embed #embed-tabs .tab-btn { flex: 1 1 0; min-width: 0; text-align: center;
 
 /* Número de contenido en el banco (29/12/2026): chiquito, antes del título */
 .data-table th.col-num, .data-table td.col-num { width:1%; white-space:nowrap; padding-left:6px; padding-right:4px; font-size:11px; color:var(--text-muted); font-variant-numeric:tabular-nums; }
+
+/* Filtros desde el encabezado de la tabla del banco (29/12/2026): la flechita va debajo de la palabra para no ensanchar la columna */
+.data-table th .th-l { display:block; }
+.data-table th .th-f { display:block; margin:1px 0 0; padding:0 5px; height:14px; line-height:12px; font-size:10px; border:1px solid transparent; border-radius:4px; background:transparent; color:var(--text-muted); cursor:pointer; }
+.data-table th .th-f:hover { background:var(--surface-sunken); border-color:var(--border-strong); }
+.data-table th .th-f.on { background:#1A4DAA; color:#fff; }
+.col-filtro-pop { position:absolute; z-index:9000; min-width:170px; max-width:260px; max-height:320px; overflow:auto; background:var(--surface); border:1px solid var(--border-strong); border-radius:10px; box-shadow:0 8px 24px rgba(0,0,0,.2); padding:6px; display:flex; flex-direction:column; gap:2px; }
+.col-filtro-pop .cfp-op { text-align:left; border:0; background:transparent; color:var(--text); padding:7px 10px; border-radius:6px; font-size:13px; cursor:pointer; }
+.col-filtro-pop .cfp-op:hover { background:var(--surface-sunken); } .col-filtro-pop .cfp-op.sel { font-weight:700; color:#1A4DAA; }
+.col-filtro-pop label { display:flex; flex-direction:column; gap:3px; font-size:12px; color:var(--text-muted); padding:4px 6px; }
+.col-filtro-pop .cfp-pie { display:flex; gap:6px; justify-content:flex-end; padding:4px 6px; }
+/* Plataformas de un contenido en la tabla del banco: una debajo de la otra (no al lado) */
+.plat-pila { display:flex; flex-direction:column; align-items:flex-start; gap:3px; }
