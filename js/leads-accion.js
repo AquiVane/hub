@@ -1,6 +1,6 @@
 // CRM Leads → «Próxima acción», cola ampliada de «A quién le escribo hoy» y embudo medible (29/12/2026, pedido de Vaneh: que no se pierda ninguna oportunidad).
 // Extiende lo que ya existía (mismo modal, mismos eventos, mismas rutas). NADA de acá envía mensajes: todo es un dato que se anota a mano.
-import { getLeadsCola, getEmbudoCompleto, getLeadsConfig, setLeadsConfig, eventoLead } from './data.js?v=65';
+import { getLeadsCola, getEmbudoCompleto, getLeadsConfig, setLeadsConfig, eventoLead } from './data.js?v=67';
 
 const esc = t => String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const $ = id => document.getElementById(id);
@@ -84,9 +84,11 @@ fijar('abrirLeadsHoy', async function () {
   m.classList.remove('hidden'); m.innerHTML = `<div class="modal" style="max-width:760px;width:96vw;max-height:94vh;overflow:auto;"><div class="modal-header"><h3>📋 A quién le escribo hoy</h3><button class="modal-close" onclick="document.getElementById('leadsHoyModal').classList.add('hidden')">×</button></div><div class="modal-body" id="lacCuerpo"><p class="text-muted text-sm">Cargando…</p></div></div>`;
   await pintarCola();
 });
+let secuencia = 0;
 async function pintarCola() {
-  const cuerpo = $('lacCuerpo'); try {
-    const r = await getLeadsCola(filtro), t = r.totales, sel = (k, ph, op) => `<select class="form-control" style="width:auto;font-size:12px;padding:4px 8px;" onchange="lacFiltro('${k}',this.value)"><option value="">${ph}</option>${op.map(([v, n]) => `<option value="${esc(v)}"${filtro[k] === v ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select>`;
+  const cuerpo = $('lacCuerpo'); if (!cuerpo) return; const mi = ++secuencia; try {
+    const r = await getLeadsCola(filtro); if (mi !== secuencia) return;   // si se tocó otro filtro mientras tanto, esta respuesta vieja no pisa la nueva
+    const t = r.totales, sel = (k, ph, op) => `<select class="form-control" style="width:auto;font-size:12px;padding:4px 8px;" onchange="lacFiltro('${k}',this.value)"><option value="">${ph}</option>${op.map(([v, n]) => `<option value="${esc(v)}"${filtro[k] === v ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select>`;
     const todos = [...r.items, ...r.sinAccion], uniq = k => [...new Set(todos.map(x => x[k]).filter(Boolean))].sort().map(v => [v, v]);
     cuerpo.innerHTML = `<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;">${sel('canal', 'Todo canal', uniq('canal'))}${sel('vertical', 'Toda vertical', uniq('vertical'))}${sel('prioridad', 'Toda prioridad', [['alta', 'Alta'], ['media', 'Media'], ['baja', 'Baja']])}${sel('responsable', 'Todo responsable', uniq('responsable'))}</div>
       <div class="lac-resumen"><b style="color:#ef4444;">${t.vencidos}</b> vencidos · <b>${t.hoy}</b> hoy · ${t.proximos} próximos · ${t.sinFecha} sin fecha · <b style="color:#d97706;">${t.sinAccion}</b> sin acción a revisar${t.rojos ? ` · <b style="color:#ef4444;">🔴 ${t.rojos}</b> con +24 h sin responder` : ''}</div>
@@ -95,8 +97,13 @@ async function pintarCola() {
       ${!r.items.length && !r.sinAccion.length ? '<p class="text-muted">No hay nada pendiente. 🎉</p>' : ''}
       <p class="text-muted" style="font-size:11px;margin-top:10px;">Quedan afuera clientes cerrados, bajas, perdidos y quienes pidieron no recibir seguimiento. Nada se envía solo: «Hecho», «Completar» y «Posponer» solo anotan.</p>`;
     const n = $('leadsHoyN'); if (n) n.textContent = t.aAtender ? ` (${t.aAtender})` : '';
-  } catch (e) { cuerpo.innerHTML = `<p style="color:#ef4444;">${esc(e.message || 'No se pudo cargar.')}</p>`; }
+  } catch (e) {
+    if (mi !== secuencia) return;
+    // Un error NO se muestra como «no hay pendientes»: se dice que no se pudo leer y se ofrece reintentar. El número del botón no se toca.
+    cuerpo.innerHTML = `<div class="lac-error" role="alert"><b>No se pudo cargar la lista.</b><div style="margin:4px 0 8px;">${esc(e.message || 'Error desconocido')}</div><div>Esto no significa que no haya pendientes: solo que no se pudieron leer ahora. No se marcó ni se envió nada.</div><button type="button" class="btn btn-primary btn-sm" style="margin-top:8px;" onclick="lacReintentar()">Reintentar</button></div>`;
+  }
 }
+window.lacReintentar = () => { const c = $('lacCuerpo'); if (c) c.innerHTML = '<p class="text-muted text-sm">Cargando…</p>'; pintarCola(); };
 window.lacFiltro = (k, v) => { filtro[k] = v; pintarCola(); };
 const infoLead = id => window._leadsInfo().cache.find(x => x.id === id);
 window.lacHechoPend = id2 => 0;
