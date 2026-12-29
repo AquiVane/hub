@@ -2084,3 +2084,8 @@ body.embed #embed-tabs .tab-btn { flex: 1 1 0; min-width: 0; text-align: center;
 .col-filtro-pop .cfp-pie { display:flex; gap:6px; justify-content:flex-end; padding:4px 6px; }
 /* Plataformas de un contenido en la tabla del banco: una debajo de la otra (no al lado) */
 .plat-pila { display:flex; flex-direction:column; align-items:flex-start; gap:3px; }
+
+/* Banco: la columna de ✓ / ✗ (aprobar o rechazar) queda siempre a la vista, aunque la tabla sea más ancha que la pantalla, y no queda tapada por el degradé del borde (29/12/2026, reporte: a un cliente no le aparecía el tilde) */
+.data-table th.banco-acciones, .data-table td.banco-acciones { position:sticky; right:0; z-index:4; background:var(--surface); box-shadow:-8px 0 8px -8px rgba(0,0,0,.25); padding-left:8px; padding-right:10px; }
+.data-table th.banco-acciones { font-size:11px; color:var(--text-muted); text-transform:uppercase; letter-spacing:.04em; }
+.table-scroll-wrap:has(.banco-acciones)::after { display:none; }
