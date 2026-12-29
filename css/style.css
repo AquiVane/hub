@@ -2085,6 +2085,13 @@ body.embed #embed-tabs .tab-btn { flex: 1 1 0; min-width: 0; text-align: center;
 /* Plataformas de un contenido en la tabla del banco: una debajo de la otra (no al lado) */
 .plat-pila { display:flex; flex-direction:column; align-items:flex-start; gap:3px; }
 
+/* Banco: título más angosto (le deja lugar a Notas) y todos los nombres de columna en la misma línea (29/12/2026) */
+.banco-tabla td.col-tit { width:26%; max-width:300px; }
+.banco-tabla td.col-notas { min-width:200px; max-width:340px; }
+.banco-tabla thead th { vertical-align:top; padding-top:12px; padding-bottom:8px; line-height:15px; }
+.banco-tabla thead th .th-l { height:15px; line-height:15px; }
+/* Siglas de plataforma del banco (IG, FB, LI…): todas del mismo ancho, centradas */
+.plat-pila .plat-badge { box-sizing:border-box; width:32px; min-width:32px; justify-content:center; padding-left:0; padding-right:0; }
 /* Banco: la columna de ✓ / ✗ (aprobar o rechazar) queda siempre a la vista, aunque la tabla sea más ancha que la pantalla, y no queda tapada por el degradé del borde (29/12/2026, reporte: a un cliente no le aparecía el tilde) */
 .data-table th.banco-acciones, .data-table td.banco-acciones { position:sticky; right:0; z-index:4; background:var(--surface); box-shadow:-8px 0 8px -8px rgba(0,0,0,.25); padding-left:8px; padding-right:10px; }
 .data-table th.banco-acciones { font-size:11px; color:var(--text-muted); text-transform:uppercase; letter-spacing:.04em; }

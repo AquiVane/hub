@@ -2405,7 +2405,7 @@ function bancoRowHtml(c) {
     <tr data-id="${c.id}" onclick="openContenidoModalById('${c.id}')" style="cursor:pointer;" class="banco-row">
       <td><input type="date" value="${c.fechaPub||''}" class="banco-date-input" onclick="event.stopPropagation()" onchange="bancoUpdateFecha('${c.id}', this.value)" style="border:none;background:transparent;font-size:12px;color:var(--text);cursor:pointer;width:120px;"></td>
       <td class="col-num">${c.numero ? '#' + c.numero : ''}</td>
-      <td style="font-weight:500;min-width:160px;">${escapeHtml(c.titulo)}${remixProgresoHtml(c)}</td>
+      <td class="col-tit" style="font-weight:500;min-width:140px;">${escapeHtml(c.titulo)}${remixProgresoHtml(c)}</td>
       <td>${pautaBadge(c)}</td>
       <td><div class="plat-pila">${(c.plataformas||[]).map(p => platBadge(p, true)).join('')}</div></td>
       <td onclick="event.stopPropagation()">
@@ -2415,7 +2415,7 @@ function bancoRowHtml(c) {
       </td>
       <td style="font-size:12px;">${escapeHtml(_ubicDe(c).join(', '))}</td>
       <td>${firstLink(c.linkDrive) ? `<a class="drive-link" href="${firstLink(c.linkDrive)}" target="_blank" onclick="event.stopPropagation()" aria-label="Abrir la pieza terminada" data-vp="${escapeHtml(firstLink(c.linkDrive))}">↗</a>` : ''}</td>
-      <td class="text-sm text-muted" style="max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(c.notas||'')}</td>
+      <td class="text-sm text-muted col-notas" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(c.notas||'')}</td>
       <td class="banco-acciones" onclick="event.stopPropagation()" style="white-space:nowrap;">
         ${c.estado === 'En revisión' ? `
           <button class="btn btn-sm" style="background:#10b981;color:#fff;border:none;padding:3px 8px;" onclick="aprobarContenido('${c.id}')" title="Aprobar" aria-label="Aprobar">✓</button>
@@ -2453,7 +2453,7 @@ function bancoMesGroupHtml(label, items, abierto) {
       <div class="banco-table-desktop">
         <p class="table-scroll-hint">← deslizá para ver más →</p>
         <div class="table-wrapper table-scroll-wrap">
-          <table class="data-table">
+          <table class="data-table banco-tabla">
             <thead>
               <tr><th>${thFiltro('fecha','Fecha pub.')}</th><th class="col-num" title="Número de contenido">N°</th><th>Título</th><th>${thFiltro('pauta','Pauta')}</th><th title="Plataforma">${thFiltro('plat','PL','Plataforma')}</th><th>${thFiltro('estado','Estado')}</th><th>${thFiltro('ubic','Ubicación')}</th><th>Drive</th><th>Notas</th><th class="banco-acciones">Aprobar</th></tr>
             </thead>
