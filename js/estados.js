@@ -1,3 +1,4 @@
+import { asegurarNumerosContenidos } from './numeracion-contenidos.js?v=1';
 // ══════════════════════════════════════════════════════════════
 //  Estados de contenido (27/11, pedido de Vaneh): un solo lugar para TODOS los módulos de contenido
 //  (Hub cliente, admin/Contenidos propios, app Calendario). Hay dos recorridos según el tipo de pieza:
@@ -47,6 +48,7 @@ export function normEstado(c) {
 }
 // Traduce en memoria los estados viejos de una lista de contenidos (devuelve la misma lista).
 export function normContenidos(lista) {
+  asegurarNumerosContenidos(lista);   // número de contenido: se genera solo (ver numeracion-contenidos.js)
   (Array.isArray(lista) ? lista : []).forEach(c => { if (c && typeof c === 'object') { const n = normEstado(c); if (n !== c.estado) c.estado = n; } });
   return lista;
 }
