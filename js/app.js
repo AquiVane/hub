@@ -2407,7 +2407,7 @@ function bancoRowHtml(c) {
       <td class="col-num">${c.numero ? '#' + c.numero : ''}</td>
       <td style="font-weight:500;min-width:160px;">${escapeHtml(c.titulo)}${remixProgresoHtml(c)}</td>
       <td>${pautaBadge(c)}</td>
-      <td>${(c.plataformas||[]).map(p => platBadge(p)).join(' ')}</td>
+      <td>${(c.plataformas||[]).map(p => platBadge(p, true)).join(' ')}</td>
       <td onclick="event.stopPropagation()">
         <select class="banco-estado-select" onchange="bancoUpdateEstado('${c.id}', this.value)" style="border:none;background:transparent;font-size:12px;color:var(--text);cursor:pointer;font-weight:600;">
           ${opcionesEstado(tipoDe(c), c.estado)}
@@ -8465,11 +8465,14 @@ function statusDot(estado) {
   return `<span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${statusColor(estado)};border:1.5px solid white;"></span>`;
 }
 
-function platBadge(plat) {
+function platBadge(plat, corto) {
   if (!plat) return '';
   const map = { Instagram:'plat-ig', Facebook:'plat-fb', LinkedIn:'plat-li', Twitter:'plat-tw' };
-  const abbr = { Instagram:'IG', Facebook:'FB', LinkedIn:'LI', Twitter:'TW' };
-  return `<span class="plat-badge ${map[plat]||''}">${abbr[plat]||(plat.slice(0,2).toUpperCase())} · ${plat}</span>`;
+  const abbr = { Instagram:'IG', Facebook:'FB', LinkedIn:'LI', Twitter:'TW', TikTok:'TT', YouTube:'YT', Pinterest:'PI' };
+  const sigla = abbr[plat] || plat.slice(0, 2).toUpperCase();
+  // corto: solo la sigla con su color (tabla del banco, donde la palabra entera ocupa demasiado); el nombre completo queda en el tooltip y para lectores de pantalla.
+  if (corto) return `<span class="plat-badge ${map[plat]||''}" title="${escapeHtml(plat)}" aria-label="${escapeHtml(plat)}">${sigla}</span>`;
+  return `<span class="plat-badge ${map[plat]||''}">${sigla} · ${plat}</span>`;
 }
 
 function platIcon(plat) {
