@@ -27,7 +27,7 @@
   <script>if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('/sw.js'));}</script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="../css/style.css?v=98">
+  <link rel="stylesheet" href="../css/style.css?v=99">
   <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
 <style>
   .cp-skeleton { display:flex; flex-direction:column; gap:12px; padding:4px 0; pointer-events:none; }
@@ -3162,7 +3162,7 @@
         <div id="lead-seg-pend" style="margin-bottom:8px;"></div>
         <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;">
           <button type="button" class="btn btn-secondary btn-sm" onclick="leadEvento('precio_pedido')" title="Solo agrega la etiqueta «Precio pedido»: no cuenta como aceptar una meet">Pidió precio</button>
-          <button type="button" class="btn btn-secondary btn-sm" onclick="leadEvento('meet_aceptada')" title="Dijo EXPLÍCITAMENTE que quiere reunirse">Aceptó una meet</button>
+          <button type="button" class="btn btn-secondary btn-sm" onclick="leadMeetAceptada()" title="Dijo EXPLÍCITAMENTE que quiere reunirse: se anota el día real y, si pidió esperar, cuándo retomar">Aceptó una meet</button>
           <button type="button" class="btn btn-secondary btn-sm" onclick="leadEvento('link_agenda_enviado')" title="Mandar el link NO es una reserva">Le mandé el link de agenda</button>
           <button type="button" class="btn btn-secondary btn-sm" onclick="leadEvento('respondio')">Respondió</button>
           <button type="button" class="btn btn-secondary btn-sm" onclick="leadEvento('no_seguimiento')" title="Sale de «A quién le escribo hoy»">Pidió no recibir seguimiento</button>
@@ -3197,7 +3197,7 @@
   import { tsLead, masRecientePrimero } from '../js/leads-orden.js?v=1';
   import { valoresControles } from '../js/lead-seguimiento-form.js?v=1';
   import { montarConectorClaude } from '../js/claude-conector.js?v=1';
-  import { getAllClients, transcribirReel, usoTranscriptor, colaTranscripcion, descargarVideoReel, estadoColaTranscripcion, accionColaTranscripcion, traducirTexto, textoEnEspanol, espaciarOraciones, getGuiones, saveGuion, ordenarTexto, guionConEspacio, getListaTipo, saveListaTipo, reorderClients, createClient, createColaborador, getClientData, saveClientData, getTareas, saveTarea, saveTareasList, deleteTarea, getContenidos, saveContenido, deleteContenido, getCampanas, getColaboradores, getEquipo, updateColaborador, deleteColaborador, getInformes, aprobarInforme, desaprobarInforme, eliminarInforme, generarInformesManual, enviarResumenEquipoManual, previewResumenEquipo, getEmailStats, getEmailRegistro, getProcesos, saveProcesos, getAgencias, updateAgencia, getPrecioMP, setPrecioMP, getIdeas, saveIdea, deleteIdea, migrarIdeasContenidoPropias, getClaudeConfig, setClaudeApiKey, preguntarClaude, getIntegracionesChatGPT, crearIntegracionChatGPT, revocarIntegracionChatGPT, getCuentasPubAgencia, setCuentasPubAgencia, getWebhookConfig, setWebhookConfig, getLeads, saveLead, deleteLead, getRecursos, saveRecursos, getVerticalesAgencia, setVerticalesAgencia, getNotificaciones, actualizarNotificacion, marcarTodasNotifsLeidasApi, suscribirPush, desuscribirPush, probarPush, getChatMensajes, enviarMensajeChat, getChatNoLeidos, getEmkConfig, setEmkConfig, getAgenteEstado, agenteClaude, getVentasPanel, getNewsletterMetricas, getVentasPanelMeses, getVentasPanelConfig, setVentasPanelConfig, getAdsConexiones, conectarMetaAds, quitarConexionAds, getGoogleAdsClaves, crearGoogleAdsClave, revocarGoogleAdsClave, getGoogleAdsCuentas, getVisitas, eventoLead, getLeadsHoy, getEmbudoLeads } from '../js/data.js?v=64';
+  import { getAllClients, transcribirReel, usoTranscriptor, colaTranscripcion, descargarVideoReel, estadoColaTranscripcion, accionColaTranscripcion, traducirTexto, textoEnEspanol, espaciarOraciones, getGuiones, saveGuion, ordenarTexto, guionConEspacio, getListaTipo, saveListaTipo, reorderClients, createClient, createColaborador, getClientData, saveClientData, getTareas, saveTarea, saveTareasList, deleteTarea, getContenidos, saveContenido, deleteContenido, getCampanas, getColaboradores, getEquipo, updateColaborador, deleteColaborador, getInformes, aprobarInforme, desaprobarInforme, eliminarInforme, generarInformesManual, enviarResumenEquipoManual, previewResumenEquipo, getEmailStats, getEmailRegistro, getProcesos, saveProcesos, getAgencias, updateAgencia, getPrecioMP, setPrecioMP, getIdeas, saveIdea, deleteIdea, migrarIdeasContenidoPropias, getClaudeConfig, setClaudeApiKey, preguntarClaude, getIntegracionesChatGPT, crearIntegracionChatGPT, revocarIntegracionChatGPT, getCuentasPubAgencia, setCuentasPubAgencia, getWebhookConfig, setWebhookConfig, getLeads, saveLead, deleteLead, getRecursos, saveRecursos, getVerticalesAgencia, setVerticalesAgencia, getNotificaciones, actualizarNotificacion, marcarTodasNotifsLeidasApi, suscribirPush, desuscribirPush, probarPush, getChatMensajes, enviarMensajeChat, getChatNoLeidos, getEmkConfig, setEmkConfig, getAgenteEstado, agenteClaude, getVentasPanel, getNewsletterMetricas, getVentasPanelMeses, getVentasPanelConfig, setVentasPanelConfig, getAdsConexiones, conectarMetaAds, quitarConexionAds, getGoogleAdsClaves, crearGoogleAdsClave, revocarGoogleAdsClave, getGoogleAdsCuentas, getVisitas, eventoLead, getLeadsHoy, getEmbudoLeads } from '../js/data.js?v=67';
   import { armarScriptGoogleAds } from '../js/google-ads-script.js?v=1';
   import { DEMO_MODE, WORKER_URL } from '../js/firebase.js';
   import { ESTADOS_CONT, ESTADOS_EN_CURSO, tipoDe, estadosPara, normEstado, opcionesEstado, estadoColor } from '../js/estados.js?v=1';
@@ -10202,6 +10202,7 @@
     document.getElementById('lead-seg-estado').innerHTML = lineas.map(x => `<div>${x}</div>`).join('');
     const ab = (l.pendientes || []).filter(x => x.estado === 'abierto');
     document.getElementById('lead-seg-pend').innerHTML = ab.length ? `<div style="font-size:12px;font-weight:700;margin-bottom:4px;">Pendientes</div>` + ab.map(x => `<div style="display:flex;gap:8px;align-items:center;justify-content:space-between;border:1px solid var(--border);border-radius:8px;padding:6px 10px;margin-bottom:4px;font-size:12px;"><span><b>${escapeHtml(x.accion)}</b> · ${escapeHtml(x.motivo)}<br><span class="text-muted">Vence: ${fmtFecha(x.venceEn)}</span></span><button type="button" class="btn btn-secondary btn-sm" onclick="leadPendienteHecho('${escapeHtml(x.id)}')">Hecho</button></div>`).join('') : '';
+    if (window.leadAccionPintar) window.leadAccionPintar(l);
   }
   async function enviarEvento(body, okMsg) {
     const errEl = document.getElementById('lead-err'); errEl.textContent = '';
@@ -10213,6 +10214,29 @@
     } catch (e) { errEl.textContent = 'No se guardó: ' + (e.message || 'error'); toastLeads('✗ No se guardó: ' + (e.message || 'error'), true); }
   }
   window.leadEvento = (tipo) => enviarEvento({ tipo }, 'Anotado');
+  window._leadsInfo = () => ({ cache: _leadsCache, cols: LEADS_COLS, id: _editingLeadId, enviar: enviarEvento });
+  // «Aceptó una meet»: se anota el día REAL en que aceptó (puede ser anterior a hoy) y, si pidió esperar, la fecha de la próxima acción (proponer horarios).
+  // No marca nada como hecho ni reserva ninguna reunión.
+  window.leadMeetAceptada = function () {
+    const hoy = new Date(Date.now() - 3 * 3600000).toISOString().slice(0, 10);
+    const m = modalSimple('meetAcepModal', 'Aceptó una meet', `<p class="text-muted" style="font-size:12px;margin:0 0 10px;">Solo anota que aceptó: no reserva ninguna reunión ni manda nada.</p>
+      <label style="display:flex;flex-direction:column;gap:3px;font-size:12px;margin-bottom:8px;"><span>¿Qué día aceptó?</span><input type="date" id="ma-fecha" class="form-control" value="${hoy}" max="${hoy}" onchange="document.getElementById('ma-prox').min=this.value"></label>
+      <label style="display:flex;gap:6px;align-items:center;font-size:13px;margin-bottom:8px;"><input type="checkbox" id="ma-esperar" onchange="document.getElementById('ma-esperar-box').style.display=this.checked?'':'none'"> Pidió esperar: retomar más adelante</label>
+      <div id="ma-esperar-box" style="display:none;"><label style="display:flex;flex-direction:column;gap:3px;font-size:12px;margin-bottom:8px;"><span>Próxima acción (proponer horarios) el…</span><input type="date" id="ma-prox" class="form-control" min="${hoy}"></label>
+        <label style="display:flex;flex-direction:column;gap:3px;font-size:12px;margin-bottom:8px;"><span>Nota (opcional)</span><input id="ma-nota" class="form-control" maxlength="300" placeholder="Ej.: vuelve de viaje"></label></div>
+      <p id="ma-err" role="alert" style="color:#ef4444;font-size:12px;min-height:16px;margin:4px 0;"></p>
+      <div style="display:flex;gap:8px;"><button type="button" class="btn btn-primary" id="ma-ok">Anotar</button><button type="button" class="btn btn-secondary" onclick="document.getElementById('meetAcepModal').classList.add('hidden')">Cancelar</button></div>`);
+    m.querySelector('#ma-ok').onclick = async () => {
+      const fecha = document.getElementById('ma-fecha').value, esperar = document.getElementById('ma-esperar').checked, prox = document.getElementById('ma-prox').value, err = document.getElementById('ma-err');
+      if (!fecha) { err.textContent = 'Elegí el día en que aceptó.'; return; }
+      if (esperar && !prox) { err.textContent = 'Elegí la fecha de la próxima acción.'; return; }
+      if (esperar && prox < fecha) { err.textContent = 'La próxima acción no puede ser anterior al día en que aceptó.'; return; }
+      document.getElementById('ma-ok').disabled = true;
+      try { await enviarEvento({ tipo: 'meet_aceptada', fecha, ...(esperar ? { proximaFecha: prox, nota: document.getElementById('ma-nota').value.trim() } : {}) }, 'Anotado'); m.classList.add('hidden'); }
+      catch (e) { err.textContent = e.message || 'No se pudo anotar.'; }
+      finally { document.getElementById('ma-ok').disabled = false; }
+    };
+  };
   window.leadPendienteHecho = (id) => enviarEvento({ tipo: 'pendiente_hecho', pendienteId: id }, 'Pendiente hecho');
   window.leadMeetAgendada = function () {
     const v = document.getElementById('lead-meet-inicio').value, ok = document.getElementById('lead-meet-ok').checked, errEl = document.getElementById('lead-err');
@@ -10311,7 +10335,15 @@
       closeLeadModal();
       const t = document.createElement('div'); t.textContent = '✓ Lead guardado'; t.style.cssText = 'position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#16a34a;color:#fff;padding:12px 20px;border-radius:10px;font-size:14px;font-weight:600;z-index:100000;box-shadow:0 4px 16px rgba(0,0,0,.3);'; document.body.appendChild(t); setTimeout(() => t.remove(), 2500);
     } catch (e) {
-      falla('No se guardó: ' + (e.message || 'no hubo respuesta del servidor. Revisá la conexión y probá de nuevo.'));
+      // Si falló la RED (no hubo respuesta), el servidor pudo haber guardado igual: se vuelve a LEER (no se reenvía nada solo) para decirlo con verdad.
+      if (e && e.isNet && _editingLeadId) {
+        try {
+          await loadLeadsAdmin();
+          const g = _leadsCache.find(x => x.id === _editingLeadId);
+          if (g && ['nombre', 'apellido', 'email', 'telefono', 'empresa', 'vertical', 'notas'].every(k => (g[k] || '') === (body[k] || ''))) { closeLeadModal(); toastLeads('✓ Lead guardado (la respuesta no llegó, pero al volver a leer los datos están)'); return; }
+        } catch (_) { /* no se pudo releer: se informa abajo */ }
+        falla('No se guardó: no hubo conexión con el servidor. Lo que escribiste sigue acá: tocá «Guardar» de nuevo cuando vuelva la conexión (no se reintenta solo).');
+      } else falla('No se guardó: ' + (e.message || 'no hubo respuesta del servidor. Revisá la conexión y probá de nuevo.') + (e && e.status >= 500 ? ' Lo que escribiste sigue acá: probá de nuevo.' : ''));
     } finally { btn.disabled = false; btn.textContent = 'Guardar'; }
   };
 
@@ -11350,6 +11382,7 @@
 <script type="module" src="../js/whatsapp.js?v=1"></script>
 <script type="module" src="../js/presupuestos.js?v=2"></script>
 <script type="module" src="../js/prospeccion.js?v=5"></script>
+<script type="module" src="../js/leads-accion.js?v=3"></script>
 <script type="module" src="../js/interesados.js?v=2"></script>
 <script type="module" src="../js/seguidores-ig.js?v=5"></script>
 <script src="../js/refresh.js?v=1"></script>
