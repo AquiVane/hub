@@ -27,7 +27,7 @@
   <script>if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('/sw.js'));}</script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="../css/style.css?v=99">
+  <link rel="stylesheet" href="../css/style.css?v=100">
   <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
 <style>
   .cp-skeleton { display:flex; flex-direction:column; gap:12px; padding:4px 0; pointer-events:none; }
@@ -321,6 +321,7 @@
           <button type="button" class="tab-btn active" id="crmTabPrincipal" onclick="crmVista('principal')">Email marketing y verticales</button>
           <button type="button" class="tab-btn" id="crmTabRedes" onclick="crmVista('redes')">Potenciales redes sociales<span id="crmRedesConteo"></span></button>
           <button type="button" class="tab-btn" id="crmTabProsp" onclick="crmVista('prospeccion')">Prospección<span id="crmProspConteo"></span></button>
+          <button type="button" class="tab-btn" id="crmTabPymes" onclick="crmVista('pymes')">Prospección Pymes</button>
           <button type="button" class="tab-btn" id="crmTabInt" onclick="crmVista('interesados')">Interesados Apps<span id="crmIntConteo"></span></button>
           <button type="button" class="tab-btn" id="crmTabEu" onclick="crmVista('euforia')">Euforia UGC<span id="crmEuConteo"></span></button>
           <button type="button" class="tab-btn" id="crmTabWa" onclick="crmVista('whatsapp')">WhatsApp<span id="crmWaConteo"></span></button>
@@ -410,6 +411,29 @@
             <span id="euMsg" style="font-size:12px;color:var(--text-muted);"></span>
           </div>
           <div class="card pro-card" style="padding:0;overflow-x:auto;"><div id="euTabla"></div></div>
+        </div>
+        <div id="crmPymes" class="hidden">
+          <div class="mb-20 flex items-center gap-8 pro-head" style="flex-wrap:wrap;">
+            <h2 style="font-size:18px;font-weight:700;">Prospección Pymes</h2>
+            <span class="text-muted text-sm">Empresas de Latinoamérica de ~30 a 70 empleados (sistemas con IA, automatización, capacitación y marketing/SEO/GEO). Nada de acá envía mensajes: todo lo que anotás es un dato.</span>
+            <div class="pro-acciones" style="margin-left:auto;display:flex;gap:6px;flex-wrap:wrap;"><button class="btn btn-primary btn-sm" onclick="ppyNueva()">+ Nueva empresa</button></div>
+          </div>
+          <div id="ppyTablero" class="ppy-tablero"></div>
+          <div id="ppyChips" class="ppy-pills" style="margin-top:10px;"></div>
+          <div class="flex items-center gap-8 pro-filtros ppy-filtros" style="flex-wrap:wrap;margin:10px 0 12px;">
+            <input id="ppyQ" class="form-control" placeholder="🔎 Buscar empresa, dominio, decisor…" style="width:230px;max-width:100%;font-size:12px;padding:4px 8px;" oninput="ppyFiltrar()">
+            <select id="ppy_pais" class="form-control" style="width:auto;font-size:12px;padding:4px 8px;" onchange="ppyFiltrar(true)"><option value="">Todos los países</option></select>
+            <input id="ppy_rubro" class="form-control" placeholder="Rubro" style="width:130px;max-width:100%;font-size:12px;padding:4px 8px;" oninput="ppyFiltrar()">
+            <select id="ppy_tamano" class="form-control" style="width:auto;font-size:12px;padding:4px 8px;" onchange="ppyFiltrar(true)"><option value="">Todo tamaño</option><option value="30-50">30 a 50 empleados</option><option value="51-70">51 a 70 empleados</option><option value="otros">Fuera de 30–70</option><option value="sin_dato">Sin dato</option></select>
+            <select id="ppy_servicio" class="form-control" style="width:auto;font-size:12px;padding:4px 8px;" onchange="ppyFiltrar(true)"><option value="">Todo servicio</option><option value="hub_ia">Hub + IA</option><option value="marketing">Marketing digital</option><option value="ambos">Ambos</option></select>
+            <select id="ppy_prioridad" class="form-control" style="width:auto;font-size:12px;padding:4px 8px;" onchange="ppyFiltrar(true)"><option value="">Toda prioridad</option><option value="alta">Alta</option><option value="media">Media</option><option value="baja">Baja</option></select>
+            <select id="ppy_estado" class="form-control" style="width:auto;font-size:12px;padding:4px 8px;" onchange="ppyFiltrar(true)"><option value="">Todo estado</option></select>
+            <select id="ppy_responsable" class="form-control" style="width:auto;font-size:12px;padding:4px 8px;" onchange="ppyFiltrar(true)"><option value="">Todo responsable</option></select>
+            <label style="font-size:12px;display:inline-flex;gap:4px;align-items:center;"><input type="checkbox" id="ppyVenc" onchange="ppyFiltrar(true)"> Seguimientos vencidos</label>
+            <button class="btn btn-secondary btn-sm" onclick="ppyLimpiar()">Limpiar</button>
+            <span id="ppyConteo" style="font-size:12px;font-weight:700;"></span><span id="ppyMsg" style="font-size:12px;color:var(--text-muted);"></span>
+          </div>
+          <div class="card pro-card" style="padding:0;overflow-x:auto;"><div id="ppyTabla"></div></div>
         </div>
         <div id="crmInteresados" class="hidden">
           <div class="mb-20 flex items-center gap-8 pro-head" style="flex-wrap:wrap;">
@@ -11383,6 +11407,7 @@
 <script type="module" src="../js/whatsapp.js?v=1"></script>
 <script type="module" src="../js/presupuestos.js?v=2"></script>
 <script type="module" src="../js/prospeccion.js?v=5"></script>
+<script type="module" src="../js/prospeccion-pymes.js?v=3"></script>
 <script type="module" src="../js/leads-accion.js?v=3"></script>
 <script type="module" src="../js/interesados.js?v=2"></script>
 <script type="module" src="../js/seguidores-ig.js?v=5"></script>

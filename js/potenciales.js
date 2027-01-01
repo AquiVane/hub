@@ -210,10 +210,11 @@ async function completarEnSegundoPlano() {
 
 // Pestañas arriba del CRM: tablero principal (email marketing y demás) | Potenciales redes sociales | Prospección
 window.crmVista = function (v) {
-  const vistas = { principal: 'crmPrincipal', redes: 'crmRedes', prospeccion: 'crmProspeccion', interesados: 'crmInteresados', euforia: 'crmEuforia', whatsapp: 'crmWhatsapp', seguidores: 'crmSeguidores', temperatura: 'crmTemperatura' }, tabs = { principal: 'crmTabPrincipal', redes: 'crmTabRedes', prospeccion: 'crmTabProsp', interesados: 'crmTabInt', euforia: 'crmTabEu', whatsapp: 'crmTabWa', seguidores: 'crmTabSeg', temperatura: 'crmTabTemp' };
+  const vistas = { principal: 'crmPrincipal', redes: 'crmRedes', prospeccion: 'crmProspeccion', pymes: 'crmPymes', interesados: 'crmInteresados', euforia: 'crmEuforia', whatsapp: 'crmWhatsapp', seguidores: 'crmSeguidores', temperatura: 'crmTemperatura' }, tabs = { principal: 'crmTabPrincipal', redes: 'crmTabRedes', prospeccion: 'crmTabProsp', pymes: 'crmTabPymes', interesados: 'crmTabInt', euforia: 'crmTabEu', whatsapp: 'crmTabWa', seguidores: 'crmTabSeg', temperatura: 'crmTabTemp' };
   Object.keys(vistas).forEach(k => { $(vistas[k]).classList.toggle('hidden', k !== v); $(tabs[k]).classList.toggle('active', k === v); });
   if (v === 'redes') window.cargarPotenciales();
   if (v === 'prospeccion' && window.cargarProspeccion) window.cargarProspeccion();
+  if (v === 'pymes' && window.cargarPymes) window.cargarPymes();
   if (v === 'interesados' && window.cargarInteresados) window.cargarInteresados();
   if (v === 'euforia' && window.cargarEuforiaUgc) window.cargarEuforiaUgc();
   if (v === 'whatsapp' && window.cargarWhatsapp) window.cargarWhatsapp();
