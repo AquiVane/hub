@@ -1,6 +1,6 @@
 // CRM → «Resumen semanal»: un termómetro por fuente (CRM Leads, Potenciales de Instagram, Prospección) que muestra DÓNDE está cada persona según
 // cuánto hace que no hay contacto: caliente (rojo) → tibio (amarillo) → frío (azul). Lo frío es lo que hay que retomar. Solo muestra: no manda nada ni cambia fichas.
-import { getCrmTemperatura } from './data.js?v=64';
+import { getCrmTemperatura } from './data.js?v=67';
 
 const esc = t => String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const $ = id => document.getElementById(id);
