@@ -1,7 +1,7 @@
 // "Potenciales redes sociales" dentro del CRM: lista de quienes comentaron o escribieron por privado (Instagram/Facebook),
 // con etiqueta "Potencial cliente", seguimiento, Excel y los Excel semanales que genera el sistema solo.
-import { reconciliar, leerConfirmados, guardarConfirmados, anotarConfirmado, anotarPendiente, quitarPendiente, leerPendientes, pendientesParaReenviar } from './potenciales-sync.js?v=2';
-import { getPotenciales, getPotencialSemana, sincronizarPotenciales, actualizarPotencial, potencialAlCrm, conversacionPotencial, mensajePotencial, completarEtapasPotenciales } from './data.js?v=65';
+import { reconciliar, leerConfirmados, guardarConfirmados, anotarConfirmado, anotarPendiente, quitarPendiente, leerPendientes, pendientesParaReenviar, anotarNotaConfirmada, leerNotasConfirmadas, limpiarNotasConfirmadas, notaVisible } from './potenciales-sync.js?v=3';
+import { getPotenciales, getPotencialSemana, sincronizarPotenciales, actualizarPotencial, potencialAlCrm, conversacionPotencial, mensajePotencial, completarEtapasPotenciales } from './data.js?v=67';
 
 const esc = t => String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const $ = id => document.getElementById(id);
@@ -51,7 +51,7 @@ function filtrados() {
   const q = ($('potQ')?.value || '').toLowerCase().trim(), canal = $('potCanal')?.value || '', auto = $('potAuto')?.value || '', seg = $('potSeg')?.value || '', et = $('potEtapa')?.value || '';
   return items.filter(f => (!q || [f.usuario, ...(f.claves || []), f.nombre, f.automatizacion, f.nota, f.email].join(' ').toLowerCase().includes(q)) && (!canal || (f.canal || '').includes(canal)) && (!auto || f.automatizacion === auto) && (!seg || f.seguimiento === seg) && (!et || (et === 'mitad' ? f.cortada : et === 'termino' ? f.termino === 'Sí' : et === 'sinchat' ? f.sinChat : et === 'sinmsg' ? (f.primerDm || '').startsWith('No') || f.etapa === 'Sin mensaje automático' : true)));
 }
-const valorMostrado = (f, campo) => { const o = opDe(f.usuario, campo); if (o) return o.valor; return campo === 'es' ? f.seguimiento : f.nota; };
+const valorMostrado = (f, campo) => { const o = opDe(f.usuario, campo); if (o) return o.valor; return campo === 'es' ? f.seguimiento : notaVisible(f, leerNotasConfirmadas()[f.usuario]); };
 const NOMBRE_CAMPO = { es: 'seguimiento', nt: 'nota' };
 function origenesHtml(f) {
   const o = f.origenes || [];
@@ -87,42 +87,62 @@ function pintar() {
       <td data-l="Etapa" style="font-size:12px;"><span style="font-weight:700;color:${f.cortada ? '#f59e0b' : f.termino === 'Sí' ? '#22c55e' : 'inherit'};">${esc(f.etapa) || '—'}</span><div class="text-muted" style="font-size:11px;">1er mensaje: ${esc(f.primerDm) || '—'} · Contestó: ${esc(f.contesto) || '—'} · Chat abierto: ${esc(f.chatAbierto) || '—'}</div>${f.sinChat ? `<div style="font-size:11px;font-weight:700;color:#ef4444;">⚠ ${esc(f.motivoSinChat)}</div>` : ''}</td>
       <td data-l="Último contacto" style="font-size:12px;white-space:nowrap;">${esc(f.ultimoContacto)}</td>
       <td data-l="Seguimiento" data-pu="${esc(f.usuario)}"><select class="form-control" style="font-size:12px;padding:4px 6px;" onchange="potCambiar('${esc(f.usuario)}','es',this.value)">${SEGUIMIENTO.map(([v, t]) => `<option value="${v}"${valorMostrado(f, 'es') === v ? ' selected' : ''}>${t}</option>`).join('')}</select><div class="pot-est-caja">${estadoHtml(f)}</div></td>
-      <td data-l="Nota"><input class="form-control" style="font-size:12px;padding:4px 6px;min-width:150px;" value="${esc(valorMostrado(f, 'nt'))}" placeholder="Nota…" onchange="potCambiar('${esc(f.usuario)}','nt',this.value)"></td>
-      <td data-l=""><button class="btn btn-primary btn-sm" style="margin-bottom:4px;" onclick="potChat('${esc(f.usuario)}')">💬 Escribir</button><br>${f.alCrm ? '<span class="text-muted" style="font-size:12px;">✓ En el CRM</span>' : `<button class="btn btn-secondary btn-sm" onclick="potAlCrm('${esc(f.usuario)}', this)">Pasar al CRM</button>`}</td></tr>`).join('')}</tbody></table>` : '<div class="empty-state"><p>No hay personas con estos filtros.</p></div>';
+      <td data-l="Nota"><input class="form-control" style="font-size:12px;padding:4px 6px;min-width:150px;" value="${esc(valorMostrado(f, 'nt'))}" placeholder="Nota…" maxlength="120" onchange="potCambiar('${esc(f.usuario)}','nt',this.value)"></td>
+      <td data-l=""><button class="btn btn-primary btn-sm" style="margin-bottom:4px;" onclick="potChat('${esc(f.usuario)}')">💬 Escribir</button><br>${f.alCrm ? `<span class="text-muted" style="font-size:12px;">✓ En el CRM${f.crmNumero ? ' · #' + esc(f.crmNumero) : ''}</span>` : `<button class="btn btn-secondary btn-sm" onclick="potAlCrm('${esc(f.usuario)}', this)">Pasar al CRM</button>`}</td></tr>`).join('')}</tbody></table>` : '<div class="empty-state"><p>No hay personas con estos filtros.</p></div>';
   $('potMas').style.display = l.length > pag * POR_PAG ? '' : 'none';
 }
 window.potFiltrar = function () { pag = 1; pintar(); };
 window.potMas = function () { pag++; pintar(); };
+// Un cambio por campo y persona viaja de a UNO: si se edita mientras el anterior sigue en camino, no se manda en paralelo (el servidor podía recibir
+// primero el nuevo y después el viejo, y quedaba el viejo): se espera a que termine y se manda solo lo último escrito.
 async function guardarOp(usuario, campo) {
   const o = opDe(usuario, campo); if (!o) return;
-  const mi = o.seq = ++seq; o.estado = 'pend'; o.error = ''; pintarFila(usuario);
-  anotarPendiente(usuario, campo, o.valor);   // por si la página se recarga o se corta la conexión antes de la respuesta: se reenvía solo
+  if (o.enVuelo) { o.sucio = true; o.estado = 'pend'; o.error = ''; pintarFila(usuario); return; }
+  o.enVuelo = true; o.sucio = false; o.estado = 'pend'; o.error = '';
+  const enviado = o.valor, mi = o.seq = ++seq; pintarFila(usuario);
+  anotarPendiente(usuario, campo, enviado);   // por si la página se recarga o se corta la conexión antes de la respuesta (las NOTAS no se reenvían solas: ver reenviarPendientes)
   try {
-    const r = await actualizarPotencial({ usuario, [campo]: o.valor, ...(o.desde ? { desde: o.desde } : {}) });
-    if (opDe(usuario, campo)?.seq !== mi) return;                   // llegó una respuesta vieja: ya hay un cambio más nuevo en curso
+    const r = await actualizarPotencial({ usuario, [campo]: enviado, ...(o.desde ? { desde: o.desde } : {}) });
+    o.enVuelo = false;
+    if (opDe(usuario, campo) !== o) return;
+    if (o.sucio || o.valor !== enviado) return guardarOp(usuario, campo);   // se editó mientras viajaba: ahora sale lo último, después de esta respuesta
+    // «Guardado» solo si el servidor confirma EXACTAMENTE lo enviado; si devolvió otra cosa, no se da por guardado y el borrador queda.
+    if (campo === 'nt' && r?.item && String(r.item.nota || '') !== String(enviado)) { o.estado = 'fallo'; o.error = 'el servidor guardó otra versión de la nota (' + String(r.item.nota || '').slice(0, 40) + '…). Tu texto sigue acá: tocá «Reintentar».'; quitarPendiente(usuario, campo); pintarFila(usuario); aviso('La nota NO quedó confirmada tal cual la escribiste. Tu texto sigue en la fila.', true); return; }
     ops.delete(usuario + '|' + campo); quitarPendiente(usuario, campo);
     // Se anota lo confirmado en este dispositivo: si la lista, al recargar, no lo muestra, se repara solo (ver potenciales-sync.js).
-    if (campo === 'es' && r?.item) { if (r.item.seguimiento === o.valor) anotarConfirmado(usuario, o.valor, r.item.confirmadoEn); else { const c = leerConfirmados(); delete c[usuario]; guardarConfirmados(c); } }
+    if (campo === 'es' && r?.item) { if (r.item.seguimiento === enviado) anotarConfirmado(usuario, enviado, r.item.confirmadoEn); else { const c = leerConfirmados(); delete c[usuario]; guardarConfirmados(c); } }
+    if (campo === 'nt' && r?.item) anotarNotaConfirmada(usuario, r.item.nota, r.item.notaEn);
     const i = items.findIndex(x => x.usuario === usuario);
     if (i >= 0 && r?.item) items[i] = { ...items[i], ...r.item };   // lo que vale es lo que confirmó el servidor (aplica a TODOS los orígenes de la persona)
     pintarFila(usuario); aviso('Guardado y confirmado.');
   } catch (e) {
-    if (opDe(usuario, campo)?.seq !== mi) return;
+    o.enVuelo = false;
+    if (opDe(usuario, campo) !== o) return;
     if (e && e.status) quitarPendiente(usuario, campo);   // el servidor RESPONDIÓ con un error: se le muestra a la persona, no se reenvía solo
-    o.estado = 'fallo'; o.error = (e && e.message) || 'sin conexión';
-    pintarFila(usuario); aviso('No se pudo guardar: ese cambio NO quedó registrado. Usá «Reintentar» en la fila.', true);
+    o.estado = 'fallo'; o.error = (e && e.message) || 'sin conexión';   // el borrador queda en la fila (valorMostrado lo sigue mostrando)
+    pintarFila(usuario); aviso('No se pudo guardar: ese cambio NO quedó registrado. Tu texto sigue en la fila: usá «Reintentar».', true);
   }
 }
 window.potCambiar = function (usuario, campo, valor) {
   const f = items.find(x => x.usuario === usuario); if (!f) return;
-  const previo = campo === 'es' ? f.seguimiento : f.nota;
-  ops.set(usuario + '|' + campo, { campo, valor, previo, estado: 'pend', error: '', seq: 0 });
+  const k = usuario + '|' + campo, ex = ops.get(k);
+  if (ex) { ex.valor = valor; ex.estado = 'pend'; ex.error = ''; }   // hay un cambio en vuelo o con error: se actualiza el MISMO borrador (no se pierde el estado de envío)
+  else ops.set(k, { campo, valor, previo: campo === 'es' ? f.seguimiento : f.nota, estado: 'pend', error: '', seq: 0 });
   guardarOp(usuario, campo);
 };
 window.potReintentar = function (usuario, campo) { guardarOp(usuario, campo); };
 window.potAlCrm = async function (usuario, btn) {
   btn.disabled = true;
-  try { const r = await potencialAlCrm(usuario); const f = items.find(x => x.usuario === usuario); if (f) f.alCrm = true; aviso(r.yaEstaba ? 'Ya estaba en el CRM.' : 'Listo: quedó en el tablero principal del CRM (columna "potencial") con la etiqueta Potencial cliente.'); pintar(); }
+  // El estado anterior se conserva hasta que el servidor confirme: «✓ En el CRM» aparece SOLO con la ficha real que devuelve el servidor (id y número);
+  // si falla, el botón vuelve a estar disponible y no se marca nada.
+  try {
+    const r = await potencialAlCrm(usuario); const fi = r && r.ficha;
+    if (!fi || !fi.id) throw new Error('El servidor no devolvió la ficha del CRM: no se marcó como pasada.');
+    const f = items.find(x => x.usuario === usuario); if (f) { f.alCrm = true; f.crmId = fi.id; f.crmNumero = fi.numero; }
+    if (window.leadsInvalidarCache) window.leadsInvalidarCache();   // el tablero del CRM vuelve a leer la lista (si no, seguía mostrando la copia de antes)
+    aviso((r.yaEstaba ? 'Ya existía en el CRM' : 'Listo: quedó en el CRM') + ` como lead ${fi.numero ? '#' + fi.numero + ' ' : ''}«${fi.nombre || usuario}» (columna ${fi.columna || 'potencial'}). Buscala en CRM Leads por ${fi.numero ? '#' + fi.numero + ', ' : ''}nombre o @${fi.instagram || usuario}.`);
+    pintar();
+  }
   catch (e) { btn.disabled = false; aviso(e.message || 'No se pudo pasar al CRM.', true); }
 };
 
@@ -135,13 +155,21 @@ const sanados = new Set();
 // Cambios que se mandaron y nunca llegaron a confirmarse (recarga a mitad de camino, corte de conexión): se reenvían al abrir la lista.
 function reenviarPendientes() {
   const lista = pendientesParaReenviar(leerPendientes(), Date.now(), (u, c) => !!opDe(u, c));
-  let n = 0;
+  let n = 0, nNotas = 0;
   for (const p of lista) {
     if (!items.some(f => f.usuario === p.usuario)) { quitarPendiente(p.usuario, p.campo); continue; }
+    if (p.campo === 'nt') {   // una NOTA que no llegó a confirmarse NO se vuelve a mandar sola (podría pisar una edición más nueva): queda como borrador para decidir
+      const f = items.find(x => x.usuario === p.usuario);
+      if ((f.nota || '') === p.valor) { quitarPendiente(p.usuario, p.campo); continue; }
+      const mas = (Number(f.notaEn) || 0) > p.t;
+      ops.set(p.usuario + '|nt', { campo: 'nt', valor: p.valor, previo: f.nota, estado: 'fallo', seq: 0, error: mas ? 'hay una nota más nueva guardada; este borrador anterior NO se envió. Tocá «Reintentar» solo si querés reemplazarla.' : 'no llegó a confirmarse antes de recargar. Revisá el texto y tocá «Reintentar».' });
+      nNotas++; continue;
+    }
     n++; ops.set(p.usuario + '|' + p.campo, { campo: p.campo, valor: p.valor, previo: null, estado: 'pend', error: '', seq: 0 });
     guardarOp(p.usuario, p.campo);
   }
   if (n) aviso(`${n} cambio${n > 1 ? 's' : ''} no llegó${n > 1 ? 'ron' : ''} a confirmarse antes de recargar: se está${n > 1 ? 'n' : ''} reenviando…`, true);
+  if (nNotas) { aviso(`${nNotas} nota${nNotas > 1 ? 's' : ''} no llegó${nNotas > 1 ? 'ron' : ''} a confirmarse antes de recargar: quedó${nNotas > 1 ? 'ron' : ''} como borrador en la fila (con «Reintentar»). No se reenvía sola.`, true); pintar(); }
 }
 
 function repararNoReflejados() {
@@ -161,7 +189,7 @@ function repararNoReflejados() {
 window.cargarPotenciales = async function (forzar) {
   if (cargado && !forzar) { pintar(); return; }
   if (!cargado) $('potTabla').innerHTML = '<p class="text-muted text-sm">Cargando…</p>';
-  try { const d = await getPotenciales(); items = d.items || []; semanas = d.semanas || []; cargado = true; if (!forzar) pag = 1; pintar(); pintarSemanas(); aviso(''); const n = $('crmRedesConteo'); if (n) n.textContent = ` (${d.personas || items.length})`; reenviarPendientes(); repararNoReflejados(); if (d.sinEtapa > 0) completarEnSegundoPlano(); }
+  try { const d = await getPotenciales(); items = d.items || []; limpiarNotasConfirmadas(items); semanas = d.semanas || []; cargado = true; if (!forzar) pag = 1; pintar(); pintarSemanas(); aviso(''); const n = $('crmRedesConteo'); if (n) n.textContent = ` (${d.personas || items.length})`; reenviarPendientes(); repararNoReflejados(); if (d.sinEtapa > 0) completarEnSegundoPlano(); }
   catch (e) {
     // Sin conexión (o error): NO se muestra una copia vieja como si estuviera al día. Si ya había una lista en pantalla, se la deja marcada como no confirmada.
     if (cargado) aviso('Sin conexión: lo que ves puede estar desactualizado y los cambios sin confirmar no se guardaron. Se actualiza solo al volver la conexión.', true);

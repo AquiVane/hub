@@ -1,6 +1,6 @@
 // CRM → «Prospección Pymes» (27/12/2026, pedido de Vaneh): empresas de LatAm de ~30–70 empleados a las que se les ofrece sistemas de gestión con IA,
 // automatización, capacitación y marketing digital/SEO/GEO. Independiente de «Prospección» (negocios chicos) y de Euforia. NUNCA manda mensajes: todo es dato que se anota.
-import { getPymes, getPyme, crearPyme, guardarPyme, eventoPyme, contactoPyme, quitarContactoPyme, getEquipo } from './data.js?v=65';
+import { getPymes, getPyme, crearPyme, guardarPyme, eventoPyme, contactoPyme, quitarContactoPyme, getEquipo } from './data.js?v=67';
 
 const esc = t => String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const $ = id => document.getElementById(id);
