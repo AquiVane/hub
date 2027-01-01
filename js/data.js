@@ -33,7 +33,14 @@ async function rawApi(method, path, body = null, base = undefined) {
   opts.signal = controller.signal;
   let res;
   try {
-    res = await fetch(WORKER_URL + path, opts);
+    try { res = await fetch(WORKER_URL + path, opts); }
+    catch (e0) {
+      // Un corte de red pasajero («Failed to fetch») en una LECTURA se reintenta una vez: leer es seguro, no duplica nada. Las escrituras NO se reintentan acá
+      // (las maneja la cola offline) y un pedido que se colgó (AbortError) tampoco.
+      if (method !== 'GET' || e0.name === 'AbortError') throw e0;
+      await new Promise(r => setTimeout(r, 900));
+      res = await fetch(WORKER_URL + path, opts);
+    }
     // Un 401 puede ser pasajero (la sesión recién creada todavía no llegó a todos los servidores): se reintenta una vez
     // antes de darla por vencida.
     if (res.status === 401 && !/^\/auth\//.test(path)) {
@@ -44,6 +51,7 @@ async function rawApi(method, path, body = null, base = undefined) {
     // isNet: falló la red (no una respuesta de error del servidor) -- lo usa
     // offline.js para decidir si muestra lo guardado / deja el cambio en cola.
     const err = e.name === 'AbortError' ? new Error(`Se colgó el pedido a ${path} (más de 20s sin respuesta).`) : e;
+    if (e.name !== 'AbortError' && /failed to fetch|load failed|networkerror/i.test(String(e.message))) err.message = 'No se pudo conectar con el servidor (falló la conexión). Probá de nuevo en unos segundos.';
     err.isNet = true;
     throw err;
   } finally {
@@ -1135,6 +1143,10 @@ export async function waArchivo(mediaId) {   // archivo que mandó la persona (s
   return r.blob();
 }
 export async function eventoLead(id, body) { if (DEMO_MODE) return { ok: true }; return rawApi('POST', `/admin/leads/${encodeURIComponent(id)}/evento`, body); }
+export async function getLeadsCola(q = {}) { if (DEMO_MODE) return { items: [], sinAccion: [], totales: {} }; const p = new URLSearchParams(); Object.entries(q).forEach(([k, v]) => { if (v) p.set(k, v); }); return rawApi('GET', '/admin/leads/cola' + (p.toString() ? '?' + p : '')); }
+export async function getEmbudoCompleto(q = {}) { if (DEMO_MODE) return { hitos: {}, eventos: {}, conversion: {}, brechas: {} }; return rawApi('GET', '/admin/leads/embudo-completo?' + new URLSearchParams(Object.fromEntries(Object.entries(q).filter(([, v]) => v)))); }
+export async function getLeadsConfig() { if (DEMO_MODE) return { revisionPresupuestoDias: [2, 7] }; return rawApi('GET', '/admin/leads/config'); }
+export async function setLeadsConfig(c) { return rawApi('PUT', '/admin/leads/config', c); }
 export async function getLeadsHoy() { if (DEMO_MODE) return { items: [], total: 0 }; return rawApi('GET', '/admin/leads/hoy'); }
 export async function getEmbudoLeads(desde, hasta) { if (DEMO_MODE) return { hitos: {} }; return rawApi('GET', '/admin/leads/embudo?' + new URLSearchParams({ ...(desde ? { desde } : {}), ...(hasta ? { hasta } : {}) })); }
 
