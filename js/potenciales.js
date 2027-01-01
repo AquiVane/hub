@@ -88,7 +88,7 @@ function pintar() {
       <td data-l="Último contacto" style="font-size:12px;white-space:nowrap;">${esc(f.ultimoContacto)}</td>
       <td data-l="Seguimiento" data-pu="${esc(f.usuario)}"><select class="form-control" style="font-size:12px;padding:4px 6px;" onchange="potCambiar('${esc(f.usuario)}','es',this.value)">${SEGUIMIENTO.map(([v, t]) => `<option value="${v}"${valorMostrado(f, 'es') === v ? ' selected' : ''}>${t}</option>`).join('')}</select><div class="pot-est-caja">${estadoHtml(f)}</div></td>
       <td data-l="Nota"><input class="form-control" style="font-size:12px;padding:4px 6px;min-width:150px;" value="${esc(valorMostrado(f, 'nt'))}" placeholder="Nota…" maxlength="120" onchange="potCambiar('${esc(f.usuario)}','nt',this.value)"></td>
-      <td data-l=""><button class="btn btn-primary btn-sm" style="margin-bottom:4px;" onclick="potChat('${esc(f.usuario)}')">💬 Escribir</button><br>${f.alCrm ? '<span class="text-muted" style="font-size:12px;">✓ En el CRM</span>' : `<button class="btn btn-secondary btn-sm" onclick="potAlCrm('${esc(f.usuario)}', this)">Pasar al CRM</button>`}</td></tr>`).join('')}</tbody></table>` : '<div class="empty-state"><p>No hay personas con estos filtros.</p></div>';
+      <td data-l=""><button class="btn btn-primary btn-sm" style="margin-bottom:4px;" onclick="potChat('${esc(f.usuario)}')">💬 Escribir</button><br>${f.alCrm ? `<span class="text-muted" style="font-size:12px;">✓ En el CRM${f.crmNumero ? ' · #' + esc(f.crmNumero) : ''}</span>` : `<button class="btn btn-secondary btn-sm" onclick="potAlCrm('${esc(f.usuario)}', this)">Pasar al CRM</button>`}</td></tr>`).join('')}</tbody></table>` : '<div class="empty-state"><p>No hay personas con estos filtros.</p></div>';
   $('potMas').style.display = l.length > pag * POR_PAG ? '' : 'none';
 }
 window.potFiltrar = function () { pag = 1; pintar(); };
@@ -133,7 +133,16 @@ window.potCambiar = function (usuario, campo, valor) {
 window.potReintentar = function (usuario, campo) { guardarOp(usuario, campo); };
 window.potAlCrm = async function (usuario, btn) {
   btn.disabled = true;
-  try { const r = await potencialAlCrm(usuario); const f = items.find(x => x.usuario === usuario); if (f) f.alCrm = true; aviso(r.yaEstaba ? 'Ya estaba en el CRM.' : 'Listo: quedó en el tablero principal del CRM (columna "potencial") con la etiqueta Potencial cliente.'); pintar(); }
+  // El estado anterior se conserva hasta que el servidor confirme: «✓ En el CRM» aparece SOLO con la ficha real que devuelve el servidor (id y número);
+  // si falla, el botón vuelve a estar disponible y no se marca nada.
+  try {
+    const r = await potencialAlCrm(usuario); const fi = r && r.ficha;
+    if (!fi || !fi.id) throw new Error('El servidor no devolvió la ficha del CRM: no se marcó como pasada.');
+    const f = items.find(x => x.usuario === usuario); if (f) { f.alCrm = true; f.crmId = fi.id; f.crmNumero = fi.numero; }
+    if (window.leadsInvalidarCache) window.leadsInvalidarCache();   // el tablero del CRM vuelve a leer la lista (si no, seguía mostrando la copia de antes)
+    aviso((r.yaEstaba ? 'Ya existía en el CRM' : 'Listo: quedó en el CRM') + ` como lead ${fi.numero ? '#' + fi.numero + ' ' : ''}«${fi.nombre || usuario}» (columna ${fi.columna || 'potencial'}). Buscala en CRM Leads por ${fi.numero ? '#' + fi.numero + ', ' : ''}nombre o @${fi.instagram || usuario}.`);
+    pintar();
+  }
   catch (e) { btn.disabled = false; aviso(e.message || 'No se pudo pasar al CRM.', true); }
 };
 
