@@ -64,3 +64,18 @@ test('cola de salida: lo anotado hace más de 24 h se descarta', () => {
   const ls = memoria(); anotarPendiente('vieja_demo', 'nt', 'z', T0 - VIGENCIA_MS - 1, ls);
   assert.deepEqual(pendientesParaReenviar(leerPendientes(ls), T0), []);
 });
+
+// ── Notas confirmadas (29/12/2026) ──
+import { anotarNotaConfirmada, leerNotasConfirmadas, notaVisible, limpiarNotasConfirmadas } from '../js/potenciales-sync.js';
+const memLS = () => { const m = new Map(); return { getItem: k => m.get(k) ?? null, setItem: (k, v) => m.set(k, v) }; };
+test('notaVisible: la lista atrasada (vacía o con la versión anterior) no tapa una nota ya confirmada; una edición más nueva sí gana; sin anotación, lo de la lista', () => {
+  const ls = memLS(), T = 1_000_000;
+  anotarNotaConfirmada('ana', 'segunda', 5000, T, ls); const c = leerNotasConfirmadas(ls).ana;
+  assert.equal(notaVisible({ nota: '', notaEn: 0 }, c, T), 'segunda', 'lista vacía por demora');
+  assert.equal(notaVisible({ nota: 'primera', notaEn: 3000 }, c, T), 'segunda', 'lista con la versión anterior');
+  assert.equal(notaVisible({ nota: 'segunda', notaEn: 5000 }, c, T), 'segunda');
+  assert.equal(notaVisible({ nota: 'otra persona la editó', notaEn: 9000 }, c, T), 'otra persona la editó', 'lo más nuevo gana');
+  assert.equal(notaVisible({ nota: 'x', notaEn: 0 }, undefined, T), 'x'); assert.equal(notaVisible({ nota: 'viejo', notaEn: 0 }, c, T + VIGENCIA_MS + 1), 'viejo', 'vencida: ya no se insiste');
+  anotarNotaConfirmada('beto', '', 6000, T, ls); assert.equal(notaVisible({ nota: 'borrada hace un rato', notaEn: 2000 }, leerNotasConfirmadas(ls).beto, T), '', 'una nota borrada también se respeta');
+  const quedan = limpiarNotasConfirmadas([{ usuario: 'ana', nota: 'segunda', notaEn: 5000 }, { usuario: 'beto', nota: 'borrada hace un rato', notaEn: 2000 }], T, ls); assert.deepEqual(Object.keys(quedan), ['beto'], 'ya reflejada → se descarta; atrasada → se conserva');
+});
