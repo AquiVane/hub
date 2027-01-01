@@ -2404,22 +2404,22 @@ function bancoRowHtml(c) {
   return `
     <tr data-id="${c.id}" onclick="openContenidoModalById('${c.id}')" style="cursor:pointer;" class="banco-row">
       <td><input type="date" value="${c.fechaPub||''}" class="banco-date-input" onclick="event.stopPropagation()" onchange="bancoUpdateFecha('${c.id}', this.value)" style="border:none;background:transparent;font-size:12px;color:var(--text);cursor:pointer;width:120px;"></td>
-      <td style="font-weight:500;min-width:160px;">${escapeHtml(c.titulo)}${remixProgresoHtml(c)}</td>
+      <td class="col-num">${c.numero ? '#' + c.numero : ''}</td>
+      <td class="col-tit" style="font-weight:500;min-width:140px;">${escapeHtml(c.titulo)}${remixProgresoHtml(c)}</td>
       <td>${pautaBadge(c)}</td>
-      <td>${(c.plataformas||[]).map(p => platBadge(p)).join(' ')}</td>
+      <td><div class="plat-pila">${(c.plataformas||[]).map(p => platBadge(p, true)).join('')}</div></td>
       <td onclick="event.stopPropagation()">
         <select class="banco-estado-select" onchange="bancoUpdateEstado('${c.id}', this.value)" style="border:none;background:transparent;font-size:12px;color:var(--text);cursor:pointer;font-weight:600;">
           ${opcionesEstado(tipoDe(c), c.estado)}
         </select>
       </td>
-      <td style="font-size:12px;">${Array.isArray(c.formato)?c.formato.join(', '):(c.formato||'')}</td>
-      <td style="font-size:12px;">${c.eje||''}</td>
+      <td style="font-size:12px;">${escapeHtml(_ubicDe(c).join(', '))}</td>
       <td>${firstLink(c.linkDrive) ? `<a class="drive-link" href="${firstLink(c.linkDrive)}" target="_blank" onclick="event.stopPropagation()" aria-label="Abrir la pieza terminada" data-vp="${escapeHtml(firstLink(c.linkDrive))}">↗</a>` : ''}</td>
-      <td class="text-sm text-muted" style="max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(c.notas||'')}</td>
-      <td onclick="event.stopPropagation()" style="white-space:nowrap;">
+      <td class="text-sm text-muted col-notas" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(c.notas||'')}</td>
+      <td class="banco-acciones" onclick="event.stopPropagation()" style="white-space:nowrap;">
         ${c.estado === 'En revisión' ? `
-          <button class="btn btn-sm" style="background:#10b981;color:#fff;border:none;padding:3px 8px;" onclick="aprobarContenido('${c.id}')">✓</button>
-          <button class="btn btn-sm" style="background:#ef4444;color:#fff;border:none;padding:3px 8px;" onclick="rechazarContenido('${c.id}')">✗</button>
+          <button class="btn btn-sm" style="background:#10b981;color:#fff;border:none;padding:3px 8px;" onclick="aprobarContenido('${c.id}')" title="Aprobar" aria-label="Aprobar">✓</button>
+          <button class="btn btn-sm" style="background:#ef4444;color:#fff;border:none;padding:3px 8px;" onclick="rechazarContenido('${c.id}')" title="Rechazar" aria-label="Rechazar">✗</button>
         ` : ''}
       </td>
     </tr>
@@ -2453,9 +2453,9 @@ function bancoMesGroupHtml(label, items, abierto) {
       <div class="banco-table-desktop">
         <p class="table-scroll-hint">← deslizá para ver más →</p>
         <div class="table-wrapper table-scroll-wrap">
-          <table class="data-table">
+          <table class="data-table banco-tabla">
             <thead>
-              <tr><th>Fecha pub.</th><th>Título</th><th>Pauta</th><th>Plataforma</th><th>Estado</th><th>Formato</th><th>Eje</th><th>Drive</th><th>Notas</th><th></th></tr>
+              <tr><th>${thFiltro('fecha','Fecha pub.')}</th><th class="col-num" title="Número de contenido">N°</th><th>Título</th><th>${thFiltro('pauta','Pauta')}</th><th title="Plataforma">${thFiltro('plat','PL','Plataforma')}</th><th>${thFiltro('estado','Estado')}</th><th>${thFiltro('ubic','Ubicación')}</th><th>Drive</th><th>Notas</th><th class="banco-acciones">Aprobar</th></tr>
             </thead>
             <tbody>${items.map(bancoRowHtml).join('')}</tbody>
           </table>
@@ -2470,6 +2470,45 @@ function matchPautaFilter(c) {
   if (pautaFiltroSel === 'organico') return p === 'organico' || p === 'dark-organico';
   return p === 'dark' || p === 'dark-organico';
 }
+
+// ── Filtros desde el encabezado de la tabla del banco (como las flechitas de una planilla) ─────────────────────────────────────────────────────────
+// Usan EXACTAMENTE los mismos filtros del panel de filtros (mismas variables, mismo render): no hay una lógica aparte. La flechita va ABAJO de la palabra
+// para no ensanchar la columna; se pinta de azul cuando esa columna está filtrando.
+const _colFiltroActivo = k => ({ fecha: !!(_bancoFiltroFechaDesde || _bancoFiltroFechaHasta), pauta: pautaFiltroSel !== 'organico', plat: _bancoFiltroPlataforma !== 'todas', estado: _filtroEstado !== 'pendientes', ubic: _filtroUbicacion !== 'todas' })[k];
+function thFiltro(k, txt, nombre) {
+  const on = _colFiltroActivo(k);
+  return `<span class="th-l">${txt}</span><button type="button" class="th-f${on ? ' on' : ''}" title="Filtrar ${escapeHtml((nombre || txt).toLowerCase())}" aria-label="Filtrar ${escapeHtml(nombre || txt)}" onclick="colFiltro(event,'${k}')">▾</button>`;
+}
+function _colOpciones(k) {
+  if (k === 'pauta') return { actual: pautaFiltroSel, ops: [['organico', 'Orgánico'], ['pauta', 'Pauta']], set: v => { pautaFiltroSel = v; } };
+  if (k === 'plat') return { actual: _bancoFiltroPlataforma, ops: [['todas', 'Todas'], ...BANCO_PLATAFORMAS.map(p => [p, p])], set: v => { _bancoFiltroPlataforma = v; } };
+  if (k === 'estado') return { actual: _filtroEstado, ops: [['pendientes', 'Pendientes (sin publicar)'], ['curso', 'En curso'], ['publicados', 'Publicados'], ['todos', 'Todos (con publicados)'], ...CONT_ESTADOS.map(e => [e, e])], set: v => { _filtroEstado = v; } };
+  if (k === 'ubic') return { actual: _filtroUbicacion, ops: [['todas', 'Todas'], ...ubicacionesDisponibles().map(u => [u, u])], set: v => { _filtroUbicacion = v; } };
+  return null;
+}
+function cerrarColFiltro() { const e = document.getElementById('col-filtro-pop'); if (e) e.remove(); document.removeEventListener('click', _colFiltroFuera, true); document.removeEventListener('keydown', _colFiltroEsc); }
+const _colFiltroFuera = e => { const pop = document.getElementById('col-filtro-pop'); if (pop && !pop.contains(e.target) && !e.target.closest('.th-f')) cerrarColFiltro(); };
+const _colFiltroEsc = e => { if (e.key === 'Escape') cerrarColFiltro(); };
+window.colFiltro = function (ev, k) {
+  ev.stopPropagation();
+  const ya = document.getElementById('col-filtro-pop'); const mismo = ya && ya.dataset.k === k; cerrarColFiltro(); if (mismo) return;
+  const pop = document.createElement('div'); pop.id = 'col-filtro-pop'; pop.dataset.k = k; pop.className = 'col-filtro-pop'; pop.setAttribute('role', 'dialog');
+  const aplicar = () => { cerrarColFiltro(); renderContTab(activeContTab); actualizarBotonFiltrosCont(); };
+  if (k === 'fecha') {
+    pop.innerHTML = `<label>Desde<input type="date" id="cf-desde" class="form-control" value="${_bancoFiltroFechaDesde}"></label><label>Hasta<input type="date" id="cf-hasta" class="form-control" value="${_bancoFiltroFechaHasta}"></label><div class="cfp-pie"><button type="button" class="btn btn-secondary btn-sm" id="cf-borrar">Borrar</button><button type="button" class="btn btn-primary btn-sm" id="cf-ok">Aplicar</button></div>`;
+    document.body.appendChild(pop);
+    pop.querySelector('#cf-ok').onclick = () => { _bancoFiltroFechaDesde = pop.querySelector('#cf-desde').value; _bancoFiltroFechaHasta = pop.querySelector('#cf-hasta').value; aplicar(); };
+    pop.querySelector('#cf-borrar').onclick = () => { _bancoFiltroFechaDesde = ''; _bancoFiltroFechaHasta = ''; aplicar(); };
+  } else {
+    const o = _colOpciones(k); if (!o) return;
+    pop.innerHTML = o.ops.map(([v, t]) => `<button type="button" class="cfp-op${v.toLowerCase() === String(o.actual).toLowerCase() ? ' sel' : ''}" data-v="${escapeHtml(v)}">${v.toLowerCase() === String(o.actual).toLowerCase() ? '✓ ' : ''}${escapeHtml(t)}</button>`).join('');
+    document.body.appendChild(pop);
+    pop.querySelectorAll('.cfp-op').forEach(b => { b.onclick = () => { o.set(b.dataset.v); aplicar(); }; });
+  }
+  const r = ev.currentTarget.getBoundingClientRect(), w = pop.offsetWidth;
+  pop.style.top = Math.min(r.bottom + 4 + window.scrollY, window.scrollY + window.innerHeight - 60) + 'px'; pop.style.left = Math.max(8, Math.min(r.left + window.scrollX, window.scrollX + window.innerWidth - w - 8)) + 'px';
+  setTimeout(() => { document.addEventListener('click', _colFiltroFuera, true); document.addEventListener('keydown', _colFiltroEsc); }, 0);
+};
 
 function renderBancoContenidos(container) {
   const activos = STATE.contenidos.filter(c => !c.archivado).filter(matchPautaFilter)
@@ -8465,11 +8504,14 @@ function statusDot(estado) {
   return `<span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${statusColor(estado)};border:1.5px solid white;"></span>`;
 }
 
-function platBadge(plat) {
+function platBadge(plat, corto) {
   if (!plat) return '';
   const map = { Instagram:'plat-ig', Facebook:'plat-fb', LinkedIn:'plat-li', Twitter:'plat-tw' };
-  const abbr = { Instagram:'IG', Facebook:'FB', LinkedIn:'LI', Twitter:'TW' };
-  return `<span class="plat-badge ${map[plat]||''}">${abbr[plat]||(plat.slice(0,2).toUpperCase())} · ${plat}</span>`;
+  const abbr = { Instagram:'IG', Facebook:'FB', LinkedIn:'LI', Twitter:'TW', TikTok:'TT', YouTube:'YT', Pinterest:'PI' };
+  const sigla = abbr[plat] || plat.slice(0, 2).toUpperCase();
+  // corto: solo la sigla con su color (tabla del banco, donde la palabra entera ocupa demasiado); el nombre completo queda en el tooltip y para lectores de pantalla.
+  if (corto) return `<span class="plat-badge ${map[plat]||''}" title="${escapeHtml(plat)}" aria-label="${escapeHtml(plat)}">${sigla}</span>`;
+  return `<span class="plat-badge ${map[plat]||''}">${sigla} · ${plat}</span>`;
 }
 
 function platIcon(plat) {

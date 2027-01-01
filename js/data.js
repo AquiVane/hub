@@ -1,4 +1,5 @@
 import { WORKER_URL, DEMO_MODE } from './firebase.js';
+import { asegurarNumerosContenidos } from './numeracion-contenidos.js?v=1';
 import { getSessionToken } from './auth.js';
 import * as offline from './offline.js?v=21';
 
@@ -9,6 +10,7 @@ import * as offline from './offline.js?v=21';
 // nunca resuelve y toda la pantalla queda trabada en "Cargando..." sin
 // ningún error ni forma de reintentar.
 async function rawApi(method, path, body = null, base = undefined) {
+  if (method === 'POST' && Array.isArray(body) && /^\/data\/(?!_personal\/)[^/]+\/contenidos$/.test(path)) asegurarNumerosContenidos(body);
   const opts = {
     method,
     headers: {
@@ -84,6 +86,7 @@ function avisarSesionVencida() {
 // cambios en cola cuando no hay internet; con internet se comporta igual que antes.
 offline.configure(rawApi);
 async function api(method, path, body = null) {
+  if (method === 'POST' && Array.isArray(body) && /^\/data\/(?!_personal\/)[^/]+\/contenidos$/.test(path)) asegurarNumerosContenidos(body);   // todo contenido que se guarda lleva su número
   return offline.wrap(method, path, body, () => rawApi(method, path, body));
 }
 
