@@ -1,5 +1,10 @@
 # HANDOFF — hub (frontend, Marketing Hub de COSMART)
 
+## 05/12/2026 — «Inventario COSMART» y «Mapa de productos» al día (sin cambios de código en este repo)
+- Ambos documentos viven en el KV del worker y se publican desde `cosmart-workers` (`clientes/cosmart/inventario` y `mapa-productos`, workflows `publicar-inventario.yml` y `publicar-mapa.yml`). El 05/12 se actualizaron con lo hecho de octubre a diciembre (mentorías, ebook de apps, Bitácora, Emprendedores/Profesionales, Estrategia por perfil, módulos nuevos del Hub, etc.) y se publicaron. Detalle y límites (embudos y canvas sin rehacer) en el HANDOFF de `cosmart-workers`, misma fecha.
+
+## 11/12/2026 (tarde) — Google Ads: panel rediseñado + vista del cliente (rama `claude/google-ads-rediseno-cliente`, NO mergear antes de desplegar `marketing-hub` de la misma rama en cosmart-workers, y solo con OK de Vaneh)
+
 ## 28/12/2026 — Landing informativa «Hub por dentro» (`hub-por-dentro.html`) — EN RAMA `claude/lucid-noether-pgjf9t`, falta mergear a `main` para que se despliegue
 - **Qué es:** página para mandar a empresas/pymes/agencias: recorre TODO el Hub con capturas reales en mockups (compu, notebook, tablet; celular superpuesto), con ficha por módulo (qué es, para qué sirve, por qué, tiempo que ahorra, beneficio), panel del cliente, 10 recaudos de seguridad, los dos servicios (desarrollo de un sistema propio a medida / capacitación del equipo, Método 4D), FAQ y botón «Agendar una llamada» → `training.cosmart.com.ar/agenda-tu-llamada`. **No vende el Hub**: lo ofrece como muestra (solo una línea aparte dice que agencias/emprendedores pueden usar el propio Hub).
 - **Archivos:** `hub-por-dentro.html` (HTML+CSS+JS inline, sin build) e `img-por-dentro/` (31 webp + logo). Visual según el AI Operating System de COSMART: Inter, fondo `#060F22` con luces, tarjetas de vidrio, degradado solo en la palabra clave. Mobile sin scroll horizontal en ningún bloque (regla de Vaneh: JAMÁS); celulares superpuestos a la pantalla grande para ahorrar scroll.
