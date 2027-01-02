@@ -1,4 +1,5 @@
 import { requireAuth, logoutUser, changePassword } from './auth.js';
+import { importarSeguro } from './importar-seguro.js?v=1';
 import { montarConectorClaude } from './claude-conector.js?v=1';
 import { montarEstadisticas } from './estadisticas.js?v=5';
 import { renderTranscriptor } from './transcriptor.js?v=6';
@@ -9495,8 +9496,8 @@ async function renderCrmSeccion(container) {
   container.innerHTML = tabs + '<div id="crm-cuerpo"></div>';
   const cuerpo = document.getElementById('crm-cuerpo');
   if (conProspeccion && (_crmTab === 'prospeccion' || _crmTab === 'postulaciones')) {
-    try { const post = _crmTab === 'postulaciones'; const m = await import(post ? './postulaciones.js?v=4' : './busquedas.js?v=4'); if (currentSection === 'crm') await (post ? m.montarPostulaciones : m.montarBusquedas)(cuerpo, clientId); }
-    catch (e) { cuerpo.innerHTML = '<div class="crm-vacio">No se pudo cargar la Prospección. <button class="btn btn-secondary btn-sm" onclick="crmTab(window._crmTabActual)">Reintentar</button></div>'; }
+    try { const post = _crmTab === 'postulaciones'; const m = await importarSeguro(q => post ? import(`./postulaciones.js?v=4${q}`) : import(`./busquedas.js?v=4${q}`)); if (currentSection === 'crm') await (post ? m.montarPostulaciones : m.montarBusquedas)(cuerpo, clientId); }
+    catch (e) { console.warn('Prospección: no se pudo cargar', e); cuerpo.innerHTML = '<div class="crm-vacio">No se pudo cargar la Prospección. <button class="btn btn-secondary btn-sm" onclick="crmTab(window._crmTabActual)">Reintentar</button></div>'; }
     return;
   }
   if (!STATE.leads) {
