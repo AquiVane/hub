@@ -4,7 +4,7 @@
 // instagram-clientes.js). Solo lectura. Aviso: Instagram no entrega la curva de retención, orígenes de visualizaciones ni vistas
 // de Facebook, por eso no están. Porcentaje de omisiones: menos de 50 % verde, 50 % o más rojo (pedido de Vaneh).
 import { getIgEstadisticas, getIgPublicaciones, getIgClientes, getIgClienteEstado, conectarIgCliente, desconectarIgCliente, getIgAppClientes, setIgAppClientes, getAdsConexiones, getAdsInsights, getAdsConfig, getGoogleAdsCuentas, getGoogleAdsInsights, setGoogleAdsCliente, getGoogleAdsCliente } from './data.js?v=67';
-import { cssGoogleAds, htmlGoogleAds } from './google-ads-panel.js?v=1';
+import { cssGoogleAds, htmlGoogleAds } from './google-ads-panel.js?v=2';
 
 const esc = s => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const fmt = n => (n == null || isNaN(n) ? '-' : Math.round(n).toLocaleString('es-AR'));
@@ -41,7 +41,7 @@ const CSS = `
 .est .est-nota{font-size:13px;color:#b9c6e4}
 .est h2{font-size:18px;margin:0;color:#fff}
 .est h3{font-size:15px;margin:0;color:#fff}
-.est svg.est-ch{width:100%;height:auto;display:block}
+.est svg.est-ch{width:100%;height:auto;max-height:260px;display:block}
 .est svg.est-ch text{fill:#b9c6e4;font-size:11px}
 .est .est-leg{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:#b9c6e4}
 .est .est-leg i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
