@@ -406,13 +406,14 @@ async function cargarNotificaciones() {
   // Lo que acabás de marcar como leído se respeta unos minutos aunque el servidor todavía devuelva la copia vieja (KV tarda en propagar).
   const _ahora = Date.now(); Object.keys(_leidasLocal).forEach(id => { if (_ahora - _leidasLocal[id] > 180000) delete _leidasLocal[id]; });
   _notifsCache.forEach(n => { if (_leidasLocal[n.id] && !n.leida) n.leida = true; });
+  pintarBadgeNotif();
+  if (!document.getElementById('notifDropdown')?.classList.contains('hidden')) renderNotifList();
+}
+// El número de la campanita se repinta APENAS se marca algo como leído (antes solo al terminar de releer del servidor: quedaba en «1» aunque ya la hubieras tocado).
+function pintarBadgeNotif() {
   const noLeidas = _notifsCache.filter(n => !n.leida).length;
   const badge = document.getElementById('notifBellBadge');
-  if (badge) {
-    badge.textContent = noLeidas > 9 ? '9+' : String(noLeidas);
-    badge.classList.toggle('hidden', noLeidas === 0);
-  }
-  if (!document.getElementById('notifDropdown')?.classList.contains('hidden')) renderNotifList();
+  if (badge) { badge.textContent = noLeidas > 9 ? '9+' : String(noLeidas); badge.classList.toggle('hidden', noLeidas === 0); }
 }
 
 function renderNotifList() {
@@ -460,14 +461,14 @@ if (!HOSTED) window.toggleLeidaNotif = async function(id, leida) {
   const n = _notifsCache.find(x => x.id === id);
   if (n) n.leida = leida;
   if (leida) _leidasLocal[id] = Date.now(); else delete _leidasLocal[id];
-  renderNotifList();
+  renderNotifList(); pintarBadgeNotif();
   try { await actualizarNotificacion(id, { leida }); } catch (e) {}
   cargarNotificaciones();
 };
 
 if (!HOSTED) window.recordarNotifDespues = async function(id) {
   _notifsCache = _notifsCache.filter(x => x.id !== id);
-  renderNotifList();
+  renderNotifList(); pintarBadgeNotif();
   try { await actualizarNotificacion(id, { oculta: true }); } catch (e) {}
   cargarNotificaciones();
 };
@@ -475,8 +476,8 @@ if (!HOSTED) window.recordarNotifDespues = async function(id) {
 if (!HOSTED) window.cambiarEstadoNotif = async function(id, estado) {
   if (!estado) return;
   const n = _notifsCache.find(x => x.id === id);
-  if (n) { n.estadoActual = estado; n.leida = true; }
-  renderNotifList();
+  if (n) { n.estadoActual = estado; n.leida = true; _leidasLocal[id] = Date.now(); }
+  renderNotifList(); pintarBadgeNotif();
   try { await actualizarNotificacion(id, { estado }); } catch (e) {}
   // Si el ítem cambiado es de la sección que se está viendo ahora mismo,
   // refresca para que el cambio se vea sin tener que navegar afuera y volver.
@@ -488,7 +489,7 @@ if (!HOSTED) window.cambiarEstadoNotif = async function(id, estado) {
 if (!HOSTED) window.marcarTodasNotifsLeidas = async function() {
   const noLeidas = _notifsCache.filter(n => !n.leida);
   noLeidas.forEach(n => { n.leida = true; _leidasLocal[n.id] = Date.now(); });
-  renderNotifList();
+  renderNotifList(); pintarBadgeNotif();
   // UN solo pedido (el servidor marca todas bajo cerrojo). Antes eran N pedidos en paralelo que se pisaban entre sí y quedaban sin marcar.
   try { await marcarTodasNotifsLeidasApi(); } catch (e) { noLeidas.forEach(n => delete _leidasLocal[n.id]); }
   cargarNotificaciones();
@@ -497,8 +498,16 @@ if (!HOSTED) window.marcarTodasNotifsLeidas = async function() {
 if (!HOSTED) window.abrirDesdeNotif = async function(id) {
   const n = _notifsCache.find(x => x.id === id);
   if (!n) return;
-  if (!n.leida) { n.leida = true; _leidasLocal[id] = Date.now(); actualizarNotificacion(id, { leida: true }).catch(() => {}); }
-  if (n.link) { window.location.href = n.link; return; }
+  let guardado = Promise.resolve();
+  if (!n.leida) {
+    n.leida = true; _leidasLocal[id] = Date.now(); pintarBadgeNotif(); renderNotifList();
+    guardado = actualizarNotificacion(id, { leida: true }).catch(() => {});
+  }
+  if (n.link) {
+    // Antes se navegaba enseguida y el navegador cancelaba el pedido que marca la notificación como leída: al volver seguía en «1». Se espera a que se guarde (máx. 2 s).
+    await Promise.race([guardado, new Promise(r => setTimeout(r, 2000))]);
+    window.location.href = n.link; return;
+  }
   document.getElementById('notifDropdown')?.classList.add('hidden');
 };
 
