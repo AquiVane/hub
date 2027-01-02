@@ -1022,6 +1022,12 @@ export async function setVentasPanelConfig(vertical, mes, parcial) {
   return api('PUT', `/admin/ventas-panel/config?vertical=${encodeURIComponent(vertical)}&mes=${encodeURIComponent(mes)}`, parcial);
 }
 
+// Alta manual de Hábitos BienSmart por transferencia (02/01/2027): core manda el mail con el link de registro y anota la venta
+export async function otorgarAccesoBienSmart(email, monto) {
+  if (DEMO_MODE) return { ok: true };
+  return api('POST', '/admin/ventas-panel/otorgar', { email, monto });
+}
+
 // ── Visitas de todos los sitios (12/11) ──
 export async function getVisitas(dias) {
   if (DEMO_MODE) return { ok: true, periodo_dias: dias, total: { visitas: 0, unicos: 0 }, sitios: [] };

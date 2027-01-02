@@ -730,6 +730,18 @@
             <div style="font-size:12px;color:var(--text-muted);" id="vpAcumuladoDetalle"></div>
           </div>
         </div>
+
+        <div class="card" style="margin-top:16px;max-width:600px;">
+          <div class="card-body">
+            <div style="font-weight:700;margin-bottom:4px;">Otorgar acceso · Hábitos BienSmart (transferencia)</div>
+            <p class="text-muted text-sm" style="margin:0 0 12px;">Cuando verifiques una transferencia, poné el mail que mandó la persona. Le llega solo el mail con el link para crear su cuenta.</p>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;">
+              <div style="flex:2 1 220px;min-width:0;"><label class="text-sm text-muted" for="otgEmail">Email de la persona</label><input type="email" id="otgEmail" class="form-control" placeholder="nombre@mail.com" autocomplete="off"></div>
+              <div style="flex:1 1 110px;min-width:0;"><label class="text-sm text-muted" for="otgMonto">Monto ($)</label><input type="number" id="otgMonto" class="form-control" min="0" step="1" value="12000"></div>
+              <button class="btn btn-primary" id="otgBtn" type="button" onclick="otorgarAccesoBienSmart()" style="flex:1 1 100%;">Otorgar acceso y enviar mail</button>
+            </div>
+          </div>
+        </div>
       </div>
 
       <!-- Procesos -->
@@ -3221,7 +3233,7 @@
   import { tsLead, masRecientePrimero } from '../js/leads-orden.js?v=1';
   import { valoresControles } from '../js/lead-seguimiento-form.js?v=1';
   import { montarConectorClaude } from '../js/claude-conector.js?v=1';
-  import { getAllClients, transcribirReel, usoTranscriptor, colaTranscripcion, descargarVideoReel, estadoColaTranscripcion, accionColaTranscripcion, traducirTexto, textoEnEspanol, espaciarOraciones, getGuiones, saveGuion, ordenarTexto, guionConEspacio, getListaTipo, saveListaTipo, reorderClients, createClient, createColaborador, getClientData, saveClientData, getTareas, saveTarea, saveTareasList, deleteTarea, getContenidos, saveContenido, deleteContenido, getCampanas, getColaboradores, getEquipo, updateColaborador, deleteColaborador, getInformes, aprobarInforme, desaprobarInforme, eliminarInforme, generarInformesManual, enviarResumenEquipoManual, previewResumenEquipo, getEmailStats, getEmailRegistro, getProcesos, saveProcesos, getAgencias, updateAgencia, getPrecioMP, setPrecioMP, getIdeas, saveIdea, deleteIdea, migrarIdeasContenidoPropias, getClaudeConfig, setClaudeApiKey, preguntarClaude, getIntegracionesChatGPT, crearIntegracionChatGPT, revocarIntegracionChatGPT, getCuentasPubAgencia, setCuentasPubAgencia, getWebhookConfig, setWebhookConfig, getLeads, saveLead, deleteLead, getRecursos, saveRecursos, getVerticalesAgencia, setVerticalesAgencia, getNotificaciones, actualizarNotificacion, marcarTodasNotifsLeidasApi, suscribirPush, desuscribirPush, probarPush, getChatMensajes, enviarMensajeChat, getChatNoLeidos, getEmkConfig, setEmkConfig, getAgenteEstado, agenteClaude, getVentasPanel, getNewsletterMetricas, getVentasPanelMeses, getVentasPanelConfig, setVentasPanelConfig, getAdsConexiones, conectarMetaAds, quitarConexionAds, getGoogleAdsClaves, crearGoogleAdsClave, revocarGoogleAdsClave, getGoogleAdsCuentas, getVisitas, eventoLead, getLeadsHoy, getEmbudoLeads } from '../js/data.js?v=67';
+  import { getAllClients, transcribirReel, usoTranscriptor, colaTranscripcion, descargarVideoReel, estadoColaTranscripcion, accionColaTranscripcion, traducirTexto, textoEnEspanol, espaciarOraciones, getGuiones, saveGuion, ordenarTexto, guionConEspacio, getListaTipo, saveListaTipo, reorderClients, createClient, createColaborador, getClientData, saveClientData, getTareas, saveTarea, saveTareasList, deleteTarea, getContenidos, saveContenido, deleteContenido, getCampanas, getColaboradores, getEquipo, updateColaborador, deleteColaborador, getInformes, aprobarInforme, desaprobarInforme, eliminarInforme, generarInformesManual, enviarResumenEquipoManual, previewResumenEquipo, getEmailStats, getEmailRegistro, getProcesos, saveProcesos, getAgencias, updateAgencia, getPrecioMP, setPrecioMP, getIdeas, saveIdea, deleteIdea, migrarIdeasContenidoPropias, getClaudeConfig, setClaudeApiKey, preguntarClaude, getIntegracionesChatGPT, crearIntegracionChatGPT, revocarIntegracionChatGPT, getCuentasPubAgencia, setCuentasPubAgencia, getWebhookConfig, setWebhookConfig, getLeads, saveLead, deleteLead, getRecursos, saveRecursos, getVerticalesAgencia, setVerticalesAgencia, getNotificaciones, actualizarNotificacion, marcarTodasNotifsLeidasApi, suscribirPush, desuscribirPush, probarPush, getChatMensajes, enviarMensajeChat, getChatNoLeidos, getEmkConfig, setEmkConfig, getAgenteEstado, agenteClaude, getVentasPanel, getNewsletterMetricas, getVentasPanelMeses, otorgarAccesoBienSmart as otorgarAccesoBienSmartApi, getVentasPanelConfig, setVentasPanelConfig, getAdsConexiones, conectarMetaAds, quitarConexionAds, getGoogleAdsClaves, crearGoogleAdsClave, revocarGoogleAdsClave, getGoogleAdsCuentas, getVisitas, eventoLead, getLeadsHoy, getEmbudoLeads } from '../js/data.js?v=67';
   import { armarScriptGoogleAds } from '../js/google-ads-script.js?v=1';
   import { DEMO_MODE, WORKER_URL } from '../js/firebase.js';
   import { ESTADOS_CONT, ESTADOS_EN_CURSO, tipoDe, estadosPara, normEstado, opcionesEstado, estadoColor } from '../js/estados.js?v=1';
@@ -10454,6 +10466,21 @@
   function vpFormatoMonto(v, moneda) {
     return (moneda === 'USD' ? 'USD ' : '$') + Number(v || 0).toLocaleString('es-AR');
   }
+
+  window.otorgarAccesoBienSmart = async function() {
+    const email = (document.getElementById('otgEmail').value || '').trim().toLowerCase();
+    const monto = Number(document.getElementById('otgMonto').value) || 0;
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { toastLeads('Escribí un email válido', true); return; }
+    if (!confirm('¿Otorgar acceso a Hábitos BienSmart a ' + email + '?\nSe le envía el mail con el link para crear su cuenta' + (monto > 0 ? ' y se anota la venta de $' + monto.toLocaleString('es-AR') + '.' : '.'))) return;
+    const btn = document.getElementById('otgBtn'); btn.disabled = true; btn.textContent = 'Enviando…';
+    try {
+      await otorgarAccesoBienSmartApi(email, monto);
+      toastLeads('Listo: le enviamos el mail a ' + email);
+      document.getElementById('otgEmail').value = '';
+      if (monto > 0) setTimeout(() => { try { cargarVentasPanel(); } catch (e) {} }, 800);
+    } catch (e) { toastLeads((e && e.message) || 'No se pudo otorgar el acceso', true); }
+    btn.disabled = false; btn.textContent = 'Otorgar acceso y enviar mail';
+  };
 
   window.cambiarVerticalVentasPanel = function(v) {
     _vpVertical = v;
