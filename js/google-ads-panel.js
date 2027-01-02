@@ -35,9 +35,9 @@ const CSS = `
 .gad-kpi .d .up{color:#4ade80}.gad-kpi .d .down{color:#ff8a8a}
 .gad-kpi .s{font-size:12px;color:#b9c6e4;margin-top:4px;line-height:1.35}
 .gad-sec{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:#091C47;border:1px solid #1A4DAA;border-radius:14px}
-.gad-sec div{padding:12px 16px;min-width:0}
-.gad-sec div+div{border-left:1px solid #1A4DAA}
-.gad-sec .l{font-size:12px;color:#b9c6e4}
+.gad-sec>div{padding:12px 16px;min-width:0}
+.gad-sec>div+div{border-left:1px solid #1A4DAA}
+.gad-sec .l{font-size:12px;font-weight:700;color:#b9c6e4;text-transform:uppercase;letter-spacing:.05em}
 .gad-sec .n{font-size:18px;font-weight:800;margin-top:2px}
 .gad-sec .s{font-size:11px;color:#8fa3cc;margin-top:2px}
 .gad-card{background:#091C47;border:1px solid #1A4DAA;border-radius:14px;padding:16px;min-width:0}
@@ -46,17 +46,32 @@ const CSS = `
 .gad-tabs{display:flex;gap:4px;flex-wrap:wrap}
 .gad-tabs button{background:none;border:0;border-bottom:2px solid transparent;color:#b9c6e4;font:inherit;font-size:13px;font-weight:700;padding:6px 8px;cursor:pointer}
 .gad-tabs button[aria-pressed="true"]{color:#fff;border-bottom-color:#E02020}
-.gad-ch{width:100%;height:auto;display:block}
-.gad-ch text{fill:#8fa3cc;font-size:11px;font-family:inherit}
-.gad-ch rect.b{fill:#2f63c9}
-.gad-ch rect.b:hover{fill:#6f9ef2}
-.gad-ch rect.top{fill:#E02020}
+.gad-bars{display:grid;grid-template-columns:44px minmax(0,1fr);grid-template-rows:200px auto;column-gap:10px;row-gap:6px}
+.gad-y{display:flex;flex-direction:column;justify-content:space-between;align-items:flex-end;font-size:11px;line-height:1;color:#8fa3cc;padding:0}
+.gad-y span{transform:translateY(-50%)}.gad-y span:first-child{transform:translateY(0)}.gad-y span:last-child{transform:translateY(0)}
+.gad-plot{position:relative;min-width:0}
+.gad-gl{position:absolute;left:0;right:0;height:0;border-top:1px dashed #1c3f8a;pointer-events:none}
+.gad-gl.cero{border-top:1px solid #2a56b5}
+.gad-cols{position:absolute;inset:0;display:flex;align-items:flex-end;gap:3px;padding:0 1px}
+.gad-bars.fino .gad-cols{gap:1px}
+.gad-col{position:relative;flex:1 1 0;min-width:0;height:100%;display:flex;align-items:flex-end;justify-content:center;max-width:34px}
+.gad-col b{display:block;width:100%;background:linear-gradient(180deg,#4d86ea,#2a56b5);border-radius:4px 4px 0 0;min-height:0;transition:filter .12s}
+.gad-col b.top{background:linear-gradient(180deg,#f04444,#E02020)}
+.gad-col:hover b{filter:brightness(1.3)}
+.gad-col::after{content:attr(data-tip);position:absolute;bottom:calc(100% + 6px);left:50%;transform:translateX(-50%);background:#060F22;color:#fff;border:1px solid #2a56b5;border-radius:8px;padding:5px 9px;font-size:12px;font-weight:700;white-space:nowrap;display:none;pointer-events:none;z-index:5}
+.gad-col:hover::after{display:block}
+.gad-col:nth-child(-n+4)::after{left:0;transform:none}
+.gad-col:nth-last-child(-n+4)::after{left:auto;right:0;transform:none}
+.gad-col:hover{z-index:6}
+.gad-cols:hover .gad-col:not(:hover) b{opacity:.75}
+.gad-x{grid-column:2;display:flex;justify-content:space-between;font-size:11px;color:#8fa3cc}
 .gad-foot{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:12px;color:#b9c6e4;margin-top:8px}
 .gad-foot b{color:#fff}
 .gad-camps{display:flex;flex-direction:column}
 .gad-camp{display:grid;grid-template-columns:minmax(180px,1.6fr) repeat(6,minmax(0,1fr));gap:10px;align-items:center;padding:12px 0;border-top:1px solid #1A4DAA}
 .gad-camp.th{border-top:0;padding-top:0;font-size:11px;font-weight:700;color:#8fa3cc;text-transform:uppercase;letter-spacing:.05em}
 .gad-camp .v{text-align:right;font-size:14px;white-space:nowrap}
+.gad-camp.th .v{font-size:11px}
 .gad-camp .v small{display:none}
 .gad-cn{min-width:0}
 .gad-cn b{display:block;font-size:14px;overflow-wrap:anywhere}
@@ -88,7 +103,7 @@ const CSS = `
   .gad-head h2{font-size:20px}
   .gad-kpi{padding:12px}
   .gad-kpi .n{font-size:22px}
-  .gad-sec div{padding:10px 12px}
+  .gad-sec>div{padding:10px 12px}
   .gad-sec .n{font-size:15px}
   .gad-ctrl{width:100%}
   .gad-per{flex:1}.gad-per button{flex:1}
@@ -97,22 +112,21 @@ const CSS = `
 export function cssGoogleAds() { if (document.getElementById('gadCss')) return; const s = document.createElement('style'); s.id = 'gadCss'; s.textContent = CSS; document.head.appendChild(s); }
 
 // Barras por día con el mejor día marcado en rojo (único acento del gráfico).
+// Se dibuja con HTML/CSS (no con un SVG que se estira): así los números del eje y los textos conservan su tamaño real y el gráfico tiene SIEMPRE el mismo alto,
+// sin importar el ancho de la pantalla (antes, en una pantalla ancha el SVG se agrandaba entero y los números del eje salían gigantes).
 function barras(serie, campo, formato) {
   if (!serie || !serie.length) return '<p class="gad-mut">Sin datos en este período.</p>';
-  const W = 640, H = 220, pl = 46, pr = 8, pt = 14, pb = 26, n = serie.length;
-  const vals = serie.map(s => Number(s[campo]) || 0), mx = Math.max(...vals, 0);
+  const n = serie.length, vals = serie.map(s => Number(s[campo]) || 0), mx = Math.max(...vals, 0);
   const paso = (() => { const r = (mx || 1) / 4, e = Math.pow(10, Math.floor(Math.log10(r))), f = r / e; return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10) * e; })();
-  const hi = Math.max(paso * 4, Math.ceil(mx / paso) * paso), y = v => pt + (H - pt - pb) * (1 - v / hi);
-  const ancho = (W - pl - pr) / n, bw = Math.max(1.5, Math.min(22, ancho * 0.7)), iTop = mx > 0 ? vals.indexOf(mx) : -1;
-  let g = '';
-  for (let v = 0; v <= hi + 1e-9; v += paso) g += `<line x1="${pl}" x2="${W - pr}" y1="${y(v).toFixed(1)}" y2="${y(v).toFixed(1)}" stroke="#16357a" stroke-dasharray="${v ? '3 4' : '0'}"/><text x="${pl - 8}" y="${(y(v) + 4).toFixed(1)}" text-anchor="end">${corto(v)}</text>`;
-  serie.forEach((s, i) => {
-    const v = vals[i], x = pl + ancho * i + (ancho - bw) / 2, h = Math.max(v ? 2 : 0, (H - pt - pb) * v / hi);
-    g += `<rect class="${i === iTop ? 'top' : 'b'}" x="${x.toFixed(1)}" y="${(H - pb - h).toFixed(1)}" width="${bw.toFixed(1)}" height="${h.toFixed(1)}" rx="${Math.min(3, bw / 2).toFixed(1)}"><title>${esc(fechaCorta(s.fecha))}: ${esc(formato(v))}</title></rect>`;
-  });
+  const hi = Math.max(paso * 4, Math.ceil(mx / paso) * paso), iTop = mx > 0 ? vals.indexOf(mx) : -1;
+  const niveles = []; for (let v = hi; v >= -1e-9; v -= paso) niveles.push(v);
+  const ejeY = niveles.map(v => `<span>${corto(Math.max(0, v))}</span>`).join('');
+  const lineas = niveles.map((v, k) => `<i class="gad-gl${v < 1e-9 ? ' cero' : ''}" style="top:${(k / (niveles.length - 1) * 100).toFixed(2)}%"></i>`).join('');
+  const cols = serie.map((s, i) => { const v = vals[i], h = v ? Math.max(1.5, v / hi * 100) : 0;
+    return `<div class="gad-col" data-tip="${esc(fechaCorta(s.fecha) + ': ' + formato(v))}" aria-label="${esc(fechaCorta(s.fecha) + ': ' + formato(v))}"><b class="${i === iTop ? 'top' : ''}" style="height:${h.toFixed(2)}%"></b></div>`; }).join('');
   const marcas = [0, Math.floor((n - 1) / 2), n - 1].filter((v, i, a) => a.indexOf(v) === i);
-  g += marcas.map((i, k) => `<text x="${(pl + ancho * i + ancho / 2).toFixed(1)}" y="${H - 6}" text-anchor="${k === 0 && marcas.length > 1 ? 'start' : k === marcas.length - 1 && marcas.length > 1 ? 'end' : 'middle'}">${esc(fechaCorta(serie[i].fecha))}</text>`).join('');
-  return `<svg class="gad-ch" viewBox="0 0 ${W} ${H}" role="img" aria-label="Gráfico por día">${g}</svg>`;
+  const ejeX = marcas.map(i => `<span>${esc(fechaCorta(serie[i].fecha))}</span>`).join('');
+  return `<div class="gad-bars${n > 45 ? ' fino' : ''}" role="img" aria-label="Gráfico de barras por día"><div class="gad-y">${ejeY}</div><div class="gad-plot">${lineas}<div class="gad-cols">${cols}</div></div><div class="gad-x">${ejeX}</div></div>`;
 }
 
 const variacion = (act, prev, menosEsMejor) => {
